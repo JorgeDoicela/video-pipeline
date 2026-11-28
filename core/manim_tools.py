@@ -355,19 +355,29 @@ def render_manim_scene(
     overrides: dict[str, str] | None = None,
     transparent: bool = False,
     project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
     output_dir: Path | None = None,
 ) -> ManimRenderResult:
     """
     Compila una escena Manim en un --media_dir temporal aislado y exporta el clip resultante
-    a assets/videos/<slug>.mp4 (o <proyecto>/assets/videos/<slug>.mp4 si se indica --project).
+    al destino aislado (proyecto -> canal -> workspace -> assets/videos/<slug>.<ext>).
     """
     script = Path(script_path)
     if not script.is_file():
-        candidate = MANIM_SCRIPTS_DIR / (
-            script.name if script.suffix == ".py" else f"{script.name}.py"
+        from core.workspace import find_asset_in_cascade
+
+        proj_dir = resolve_project_dir(project) if project is not None else None
+        script_name = script.name if script.suffix == ".py" else f"{script.name}.py"
+        found_script = find_asset_in_cascade(
+            "manim",
+            script_name,
+            project_dir=proj_dir,
+            channel=channel,
+            workspace_root=workspace_root,
         )
-        if candidate.is_file():
-            script = candidate
+        if found_script is not None:
+            script = found_script
         else:
             raise FileNotFoundError(f"No se encontró el script de Manim: '{script_path}'.")
     script = script.resolve()
@@ -388,10 +398,15 @@ def render_manim_scene(
 
     if output_dir is not None:
         dest_dir = Path(output_dir)
-    elif project is not None:
-        dest_dir = resolve_project_dir(project) / "assets" / "videos"
     else:
-        dest_dir = MANIM_VIDEOS_DIR
+        from core.workspace import resolve_asset_write_dir
+
+        dest_dir = resolve_asset_write_dir(
+            "videos",
+            project=project,
+            channel=channel,
+            workspace_root=workspace_root,
+        )
     dest_dir.mkdir(parents=True, exist_ok=True)
     dest_path = dest_dir / f"{out_slug}.{ext}"
 
@@ -1004,6 +1019,9 @@ def scaffold_manim_scene(
     preset: str = "math_proof",
     theme_slug: str = DEFAULT_THEME,
     output_path: Path | None = None,
+    project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
     force: bool = False,
 ) -> Path:
     """Crea un archivo .py de escena Manim sincronizado con el sistema de diseño del pipeline."""
@@ -1017,7 +1035,20 @@ def scaffold_manim_scene(
     if not class_name[0].isalpha():
         class_name = f"M{class_name}"
 
-    target = output_path or (MANIM_SCRIPTS_DIR / f"{clean_slug}.py")
+    if output_path is not None:
+        target = output_path
+    else:
+        from core.workspace import resolve_asset_write_dir
+
+        target = (
+            resolve_asset_write_dir(
+                "manim",
+                project=project,
+                channel=channel,
+                workspace_root=workspace_root,
+            )
+            / f"{clean_slug}.py"
+        )
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists() and not force:
         raise FileExistsError(f"El script '{target}' ya existe. Usa --force para sobrescribir.")
@@ -1054,20 +1085,46 @@ def seed_manim_library(
 
 
 def list_manim_assets(
-    scripts_dir: Path | None = None, videos_dir: Path | None = None
+    scripts_dir: Path | None = None,
+    videos_dir: Path | None = None,
+    *,
+    project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
 ) -> dict[str, list[str]]:
-    """Lista scripts Manim en assets/manim/ y clips compilados en assets/videos/."""
-    s_dir = scripts_dir or MANIM_SCRIPTS_DIR
-    v_dir = videos_dir or MANIM_VIDEOS_DIR
-    scripts = sorted(p.name for p in s_dir.glob("*.py")) if s_dir.exists() else []
-    videos = (
-        sorted(
-            p.name
-            for p in v_dir.iterdir()
-            if p.is_file() and p.suffix.lower() in {".mp4", ".webm", ".mov"}
+    """Lista scripts Manim y clips compilados en la cascada (proyecto -> canal -> workspace -> motor)."""
+    from core.workspace import resolve_asset_search_dirs
+
+    proj_dir = resolve_project_dir(project) if project is not None else None
+    s_dirs = (
+        [scripts_dir]
+        if scripts_dir is not None
+        else resolve_asset_search_dirs(
+            "manim",
+            project_dir=proj_dir,
+            channel=channel,
+            workspace_root=workspace_root,
         )
-        if v_dir.exists()
-        else []
+    )
+    v_dirs = (
+        [videos_dir]
+        if videos_dir is not None
+        else resolve_asset_search_dirs(
+            "videos",
+            project_dir=proj_dir,
+            channel=channel,
+            workspace_root=workspace_root,
+        )
+    )
+    scripts = sorted({p.name for d in s_dirs if d.exists() for p in d.glob("*.py")})
+    videos = sorted(
+        {
+            p.name
+            for d in v_dirs
+            if d.exists()
+            for p in d.iterdir()
+            if p.is_file() and p.suffix.lower() in {".mp4", ".webm", ".mov"}
+        }
     )
     return {"scripts": scripts, "videos": videos}
 
@@ -1078,8 +1135,13 @@ def register_manim_subparsers(parser: argparse.ArgumentParser, dest: str = "mani
     sub.add_parser("doctor", help="Verificar instalación de Manim, FFmpeg y LaTeX opcional")
 
     p_list = sub.add_parser(
-        "list", help="Listar scripts en assets/manim/ y clips en assets/videos/"
+        "list", help="Listar scripts Manim y clips disponibles en la cascada activa"
     )
+    p_list.add_argument("-p", "--project", help="Incluir assets de un proyecto específico")
+    p_list.add_argument(
+        "--channel", help="Incluir assets de un canal o cliente (<workspace>/<canal>/assets/)"
+    )
+    p_list.add_argument("--output-dir", help="Workspace externo a incluir en la búsqueda")
     p_list.add_argument("--json", action="store_true", help="Exportar inventario en JSON")
 
     p_presets = sub.add_parser(
@@ -1103,12 +1165,17 @@ def register_manim_subparsers(parser: argparse.ArgumentParser, dest: str = "mani
         help="Plantilla inicial de escena Manim",
     )
     p_new.add_argument("-s", "--style", default=DEFAULT_THEME, choices=list(THEMES))
+    p_new.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/manim/)")
+    p_new.add_argument(
+        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/manim/)"
+    )
+    p_new.add_argument("--output-dir", help="Workspace externo destino (<workspace>/assets/manim/)")
     p_new.add_argument("-o", "--output", help="Ruta alternativa para guardar el archivo .py")
     p_new.add_argument("-f", "--force", action="store_true", help="Sobrescribir si ya existe")
 
     p_ren = sub.add_parser(
         "render",
-        help="Compilar una escena Manim a MP4/WebM y copiarla a assets/videos/ o a un proyecto",
+        help="Compilar una escena Manim a MP4/WebM y copiarla al destino aislado (proyecto, canal o workspace)",
     )
     p_ren.add_argument("script", help="Ruta al script .py o nombre en assets/manim/")
     p_ren.add_argument(
@@ -1140,6 +1207,14 @@ def register_manim_subparsers(parser: argparse.ArgumentParser, dest: str = "mani
         "--project",
         help="Proyecto destino donde copiar el clip (<proyecto>/assets/videos/)",
     )
+    p_ren.add_argument(
+        "--channel",
+        help="Canal o cliente destino (<workspace>/<canal>/assets/videos/)",
+    )
+    p_ren.add_argument(
+        "--output-dir",
+        help="Workspace externo destino (<workspace>/assets/videos/)",
+    )
 
 
 def dispatch_manim_action(
@@ -1162,7 +1237,11 @@ def dispatch_manim_action(
             return
 
         if action == "list":
-            inv = list_manim_assets()
+            inv = list_manim_assets(
+                project=getattr(args, "project", None),
+                channel=getattr(args, "channel", None),
+                workspace_root=getattr(args, "output_dir", None),
+            )
             if getattr(args, "json", False):
                 print(json.dumps(inv, indent=2, ensure_ascii=False))
                 return
@@ -1195,6 +1274,9 @@ def dispatch_manim_action(
                 preset=args.preset,
                 theme_slug=args.style,
                 output_path=Path(args.output) if args.output else None,
+                project=getattr(args, "project", None),
+                channel=getattr(args, "channel", None),
+                workspace_root=getattr(args, "output_dir", None),
                 force=args.force,
             )
             return
@@ -1212,6 +1294,8 @@ def dispatch_manim_action(
                 overrides=parsed_ov or None,
                 transparent=args.transparent,
                 project=args.project,
+                channel=getattr(args, "channel", None),
+                workspace_root=getattr(args, "output_dir", None),
             )
             return
     except (FileNotFoundError, FileExistsError, ValueError, subprocess.CalledProcessError) as exc:

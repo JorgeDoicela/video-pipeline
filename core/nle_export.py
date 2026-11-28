@@ -582,17 +582,17 @@ def _export_audio_stems(
 
     # 2. Stem de música / cama ambiental
     if sb is not None:
+        from core.workspace import resolve_asset_search_dirs
+
         sfx_map = ensure_sfx_assets()
-        project_music_dir = project_dir / "assets" / "music"
-        music_src: Path | None = None
-        if sb.music:
-            if project_music_dir.is_dir():
-                try:
-                    music_src = resolve_music_source(sb.music, music_dir=project_music_dir)
-                except FileNotFoundError:
-                    music_src = None
-            if music_src is None:
-                music_src = resolve_music_source(sb.music)
+        for audio_dir in reversed(resolve_asset_search_dirs("audio", project_dir=project_dir)):
+            if audio_dir.exists():
+                for custom_wav in sorted(audio_dir.glob("*.wav")):
+                    sfx_map[custom_wav.stem.lower()] = custom_wav
+
+        music_src: Path | None = (
+            resolve_music_source(sb.music, project_dir=project_dir) if sb.music else None
+        )
         if music_src is None and sb.ambient_bed and "drone" in sfx_map:
             music_src = sfx_map["drone"]
         if music_src is not None:

@@ -39,10 +39,8 @@ if __package__ is None or __package__ == "":
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from core._runtime import (  # noqa: E402
-    REPO_ROOT,
     ensure_local_venv,
     ensure_repo_root_on_path,
-    resolve_project_dir,
 )
 
 ensure_repo_root_on_path()
@@ -275,14 +273,24 @@ def _resolve_asset_output_path(
     slug: str,
     default_ext: str,
     project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
     output_path: str | Path | None = None,
 ) -> Path:
     if output_path is not None:
         out = Path(output_path)
-    elif project is not None:
-        out = resolve_project_dir(project) / "assets" / kind_subdir / f"{slug}{default_ext}"
     else:
-        out = REPO_ROOT / "assets" / kind_subdir / f"{slug}{default_ext}"
+        from core.workspace import resolve_asset_write_dir
+
+        out = (
+            resolve_asset_write_dir(
+                kind_subdir,
+                project=project,
+                channel=channel,
+                workspace_root=workspace_root,
+            )
+            / f"{slug}{default_ext}"
+        )
     out.parent.mkdir(parents=True, exist_ok=True)
     return out
 
@@ -461,6 +469,8 @@ def generate_genai_image(
     mime_type: str | None = None,
     previous_interaction_id: str | None = None,
     project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
     output_path: str | Path | None = None,
     slug: str | None = None,
 ) -> GenAIMediaResult:
@@ -524,6 +534,8 @@ def generate_genai_image(
         slug=_sanitize_slug(slug or prompt),
         default_ext=ext,
         project=project,
+        channel=channel,
+        workspace_root=workspace_root,
         output_path=output_path,
     )
     dest.write_bytes(base64.b64decode(out_img.data))
@@ -608,6 +620,8 @@ def generate_genai_video(
     previous_interaction_id: str | None = None,
     timeout: int = 600,
     project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
     output_path: str | Path | None = None,
     slug: str | None = None,
 ) -> GenAIMediaResult:
@@ -753,6 +767,8 @@ def generate_genai_video(
         slug=_sanitize_slug(slug or prompt),
         default_ext=".mp4",
         project=project,
+        channel=channel,
+        workspace_root=workspace_root,
         output_path=output_path,
     )
     try:
@@ -828,6 +844,8 @@ def generate_genai_tts(
     model: str = DEFAULT_TTS_MODEL,
     normalize_wav: bool = True,
     project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
     output_path: str | Path | None = None,
     slug: str | None = None,
 ) -> GenAIMediaResult:
@@ -928,6 +946,8 @@ def generate_genai_tts(
         slug=_sanitize_slug(default_slug),
         default_ext=".wav",
         project=project,
+        channel=channel,
+        workspace_root=workspace_root,
         output_path=output_path,
     )
 
@@ -951,6 +971,8 @@ def generate_genai_music(
     model: str = DEFAULT_MUSIC_MODEL,
     normalize_wav: bool = True,
     project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
     output_path: str | Path | None = None,
     slug: str | None = None,
 ) -> GenAIMediaResult:
@@ -989,6 +1011,8 @@ def generate_genai_music(
         slug=_sanitize_slug(slug or prompt),
         default_ext=ext,
         project=project,
+        channel=channel,
+        workspace_root=workspace_root,
         output_path=output_path,
     )
 
@@ -1036,6 +1060,12 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
     )
     p_img.add_argument("--previous-interaction-id", help="Continuar edición desde un turno previo")
     p_img.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/images/)")
+    p_img.add_argument(
+        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/images/)"
+    )
+    p_img.add_argument(
+        "--output-dir", help="Workspace externo destino (<workspace>/assets/images/)"
+    )
     p_img.add_argument("--slug", help="Nombre base del archivo")
     p_img.add_argument("-o", "--output", help="Ruta explícita de salida")
 
@@ -1072,6 +1102,12 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
     p_vid.add_argument("--previous-interaction-id", help="Continuar turno previo sin re-subir")
     p_vid.add_argument("--timeout", type=int, default=600, help="Timeout HTTP/polling en segundos")
     p_vid.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/videos/)")
+    p_vid.add_argument(
+        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/videos/)"
+    )
+    p_vid.add_argument(
+        "--output-dir", help="Workspace externo destino (<workspace>/assets/videos/)"
+    )
     p_vid.add_argument("--slug", help="Nombre base del archivo MP4")
     p_vid.add_argument("-o", "--output", help="Ruta explícita de salida")
 
@@ -1092,6 +1128,10 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
         "--no-normalize", action="store_true", help="Guardar WAV crudo sin convertir a 48kHz"
     )
     p_tts.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/audio/)")
+    p_tts.add_argument(
+        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/audio/)"
+    )
+    p_tts.add_argument("--output-dir", help="Workspace externo destino (<workspace>/assets/audio/)")
     p_tts.add_argument("--slug", help="Nombre base del archivo WAV")
     p_tts.add_argument("-o", "--output", help="Ruta explícita de salida")
 
@@ -1107,6 +1147,10 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
         help="Mantener MP3/formato crudo sin pasar a WAV 48kHz",
     )
     p_mus.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/music/)")
+    p_mus.add_argument(
+        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/music/)"
+    )
+    p_mus.add_argument("--output-dir", help="Workspace externo destino (<workspace>/assets/music/)")
     p_mus.add_argument("--slug", help="Nombre base de la pista")
     p_mus.add_argument("-o", "--output", help="Ruta explícita de salida")
 
@@ -1148,6 +1192,8 @@ def dispatch_genai_action(
                 mime_type=args.mime,
                 previous_interaction_id=args.previous_interaction_id,
                 project=args.project,
+                channel=getattr(args, "channel", None),
+                workspace_root=getattr(args, "output_dir", None),
                 output_path=args.output,
                 slug=args.slug,
             )
@@ -1171,6 +1217,8 @@ def dispatch_genai_action(
                 previous_interaction_id=args.previous_interaction_id,
                 timeout=args.timeout,
                 project=args.project,
+                channel=getattr(args, "channel", None),
+                workspace_root=getattr(args, "output_dir", None),
                 output_path=args.output,
                 slug=args.slug,
             )
@@ -1186,6 +1234,8 @@ def dispatch_genai_action(
                 model=args.model,
                 normalize_wav=not args.no_normalize,
                 project=args.project,
+                channel=getattr(args, "channel", None),
+                workspace_root=getattr(args, "output_dir", None),
                 output_path=args.output,
                 slug=args.slug,
             )
@@ -1198,6 +1248,8 @@ def dispatch_genai_action(
                 model=args.model,
                 normalize_wav=not args.no_normalize,
                 project=args.project,
+                channel=getattr(args, "channel", None),
+                workspace_root=getattr(args, "output_dir", None),
                 output_path=args.output,
                 slug=args.slug,
             )

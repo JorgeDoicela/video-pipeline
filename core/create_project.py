@@ -93,7 +93,7 @@ def create_project(
     base_dir = Path(__file__).resolve().parent.parent
     templates_dir = base_dir / "templates"
 
-    profile_obj = load_profile(profile) if profile else None
+    profile_obj = load_profile(profile, workspace_root=output_dir) if profile else None
 
     effective_template = template or (profile_obj.template if profile_obj else "short_quote_9_16")
     effective_design = design or (profile_obj.design if profile_obj else DEFAULT_DESIGN)

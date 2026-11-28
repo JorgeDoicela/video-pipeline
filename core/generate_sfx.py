@@ -416,9 +416,15 @@ def ensure_music_assets(music_dir: Path | None = None) -> dict[str, Path]:
 
 
 def resolve_music_source(
-    music_spec: str | Path | None, music_dir: Path | None = None
+    music_spec: str | Path | None,
+    music_dir: Path | None = None,
+    *,
+    project_dir: Path | None = None,
 ) -> Path | None:
-    """Resuelve un preset musical, un slug personalizado en assets/music/ o una ruta local."""
+    """
+    Resuelve un preset musical, una ruta local o un slug personalizado buscando en cascada:
+    proyecto -> canal -> workspace externo -> assets/music/ del motor.
+    """
     if not music_spec:
         return None
     raw = str(music_spec).strip()
@@ -430,11 +436,19 @@ def resolve_music_source(
     candidate = Path(raw)
     if candidate.exists():
         return candidate
-    base_dir = music_dir or (Path(__file__).resolve().parent.parent / "assets" / "music")
-    for name in (raw, f"{key}.wav"):
-        assets_candidate = base_dir / name
-        if assets_candidate.exists():
-            return assets_candidate
+    if music_dir is not None:
+        for name in (raw, f"{key}.wav", f"{key}.mp3"):
+            assets_candidate = music_dir / name
+            if assets_candidate.exists():
+                return assets_candidate
+    else:
+        from core.workspace import find_asset_in_cascade
+
+        found = find_asset_in_cascade(
+            "music", (raw, f"{key}.wav", f"{key}.mp3"), project_dir=project_dir
+        )
+        if found is not None:
+            return found
     raise FileNotFoundError(
         f"No se encontró la pista musical '{music_spec}'. Presets disponibles: {', '.join(MUSIC_GENERATORS)}"
     )

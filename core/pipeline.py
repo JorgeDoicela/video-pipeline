@@ -168,7 +168,7 @@ def produce_pipeline(
         print(f"Error: El archivo de entrada '{input_path}' no existe.", file=sys.stderr)
         sys.exit(1)
 
-    profile_obj = load_profile(profile) if profile else None
+    profile_obj = load_profile(profile, workspace_root=output_dir) if profile else None
 
     effective_template = template or (profile_obj.template if profile_obj else "talking_head_16_9")
     effective_design = design or (profile_obj.design if profile_obj else DEFAULT_DESIGN)
@@ -316,7 +316,13 @@ def produce_pipeline(
     effective_sb_path: Path | None = None
     preloaded_sb = None
     if storyboard_path:
-        effective_sb_path = Path(storyboard_path)
+        src_sb = Path(storyboard_path).resolve()
+        dest_sb = (project_dir / "storyboard.json").resolve()
+        if src_sb.is_file() and src_sb != dest_sb:
+            shutil.copy2(src_sb, dest_sb)
+            effective_sb_path = dest_sb
+        else:
+            effective_sb_path = src_sb
     elif (project_dir / "storyboard.json").exists():
         effective_sb_path = project_dir / "storyboard.json"
     if effective_sb_path is not None and effective_sb_path.exists():

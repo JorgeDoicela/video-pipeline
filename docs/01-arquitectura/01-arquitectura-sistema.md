@@ -46,12 +46,13 @@ Para garantizar la estabilidad grafica y la reproducibilidad en ambas estaciones
 | **Capa 2: Entorno Declarativo** | Nix Flakes + Home Manager (`nodejs_22`, `pnpm`, `uv`, `blender` opcional en `modules/apps.nix` o `/opt/blender*`). | `winget` (`astral-sh.uv`, `OpenJS.NodeJS.LTS`, `BlenderFoundation.Blender`) y `pnpm`. | **Hermetismo y Reproducibilidad Multiplataforma:** Runtimes CLI estandarizados y autodeteccion multiplataforma (`resolve_blender`, `resolve_pnpm`, `resolve_ffmpeg`) para que Linux y Windows ejecuten exactamente el mismo codigo. |
 | **Capa 3: Espacio de Proyecto** | `.venv/` + `node_modules/` + `profiles/` + `projects/` (o `VIDEO_PIPELINE_WORKSPACE`) + `assets/`. | `.venv\` + `node_modules\` + `profiles\` + `projects\` (o `VIDEO_PIPELINE_WORKSPACE`) + `assets\`. | **Cero Contaminacion y Desacoplamiento:** Las librerias de IA y dependencias web quedan aisladas dentro del repositorio sin privilegios de administrador, y las producciones pueden almacenarse en un workspace externo versionado por separado con trazabilidad en `catalog.jsonl`. |
 
-### 2.1. Desacoplamiento de Motor y Producciones Multi-Canal
+### 2.1. Desacoplamiento de Motor y Producciones Multi-Canal / Multi-Negocio
 
-El modulo [workspace.py](../../core/workspace.py) separa el repositorio del motor (`video-pipeline`) de los entregables concretos de cada canal o cliente:
+El modulo [workspace.py](../../core/workspace.py) separa el repositorio del motor (`video-pipeline`) de los entregables, perfiles y activos de marca de cada canal o negocio:
 
-* **Perfiles declarativos (`profiles/*.json`):** Encapsulan plantilla, diseño en 3 niveles, overrides, musica, limpieza vocal y glosario tecnico de Whisper (`tech_short`, `editorial_essay`, `client_clean` como semillas).
-* **Workspaces externos (`VIDEO_PIPELINE_WORKSPACE` / `--output-dir`):** Permiten organizar proyectos bajo `<workspace>/<canal>/<YYYY-MM-DD>_<slug>/` bloqueando *path traversal* y manteniendo limpio `projects/` dentro del motor.
+* **Perfiles declarativos aislados (`<workspace>/profiles/*.json` > `profiles/*.json`):** Encapsulan plantilla, diseño en 3 niveles, overrides, musica, limpieza vocal y glosario tecnico de Whisper (`tech_short`, `editorial_essay`, `client_clean` como semillas del motor). Con `VIDEO_PIPELINE_WORKSPACE` o `--output-dir`, `profiles init` guarda en `<workspace>/profiles/` sin tocar el repositorio motor.
+* **Workspaces externos (`VIDEO_PIPELINE_WORKSPACE` / `--output-dir`):** Organizan proyectos bajo `<workspace>/<canal>/<YYYY-MM-DD>_<slug>/` bloqueando *path traversal* y manteniendo limpio el motor.
+* **Cascada jerarquica de assets (lectura y escritura aislada):** Todos los consumidores (`scenes.py`, `audio_mix.py`, `generate_sfx.py`, `manim_tools.py`, `nle_export.py`) resuelven activos (`icons`, `maps`, `images`, `audio`, `music`, `models`, `videos`, `manim`) en orden estricto: `<proyecto>/assets/` > ancestros jerarquicos de `<canal>/assets/` > `<workspace>/assets/` > `assets/` semilla del motor. Los comandos de escritura (`assets`, `genai`, `manim`) respetan `--project`, `--channel`, `--output-dir` y `VIDEO_PIPELINE_WORKSPACE` para no ensuciar `assets/` del motor.
 * **Historial append-only (`catalog.jsonl`):** Registra cada evento `scaffold`, `produce` y `render` en la raiz del workspace sin conflictos de merge.
 
 ---

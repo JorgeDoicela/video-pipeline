@@ -219,25 +219,26 @@ El subcomando `storyboard` compila un guion declarativo `storyboard.json` en esc
 uv run python core/pipeline.py storyboard mi-explainer --mix-sfx
 ```
 
-### 5.3. Capa de Workspace, Perfiles de Canal e Historial (`core/workspace.py`)
+### 5.3. Capa de Workspace, Perfiles de Canal y Cascada de Assets (`core/workspace.py`)
 
-El modulo [workspace.py](../../core/workspace.py) centraliza la operacion multi-canal y de clientes mediante perfiles JSON validados en `profiles/`, resolucion segura de rutas y registro append-only en `catalog.jsonl`:
+El modulo [workspace.py](../../core/workspace.py) centraliza la operacion multi-canal y multi-negocio mediante perfiles JSON aislados, cascada determinista de assets, resolucion segura de rutas y registro append-only en `catalog.jsonl`:
 
 | Subcomando | Accion | Descripcion |
 | :--- | :--- | :--- |
-| `profiles list [--json]` | Listar | Muestra los perfiles registrados en `profiles/` (`tech_short`, `editorial_essay`, `client_clean` y personalizados). |
-| `profiles show <slug\|ruta>` | Inspeccionar | Imprime el esquema JSON completo validado del perfil indicado. |
-| `profiles init <slug> [opts]` | Crear | Genera y valida un nuevo perfil en `profiles/<slug>.json` (`--channel`, `-t`, `-d`, `-s`, `--layout`, `--motion`, `--set`, `--music`, `--voice-polish`, `--output-root`). |
+| `profiles list [--output-dir] [--json]` | Listar | Muestra los perfiles disponibles en cascada (`<workspace>/profiles/` con prioridad sobre `profiles/` semilla del motor). |
+| `profiles show <slug\|ruta> [--output-dir]` | Inspeccionar | Imprime el esquema JSON completo validado del perfil indicado. |
+| `profiles init <slug> [opts]` | Crear | Genera y valida un nuevo perfil en `<workspace>/profiles/<slug>.json` si hay workspace externo activo, o en `profiles/` del motor (`--global` para forzar repo). |
+| `assets <icon\|map\|audio\|model\|list> [opts]` | Gestionar assets | Soporta `-p/--project`, `--channel` y `--output-dir` (y `VIDEO_PIPELINE_WORKSPACE` por defecto) para guardar o listar activos sin escribir en `assets/` del motor. |
 | `history [--channel] [--profile] [--limit] [--output-dir] [--json]` | Consultar | Lee `<workspace>/catalog.jsonl` ordenado del evento mas reciente al mas antiguo (`scaffold`, `produce`, `render`). |
 
 > [!NOTE]
-> El orden de precedencia para resolver la raiz del workspace es: `--output-dir` en CLI > `output_root` del perfil > variable de entorno `VIDEO_PIPELINE_WORKSPACE` > directorio local `projects/`. En `core/scenes.py`, `_sync_local_3d_assets` valida de forma *fail-fast* la presencia del runtime local de Three.js (`node_modules/three/build/`) y de los modelos `.glb`/`.gltf` referenciados.
+> El orden de precedencia para resolver la raiz del workspace es: `--output-dir` en CLI > `output_root` del perfil > variable de entorno `VIDEO_PIPELINE_WORKSPACE` > directorio local `projects/`. Para lectura de assets, la cascada jerarquica es: `<proyecto>/assets/` > ancestros de `<canal>/assets/` > `<workspace>/assets/` > `assets/` semilla del motor. En `core/scenes.py`, `_sync_local_3d_assets` valida de forma *fail-fast* la presencia del runtime local de Three.js (`node_modules/three/build/`) y de los modelos `.glb`/`.gltf` referenciados.
 
 ### 5.4. Integracion Manim Community (`core/manim_tools.py`)
 
 El modulo [manim_tools.py](../../core/manim_tools.py) permite compilar escenas matematicas, geometricas y algoritmicas en Manim Community sincronizadas con los tokens de diseno del proyecto (`VP_MANIM_PALETTE_JSON` inyectado desde `package.json`) y sin requerir LaTeX para operar:
 
-* **Comandos CLI:** `manim doctor`, `manim presets [--json]`, `manim seed [--force]`, `manim list [--json]`, `manim new <slug> --preset <math_proof|algorithm_flow|vector_field|fourier_epicycles|neural_network|matrix_transform|sorting_algorithm>` y `manim render <script> [--project] [--aspect 16:9|9:16] [--quality preview|hd|prod] [--transparent]`.
+* **Comandos CLI:** `manim doctor`, `manim presets [--json]`, `manim seed [--force]`, `manim list [-p/--project] [--channel] [--output-dir] [--json]`, `manim new <slug> [-p/--project] [--channel] [--output-dir] [-o/--output] --preset <math_proof|algorithm_flow|vector_field|fourier_epicycles|neural_network|matrix_transform|sorting_algorithm>` y `manim render <script> [-p/--project] [--channel] [--output-dir] [--aspect 16:9|9:16] [--quality preview|hd|prod] [--transparent]`.
 * **Biblioteca semilla (`assets/manim/`):** 5 escenas listas para usar y adaptar (`demo_sine_wave.py`, `fourier_series.py`, `neural_forward.py`, `matrix_transform.py`, `sorting_bars.py`) usando el helper limpio `build_scene_header()` y los 3 temas del pipeline.
 * **Integracion declarativa:** El componente `manim_clip` en `core/scenes.py` compila bajo demanda el `.py` si el video no existe o si cambiaron el script o `package.json`, y valida de forma *fail-fast* su existencia.
 
@@ -265,6 +266,8 @@ El modulo [genai_media.py](../../core/genai_media.py) es un adaptador estrictame
 | `genai video <prompt>` | `gemini-omni-1.2-flash` | Sube referencias via `Files API` (polling `ACTIVE`), valida duracion (`3..15s`, `3..10s` en transicion dos frames o extension) y descarga MP4 (`360p` a `4k`) hacia `assets/videos/`. Soporta `--first-frame`, `--last-frame`, `--image`, `--video`, `--extend` y `--strip-audio`. |
 | `genai tts [texto]` | `gemini-3.8-flash-tts` | Locucion `v1beta` con `speech_metadata` para 1 locutor (`--voice`, `--style`) o dialogo multi-personaje (`--speakers "A=Puck,B=Kore"` o `--turns-json`), normalizado a WAV PCM 48 kHz 16-bit en `assets/audio/`. |
 | `genai music <prompt>` | `lyria-3.5` | Compone pistas desde descripcion o imagen de referencia (`-i`) hacia `assets/music/` normalizadas opcionalmente a WAV 48 kHz listas para `--music`. |
+
+> Los cuatro comandos de generacion (`image`, `video`, `tts`, `music`) aceptan `-p/--project`, `--channel`, `--output-dir` y `-o/--output` (ademas de respetar `VIDEO_PIPELINE_WORKSPACE`) para aislar todos los activos generados fuera del repositorio motor.
 
 ---
 

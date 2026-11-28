@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.generate_sfx import ensure_sfx_assets, resolve_music_source
+from core.workspace import resolve_asset_search_dirs
 
 
 @dataclass(frozen=True)
@@ -168,6 +169,12 @@ def mix_storyboard_audio(
 ) -> Path:
     """Genera los SFX faltantes y mezcla la pista de audio final (voz + cama + SFX) en el proyecto."""
     sfx_map = ensure_sfx_assets()
+    # Autodescubrir SFX personalizados en cascada (proyecto -> canal -> workspace) con prioridad
+    for audio_dir in reversed(resolve_asset_search_dirs("audio", project_dir=project_dir)):
+        if audio_dir.exists():
+            for custom_wav in sorted(audio_dir.glob("*.wav")):
+                sfx_map[custom_wav.stem.lower()] = custom_wav
+
     resolved_events: list[tuple[Path, float, float]] = []
     for ev in events:
         if ev.sfx not in sfx_map:
@@ -177,7 +184,7 @@ def mix_storyboard_audio(
             continue
         resolved_events.append((sfx_map[ev.sfx], ev.time_sec, ev.volume))
 
-    effective_music = resolve_music_source(music_path)
+    effective_music = resolve_music_source(music_path, project_dir=project_dir)
     if effective_music is None and ambient_bed and "drone" in sfx_map:
         effective_music = sfx_map["drone"]
 

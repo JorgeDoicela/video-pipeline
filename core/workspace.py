@@ -26,7 +26,11 @@ from typing import Any
 if __package__ is None or __package__ == "":
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core._runtime import REPO_ROOT, ensure_repo_root_on_path  # noqa: E402
+from core._runtime import (  # noqa: E402
+    REPO_ROOT,
+    ensure_repo_root_on_path,
+    resolve_project_dir,
+)
 
 ensure_repo_root_on_path()
 
@@ -131,6 +135,21 @@ def format_project_slug(name: str, dated: bool = False, ref_date: date | None = 
     return f"{today.isoformat()}_{slug}"
 
 
+def get_configured_workspace_root(base_dir: Path | None = None) -> Path | None:
+    """
+    Devuelve la ruta del workspace externo configurado vía VIDEO_PIPELINE_WORKSPACE,
+    o None si el motor está operando en modo local dentro del repositorio.
+    """
+    raw = os.environ.get(WORKSPACE_ENV_VAR, "").strip()
+    if not raw:
+        return None
+    root_base = base_dir or REPO_ROOT
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        path = (root_base / path).resolve()
+    return path
+
+
 def resolve_workspace_root(
     output_dir: str | Path | None = None,
     profile_output_root: str | None = None,
@@ -165,6 +184,253 @@ def infer_workspace_root_from_project(project_dir: Path, channel: str | None = N
     for _ in range(depth):
         parent = parent.parent
     return parent
+
+
+def infer_project_ancestors(
+    project_dir: Path,
+    base_dir: Path | None = None,
+) -> tuple[list[Path], Path | None]:
+    """
+    Infere la cadena completa de directorios ancestros de canal/negocio (de más específico a
+    más general) y el workspace_root para un proyecto dado.
+    Ejemplo: '<ws>/clientes/acme/producto-a/<slug>' ->
+      ancestors = ['<ws>/clientes/acme/producto-a', '<ws>/clientes/acme', '<ws>/clientes'],
+      workspace_root = '<ws>'
+    Nunca devuelve <REPO_ROOT>/projects como workspace de assets compartidos.
+    """
+    root_base = (base_dir or REPO_ROOT).resolve()
+    local_projects_dir = (root_base / "projects").resolve()
+    resolved_proj = project_dir.resolve()
+
+    channel_str = ""
+    pkg_file = resolved_proj / "package.json"
+    if pkg_file.is_file():
+        try:
+            pkg_meta = json.loads(pkg_file.read_text(encoding="utf-8"))
+            if isinstance(pkg_meta, dict):
+                v_proj = pkg_meta.get("videoProject")
+                if isinstance(v_proj, dict):
+                    channel_str = str(v_proj.get("channel") or "").strip()
+        except (OSError, json.JSONDecodeError):
+            channel_str = ""
+
+    ancestors: list[Path] = []
+    workspace_root: Path | None = None
+
+    if channel_str:
+        channel_rel = sanitize_channel_path(channel_str)
+        depth = len(channel_rel.parts) if channel_rel else 0
+        inferred_ws = infer_workspace_root_from_project(resolved_proj, channel_str)
+        cursor = resolved_proj.parent
+        for _ in range(depth):
+            ancestors.append(cursor)
+            cursor = cursor.parent
+        if inferred_ws.resolve() != local_projects_dir:
+            workspace_root = inferred_ws
+    else:
+        env_ws = get_configured_workspace_root(base_dir=root_base)
+        if env_ws is not None:
+            env_ws_resolved = env_ws.resolve()
+            try:
+                rel = resolved_proj.relative_to(env_ws_resolved)
+                workspace_root = env_ws_resolved
+                cursor = resolved_proj.parent
+                for _ in range(max(0, len(rel.parts) - 1)):
+                    ancestors.append(cursor)
+                    cursor = cursor.parent
+            except ValueError:
+                pass
+
+    return ancestors, workspace_root
+
+
+def infer_project_context(
+    project_dir: Path,
+    base_dir: Path | None = None,
+) -> tuple[Path | None, Path | None]:
+    """Devuelve (channel_dir_inmediato, workspace_root) para un proyecto dado."""
+    ancestors, workspace_root = infer_project_ancestors(project_dir, base_dir=base_dir)
+    return (ancestors[0] if ancestors else None), workspace_root
+
+
+def _dedupe_paths(paths: list[Path]) -> list[Path]:
+    seen: set[Path] = set()
+    unique: list[Path] = []
+    for p in paths:
+        rp = p.resolve()
+        if rp not in seen:
+            seen.add(rp)
+            unique.append(p)
+    return unique
+
+
+def resolve_asset_search_dirs(
+    kind: str,
+    *,
+    project_dir: Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
+    base_dir: Path | None = None,
+) -> list[Path]:
+    """
+    Devuelve la cascada ordenada de directorios de lectura para un tipo de asset
+    ('icons', 'maps', 'images', 'audio', 'music', 'models', 'videos', 'manim'):
+      1. <project_dir>/assets/<kind>
+      2. <ancestros_de_canal>/assets/<kind> (del sub-canal más específico al negocio raíz)
+      3. <workspace_root>/assets/<kind> (explícito, inferido o VIDEO_PIPELINE_WORKSPACE)
+      4. <REPO_ROOT>/assets/<kind> (librería semilla del motor)
+    """
+    root_base = base_dir or REPO_ROOT
+    candidates: list[Path] = []
+
+    if project_dir is not None:
+        proj_path = Path(project_dir)
+        candidates.append(proj_path / "assets" / kind)
+        ancestors, inferred_ws = infer_project_ancestors(proj_path, base_dir=root_base)
+        for anc in ancestors:
+            candidates.append(anc / "assets" / kind)
+        if inferred_ws is not None:
+            candidates.append(inferred_ws / "assets" / kind)
+
+    channel_rel = sanitize_channel_path(channel)
+    if channel_rel is not None:
+        ch_ws_root = resolve_workspace_root(output_dir=workspace_root, base_dir=root_base)
+        cursor = ch_ws_root / channel_rel
+        for _ in range(len(channel_rel.parts)):
+            candidates.append(cursor / "assets" / kind)
+            cursor = cursor.parent
+
+    if workspace_root is not None:
+        ws_path = Path(workspace_root).expanduser()
+        if not ws_path.is_absolute():
+            ws_path = (root_base / ws_path).resolve()
+        candidates.append(ws_path / "assets" / kind)
+    else:
+        env_ws = get_configured_workspace_root(base_dir=root_base)
+        if env_ws is not None:
+            candidates.append(env_ws / "assets" / kind)
+
+    candidates.append(root_base / "assets" / kind)
+    return _dedupe_paths(candidates)
+
+
+def find_asset_in_cascade(
+    kind: str,
+    filenames: str | tuple[str, ...],
+    *,
+    project_dir: Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
+    base_dir: Path | None = None,
+) -> Path | None:
+    """Busca el primer archivo existente en la cascada de assets (proyecto -> canal -> workspace -> repo)."""
+    names = (filenames,) if isinstance(filenames, str) else filenames
+    for directory in resolve_asset_search_dirs(
+        kind,
+        project_dir=project_dir,
+        channel=channel,
+        workspace_root=workspace_root,
+        base_dir=base_dir,
+    ):
+        for name in names:
+            candidate = directory / name
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def resolve_asset_write_dir(
+    kind: str,
+    *,
+    project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
+    base_dir: Path | None = None,
+) -> Path:
+    """
+    Resuelve el directorio de escritura aislado para un asset:
+      1. Si se especifica --project -> <proyecto>/assets/<kind>
+      2. Si se especifica --channel -> <workspace_o_projects>/<canal>/assets/<kind>
+      3. Si se especifica --output-dir / workspace_root -> <workspace>/assets/<kind>
+      4. Si VIDEO_PIPELINE_WORKSPACE está configurado -> <workspace>/assets/<kind>
+      5. Fallback local -> <REPO_ROOT>/assets/<kind>
+    Garantiza que nunca se ensucie el repositorio cuando existe proyecto, canal o workspace externo.
+    """
+    root_base = base_dir or REPO_ROOT
+    if project is not None:
+        return resolve_project_dir(project, base_dir=root_base) / "assets" / kind
+    channel_rel = sanitize_channel_path(channel)
+    if channel_rel is not None:
+        ws_root = resolve_workspace_root(output_dir=workspace_root, base_dir=root_base)
+        return ws_root / channel_rel / "assets" / kind
+    if workspace_root is not None:
+        ws_path = Path(workspace_root).expanduser()
+        if not ws_path.is_absolute():
+            ws_path = (root_base / ws_path).resolve()
+        return ws_path / "assets" / kind
+    env_ws = get_configured_workspace_root(base_dir=root_base)
+    if env_ws is not None:
+        return env_ws / "assets" / kind
+    return root_base / "assets" / kind
+
+
+def resolve_profile_search_dirs(
+    *,
+    profiles_dir: Path | None = None,
+    workspace_root: str | Path | None = None,
+    base_dir: Path | None = None,
+) -> list[Path]:
+    """
+    Devuelve los directorios de búsqueda de perfiles en orden de prioridad:
+      1. profiles_dir explícito (si se suministra)
+      2. <workspace_root>/profiles (explícito o VIDEO_PIPELINE_WORKSPACE)
+      3. <REPO_ROOT>/profiles (catálogo semilla del motor)
+    """
+    if profiles_dir is not None:
+        return [profiles_dir]
+    root_base = base_dir or REPO_ROOT
+    dirs: list[Path] = []
+    if workspace_root is not None:
+        ws_path = Path(workspace_root).expanduser()
+        if not ws_path.is_absolute():
+            ws_path = (root_base / ws_path).resolve()
+        dirs.append(ws_path / "profiles")
+    else:
+        env_ws = get_configured_workspace_root(base_dir=root_base)
+        if env_ws is not None:
+            dirs.append(env_ws / "profiles")
+    dirs.append(root_base / "profiles")
+    return _dedupe_paths(dirs)
+
+
+def resolve_profile_write_dir(
+    *,
+    profiles_dir: Path | None = None,
+    workspace_root: str | Path | None = None,
+    global_repo: bool = False,
+    base_dir: Path | None = None,
+) -> Path:
+    """
+    Resuelve dónde guardar un nuevo perfil de canal/cliente:
+      1. profiles_dir explícito
+      2. <REPO_ROOT>/profiles si global_repo=True
+      3. <workspace_root>/profiles si workspace_root explícito o VIDEO_PIPELINE_WORKSPACE activo
+      4. <REPO_ROOT>/profiles (fallback cuando no hay workspace externo)
+    """
+    if profiles_dir is not None:
+        return profiles_dir
+    root_base = base_dir or REPO_ROOT
+    if global_repo:
+        return root_base / "profiles"
+    if workspace_root is not None:
+        ws_path = Path(workspace_root).expanduser()
+        if not ws_path.is_absolute():
+            ws_path = (root_base / ws_path).resolve()
+        return ws_path / "profiles"
+    env_ws = get_configured_workspace_root(base_dir=root_base)
+    if env_ws is not None:
+        return env_ws / "profiles"
+    return root_base / "profiles"
 
 
 def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> ChannelProfile:
@@ -262,26 +528,46 @@ def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> Chann
     )
 
 
-def resolve_profile_path(profile_ref: str | Path, profiles_dir: Path | None = None) -> Path:
-    """Resuelve un slug de perfil ('tech_short') o ruta directa a archivo .json."""
+def resolve_profile_path(
+    profile_ref: str | Path,
+    profiles_dir: Path | None = None,
+    workspace_root: str | Path | None = None,
+) -> Path:
+    """
+    Resuelve un slug de perfil ('tech_short', 'cliente_acme') o ruta directa a archivo .json.
+    Busca primero en <workspace>/profiles/ (si hay workspace externo activo) y luego en profiles/ del motor.
+    """
     ref_path = Path(profile_ref)
     if ref_path.is_file():
         return ref_path
 
-    base = profiles_dir or PROFILES_DIR
     slug = str(profile_ref).removesuffix(".json")
-    candidate = base / f"{slug}.json"
-    if candidate.is_file():
-        return candidate
+    search_dirs = resolve_profile_search_dirs(
+        profiles_dir=profiles_dir, workspace_root=workspace_root
+    )
+    available: list[str] = []
+    for base in search_dirs:
+        candidate = base / f"{slug}.json"
+        if candidate.is_file():
+            return candidate
+        if base.exists():
+            for p in sorted(base.glob("*.json")):
+                if p.stem not in available:
+                    available.append(p.stem)
 
-    available = [p.stem for p in sorted(base.glob("*.json"))] if base.exists() else []
     hint = f" Disponibles: {', '.join(available)}." if available else ""
     raise FileNotFoundError(f"No se encontró el perfil de canal '{profile_ref}'.{hint}")
 
 
-def load_profile(profile_ref: str | Path, profiles_dir: Path | None = None) -> ChannelProfile:
-    """Carga y valida un perfil de canal desde profiles/<slug>.json o ruta directa."""
-    path = resolve_profile_path(profile_ref, profiles_dir=profiles_dir)
+def load_profile(
+    profile_ref: str | Path,
+    profiles_dir: Path | None = None,
+    workspace_root: str | Path | None = None,
+) -> ChannelProfile:
+    """Carga y valida un perfil de canal desde el workspace activo, profiles/<slug>.json o ruta directa."""
+    path = resolve_profile_path(
+        profile_ref, profiles_dir=profiles_dir, workspace_root=workspace_root
+    )
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
@@ -291,21 +577,48 @@ def load_profile(profile_ref: str | Path, profiles_dir: Path | None = None) -> C
     return _validate_profile_payload(data, fallback_slug=path.stem)
 
 
-def list_profiles(profiles_dir: Path | None = None) -> list[ChannelProfile]:
-    """Devuelve todos los perfiles válidos registrados en profiles/."""
-    base = profiles_dir or PROFILES_DIR
-    if not base.exists():
-        return []
-    return [load_profile(p, profiles_dir=base) for p in sorted(base.glob("*.json"))]
+def list_profiles(
+    profiles_dir: Path | None = None,
+    workspace_root: str | Path | None = None,
+) -> list[ChannelProfile]:
+    """
+    Devuelve todos los perfiles válidos disponibles en la cascada
+    (<workspace>/profiles/ con prioridad sobre profiles/ semilla del motor), sin duplicados por slug.
+    """
+    search_dirs = resolve_profile_search_dirs(
+        profiles_dir=profiles_dir, workspace_root=workspace_root
+    )
+    seen_slugs: set[str] = set()
+    result: list[ChannelProfile] = []
+    for base in search_dirs:
+        if not base.exists():
+            continue
+        for p in sorted(base.glob("*.json")):
+            prof = load_profile(p, profiles_dir=base)
+            if prof.slug not in seen_slugs:
+                seen_slugs.add(prof.slug)
+                result.append(prof)
+    return result
 
 
 def save_profile(
     profile: ChannelProfile,
     profiles_dir: Path | None = None,
     force: bool = False,
+    *,
+    workspace_root: str | Path | None = None,
+    global_repo: bool = False,
 ) -> Path:
-    """Persiste un perfil de canal validado en profiles/<slug>.json."""
-    base = profiles_dir or PROFILES_DIR
+    """
+    Persiste un perfil de canal validado en <workspace>/profiles/<slug>.json cuando hay
+    workspace externo activo (o en profiles/<slug>.json del repo solo si no hay workspace
+    externo o se especifica global_repo=True).
+    """
+    base = resolve_profile_write_dir(
+        profiles_dir=profiles_dir,
+        workspace_root=workspace_root,
+        global_repo=global_repo,
+    )
     base.mkdir(parents=True, exist_ok=True)
     target = base / f"{profile.slug}.json"
     if target.exists() and not force:
@@ -448,13 +761,26 @@ def register_profiles_subparsers(
 ) -> None:
     sub = parser.add_subparsers(dest=dest, help="Gestión de perfiles de canal y cliente")
 
-    p_list = sub.add_parser("list", help="Listar perfiles registrados en profiles/")
+    p_list = sub.add_parser(
+        "list", help="Listar perfiles disponibles en el workspace activo y profiles/ semilla"
+    )
+    p_list.add_argument(
+        "--output-dir",
+        help="Workspace externo del que leer perfiles (<workspace>/profiles/)",
+    )
     p_list.add_argument("--json", action="store_true", help="Exportar en formato JSON")
 
     p_show = sub.add_parser("show", help="Mostrar la configuración completa de un perfil")
     p_show.add_argument("profile", help="Slug del perfil o ruta a archivo .json")
+    p_show.add_argument(
+        "--output-dir",
+        help="Workspace externo del que resolver el perfil (<workspace>/profiles/)",
+    )
 
-    p_init = sub.add_parser("init", help="Crear un nuevo perfil de canal o cliente en profiles/")
+    p_init = sub.add_parser(
+        "init",
+        help="Crear un nuevo perfil de canal o cliente (en <workspace>/profiles/ si hay workspace externo)",
+    )
     p_init.add_argument("slug", help="Identificador del perfil (ej. canal_ciber, cliente_acme)")
     p_init.add_argument("--name", help="Nombre legible del canal o cliente")
     p_init.add_argument("--description", default="", help="Descripción breve del perfil")
@@ -482,17 +808,30 @@ def register_profiles_subparsers(
     p_init.add_argument("--voice-polish", action="store_true")
     p_init.add_argument("--words-per-group", type=int, default=None)
     p_init.add_argument("--output-root", help="Directorio/repo externo donde guardar este canal")
+    p_init.add_argument(
+        "--output-dir",
+        help="Workspace destino donde guardar el archivo de perfil (<workspace>/profiles/<slug>.json)",
+    )
+    p_init.add_argument(
+        "--global",
+        dest="global_repo",
+        action="store_true",
+        help="Guardar explícitamente en profiles/ del repositorio motor",
+    )
     p_init.add_argument("-f", "--force", action="store_true", help="Sobrescribir si ya existe")
 
 
 def dispatch_profiles_action(args: argparse.Namespace, action_attr: str = "profile_action") -> None:
     action = getattr(args, action_attr, None)
+    ws_arg = getattr(args, "output_dir", None)
     try:
         if not action or action == "list":
-            print_profiles_table(list_profiles(), as_json=getattr(args, "json", False))
+            print_profiles_table(
+                list_profiles(workspace_root=ws_arg), as_json=getattr(args, "json", False)
+            )
             return
         if action == "show":
-            profile = load_profile(args.profile)
+            profile = load_profile(args.profile, workspace_root=ws_arg)
             print(json.dumps(asdict(profile), indent=2, ensure_ascii=False))
             return
         if action == "init":
@@ -520,7 +859,12 @@ def dispatch_profiles_action(args: argparse.Namespace, action_attr: str = "profi
                 words_per_group=args.words_per_group,
                 output_root=args.output_root,
             )
-            saved = save_profile(profile, force=args.force)
+            saved = save_profile(
+                profile,
+                force=args.force,
+                workspace_root=ws_arg or args.output_root,
+                global_repo=getattr(args, "global_repo", False),
+            )
             print(f"[Profiles] Perfil '{profile.slug}' guardado en: {saved}")
     except (FileNotFoundError, FileExistsError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)

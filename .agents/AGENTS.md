@@ -84,7 +84,7 @@ video-pipeline/
 │   ├── manim_tools.py    # Integración Manim Community (doctor, new, render 16:9/9:16/alpha, paleta sincronizada y componente manim_clip)
 │   ├── genai_media.py    # Conector opcional bajo demanda para Google Gemini API (Nano Banana 2.1, Omni Flash, TTS, Lyria)
 │   ├── nle_export.py     # Exportador NLE (DaVinci Resolve / Premiere / FCP): clips exactos al frame, --split-layers alfa, stems WAV y FCPXML v1.10
-│   └── workspace.py      # Perfiles de canal/cliente (profiles/*.json), workspaces externos (VIDEO_PIPELINE_WORKSPACE) e historial append-only (catalog.jsonl)
+│   └── workspace.py      # Perfiles aislados (<workspace>/profiles/ > profiles/), workspaces externos (VIDEO_PIPELINE_WORKSPACE), cascada jerárquica de assets multi-negocio e historial append-only (catalog.jsonl)
 ├── profiles/          # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean)
 ├── templates/         # Catálogo de 7 plantillas esenciales (9:16 y 16:9)
 │   ├── explainer_scenes_9_16/ # Explainer faceless multi-escena vertical 9:16 (1080x1920)

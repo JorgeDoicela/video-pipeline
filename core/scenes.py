@@ -11,6 +11,7 @@ import json
 import math
 import re
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,13 @@ from typing import Any
 from core._runtime import REPO_ROOT, normalize_token
 from core._styles_renderer import upsert_marked_css_block
 from core.audio_mix import SfxEvent
+from core.workspace import (
+    find_asset_in_cascade,
+    resolve_asset_search_dirs,
+    resolve_asset_write_dir,
+)
+
+_ACTIVE_PROJECT_DIR: ContextVar[Path | None] = ContextVar("_ACTIVE_PROJECT_DIR", default=None)
 
 VALID_TRANSITIONS = {"snap", "zoom_in", "slide_up"}
 VALID_ATMOSPHERES = {"sunburst", "grid", "clean"}
@@ -740,17 +748,18 @@ def _render_icon_spotlight(
         'stroke="var(--scene-accent, var(--accent-primary))" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
     )
-    icons_dir = Path(__file__).resolve().parent.parent / "assets" / "icons"
+    active_proj = _ACTIVE_PROJECT_DIR.get()
     local_slug = icon_name.split(":", 1)[-1].split("/", 1)[-1]
-    candidate = icons_dir / f"{local_slug}.svg"
-    if not candidate.exists() and (":" in icon_name or "/" in icon_name):
+    candidate = find_asset_in_cascade("icons", f"{local_slug}.svg", project_dir=active_proj)
+    if candidate is None and (":" in icon_name or "/" in icon_name):
+        target_icons_dir = resolve_asset_write_dir("icons", project=active_proj)
         try:
             from core.fetch_assets import fetch_icon
 
-            candidate = fetch_icon(icon_name, name=local_slug, icons_dir=icons_dir)
+            candidate = fetch_icon(icon_name, name=local_slug, icons_dir=target_icons_dir)
         except Exception:
-            candidate = icons_dir / f"{local_slug}.svg"
-    if candidate.exists():
+            candidate = None
+    if candidate is not None and candidate.exists():
         from core.fetch_assets import normalize_iconify_svg
 
         raw_svg = normalize_iconify_svg(candidate.read_text(encoding="utf-8")).strip()
@@ -809,10 +818,10 @@ def _render_radar_map(
         f'fill="var(--accent-primary-soft)" stroke="var(--scene-accent, var(--accent-danger))" stroke-width="4" opacity="0" />'
     )
     if map_preset:
-        custom_map_file = (
-            Path(__file__).resolve().parent.parent / "assets" / "maps" / f"{map_preset}.svg"
+        custom_map_file = find_asset_in_cascade(
+            "maps", f"{map_preset}.svg", project_dir=_ACTIVE_PROJECT_DIR.get()
         )
-        if custom_map_file.exists():
+        if custom_map_file is not None and custom_map_file.exists():
             raw_map = custom_map_file.read_text(encoding="utf-8")
             inner_match = re.search(
                 r"<svg[^>]*>(.*)</svg>", raw_map, flags=re.DOTALL | re.IGNORECASE
@@ -4017,8 +4026,19 @@ def extract_sfx_events(
     return events
 
 
-def build_storyboard_html_and_gsap(storyboard: StoryboardSpec) -> tuple[str, str]:
+def build_storyboard_html_and_gsap(
+    storyboard: StoryboardSpec,
+    project_dir: Path | None = None,
+) -> tuple[str, str]:
     """Genera el marcado HTML de todas las escenas y el timeline maestro GSAP determinista."""
+    token = _ACTIVE_PROJECT_DIR.set(project_dir)
+    try:
+        return _build_storyboard_html_and_gsap_impl(storyboard)
+    finally:
+        _ACTIVE_PROJECT_DIR.reset(token)
+
+
+def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[str, str]:
     html_parts: list[str] = ["<!-- @scenes:start -->"]
     if storyboard.brand or storyboard.category:
         b_txt = html.escape(storyboard.brand or "", quote=False)
@@ -4144,18 +4164,17 @@ def _set_root_attr(content: str, attr: str, value: str) -> str:
 
 def _sync_local_image_assets(project_dir: Path, storyboard: StoryboardSpec) -> None:
     """
-    Copia los recortes de imagen referenciados por escenas 'image_cutout' desde el repositorio
-    global assets/images/ hacia <project_dir>/assets/images/ para cumplir con el StaticGuard
-    de HyperFrames (prohibido '../' fuera de la raíz del proyecto).
+    Copia los recortes de imagen referenciados por escenas 'image_cutout' desde la cascada
+    de assets (proyecto -> canal -> workspace -> assets/images/ del motor) hacia
+    <project_dir>/assets/images/ para cumplir con el StaticGuard de HyperFrames.
     """
-    repo_images_dir = Path(__file__).resolve().parent.parent / "assets" / "images"
     for scene in storyboard.scenes:
         if scene.component != "image_cutout":
             continue
         src_raw = str(scene.props.get("src", "")).strip()
         filename = Path(src_raw).name if src_raw else "cutout.png"
-        src_candidate = repo_images_dir / filename
-        if src_candidate.exists():
+        src_candidate = find_asset_in_cascade("images", filename, project_dir=project_dir)
+        if src_candidate is not None and src_candidate.exists():
             dest_dir = project_dir / "assets" / "images"
             dest_dir.mkdir(parents=True, exist_ok=True)
             dest_file = dest_dir / filename
@@ -4202,24 +4221,26 @@ def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool
         )
 
     uses_model = False
-    repo_models_dir = repo_root / "assets" / "models"
     for scene in scenes_3d:
         model_raw = str(scene.props.get("model", "")).strip()
         if not model_raw:
             continue
         uses_model = True
         filename = Path(model_raw).name
-        src_model = repo_models_dir / filename
         dst_models_dir = project_dir / "assets" / "models"
         dst_model = dst_models_dir / filename
-        if src_model.exists():
+        src_model = find_asset_in_cascade("models", filename, project_dir=project_dir)
+        if src_model is not None and src_model.exists():
             dst_models_dir.mkdir(parents=True, exist_ok=True)
             if not dst_model.exists() or src_model.resolve() != dst_model.resolve():
                 shutil.copy2(src_model, dst_model)
         elif not dst_model.exists():
+            searched = ", ".join(
+                str(d) for d in resolve_asset_search_dirs("models", project_dir=project_dir)
+            )
             raise FileNotFoundError(
-                f"No se encontró el modelo 3D '{filename}' en '{repo_models_dir}' ni en "
-                f"'{dst_models_dir}'. Regístralo con 'uv run python core/pipeline.py assets model'."
+                f"No se encontró el modelo 3D '{filename}' en ninguna ruta de búsqueda ({searched}). "
+                "Regístralo con 'uv run python core/pipeline.py assets model'."
             )
 
     if uses_model:
@@ -4291,7 +4312,6 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
     import shutil
 
     repo_root = Path(__file__).resolve().parent.parent
-    repo_videos_dir = repo_root / "assets" / "videos"
     fallback_cut = repo_root / "templates" / "talking_head_9_16" / "cut.mp4"
 
     # Detectar tema y overrides activos del proyecto para sincronizar compilaciones Manim bajo demanda
@@ -4324,12 +4344,15 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
                 script_name = (
                     script_ref.name if script_ref.suffix == ".py" else f"{script_ref.name}.py"
                 )
+                cascade_script = find_asset_in_cascade(
+                    "manim", script_name, project_dir=project_dir
+                )
                 for candidate in (
                     project_dir / script_ref,
+                    cascade_script,
                     repo_root / script_ref,
-                    repo_root / "assets" / "manim" / script_name,
                 ):
-                    if candidate.is_file():
+                    if candidate is not None and candidate.is_file():
                         script_path = candidate
                         break
 
@@ -4376,10 +4399,10 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
             continue
 
         filename = Path(src_raw).name
-        src_candidate = repo_videos_dir / filename
+        src_candidate = find_asset_in_cascade("videos", filename, project_dir=project_dir)
         dest_dir = project_dir / "assets" / "videos"
         dest_file = dest_dir / filename
-        if src_candidate.exists():
+        if src_candidate is not None and src_candidate.exists():
             dest_dir.mkdir(parents=True, exist_ok=True)
             if not dest_file.exists() or src_candidate.resolve() != dest_file.resolve():
                 shutil.copy2(src_candidate, dest_file)
@@ -4396,7 +4419,9 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
     _sync_local_image_assets(html_path.parent, storyboard)
     _sync_local_3d_assets(html_path.parent, storyboard)
     _sync_local_video_assets(html_path.parent, storyboard)
-    scenes_html, scenes_gsap = build_storyboard_html_and_gsap(storyboard)
+    scenes_html, scenes_gsap = build_storyboard_html_and_gsap(
+        storyboard, project_dir=html_path.parent
+    )
     used_components = {s.component for s in storyboard.scenes}
     scenes_css = build_scenes_css(used_components=used_components)
     content = html_path.read_text(encoding="utf-8")

@@ -314,7 +314,15 @@ $env:VIDEO_PIPELINE_WORKSPACE = "..\video-studio"
 export VIDEO_PIPELINE_WORKSPACE="../video-studio"
 ```
 
-Todos los subcomandos (`produce`, `scaffold`, `style`, `storyboard`, `check`, `render`, `history`) resuelven automáticamente rutas como `clientes/acme/2026-11-26_lanzamiento-v2` dentro de ese workspace.
+Todos los subcomandos (`produce`, `scaffold`, `style`, `storyboard`, `check`, `render`, `history`, `profiles`, `assets`, `genai`, `manim`) respetan el workspace externo sin escribir archivos dentro del repositorio motor:
+
+* **Perfiles aislados:** cuando `VIDEO_PIPELINE_WORKSPACE` (o `--output-dir`) está activo, `profiles init` escribe en `<workspace>/profiles/<slug>.json`, y `profiles list/show` y `--profile` resuelven en cascada (`<workspace>/profiles/` > `profiles/` semilla del motor).
+* **Cascada de assets multi-negocio:** al compilar storyboards, mezclar audio o renderizar Manim, los recursos (`icons/`, `maps/`, `images/`, `audio/`, `music/`, `models/`, `videos/`, `manim/`) se resuelven en orden estricto:
+  1. `<proyecto>/assets/<tipo>/` (activos propios de ese video)
+  2. `<ancestros_de_canal>/assets/<tipo>/` (herencia jerárquica desde el sub-canal hasta el negocio padre)
+  3. `<workspace>/assets/<tipo>/` (librería compartida del estudio externo)
+  4. `assets/<tipo>/` (librería semilla del motor)
+* **Escritura y consulta aisladas:** `assets` (`list/icon/map/audio/model`), `manim` (`list/new/render`) y `genai` (`image/video/tts/music`) aceptan uniformemente `-p/--project`, `--channel` y `--output-dir`, escribiendo en `<workspace>/assets/` por defecto cuando `VIDEO_PIPELINE_WORKSPACE` está definido y nunca en el repositorio motor.
 
 ### 4.3. Historial Automático de Producciones (`catalog.jsonl`)
 Cada `scaffold`, `produce` y `render` registra una entrada cronológica append-only en `<workspace>/catalog.jsonl`:

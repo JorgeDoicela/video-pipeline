@@ -29,9 +29,19 @@ from typing import Any
 if __package__ is None or __package__ == "":
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core._runtime import REPO_ROOT, ensure_local_venv, ensure_repo_root_on_path  # noqa: E402
+from core._runtime import (  # noqa: E402
+    REPO_ROOT,
+    ensure_local_venv,
+    ensure_repo_root_on_path,
+    resolve_project_dir,
+)
 
 ensure_repo_root_on_path()
+from core.workspace import (  # noqa: E402
+    resolve_asset_search_dirs,
+    resolve_asset_write_dir,
+)
+
 _REPO_ROOT = REPO_ROOT
 
 ICONIFY_API_BASE = "https://api.iconify.design"
@@ -196,17 +206,27 @@ def fetch_icon(
     name: str | None = None,
     icons_dir: Path | None = None,
     force: bool = False,
+    *,
+    project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
 ) -> Path:
     """
     Descarga un icono vectorial SVG desde Iconify (Lucide, Tabler, Simple Icons, etc.)
-    y lo almacena en assets/icons/<slug>.svg.
+    y lo almacena en el destino aislado (proyecto -> canal -> workspace -> assets/icons/ del motor).
     Formatos aceptados para spec:
       - 'shield-alert' (usa colección 'lucide' por defecto -> lucide:shield-alert)
       - 'lucide:cpu'
       - 'tabler:radar-2'
       - 'simple-icons:wireshark'
     """
-    target_dir = icons_dir or (_REPO_ROOT / "assets" / "icons")
+    target_dir = icons_dir or resolve_asset_write_dir(
+        "icons",
+        project=project,
+        channel=channel,
+        workspace_root=workspace_root,
+        base_dir=_REPO_ROOT,
+    )
     target_dir.mkdir(parents=True, exist_ok=True)
 
     raw_spec = spec.strip()
@@ -391,12 +411,22 @@ def fetch_map(
     maps_dir: Path | None = None,
     geojson_source: Path | str | None = None,
     force: bool = False,
+    *,
+    project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
 ) -> Path:
     """
-    Compila un mapa vectorial SVG en assets/maps/<slug>.svg a partir de fronteras reales
-    de Natural Earth (CC0 Dominio Público).
+    Compila un mapa vectorial SVG en el destino aislado (proyecto -> canal -> workspace -> assets/maps/)
+    a partir de fronteras reales de Natural Earth (CC0 Dominio Público).
     """
-    target_dir = maps_dir or (_REPO_ROOT / "assets" / "maps")
+    target_dir = maps_dir or resolve_asset_write_dir(
+        "maps",
+        project=project,
+        channel=channel,
+        workspace_root=workspace_root,
+        base_dir=_REPO_ROOT,
+    )
     target_dir.mkdir(parents=True, exist_ok=True)
 
     if isinstance(country_queries, str):
@@ -514,17 +544,27 @@ def fetch_audio_cc0(
     max_duration: float | None = None,
     api_key: str | None = None,
     force: bool = False,
+    *,
+    project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
 ) -> Path:
     """
     Importa o descarga un efecto de sonido o pista musical (archivo local --file, URL directa
     o Freesound API v2 CC0) y lo normaliza con FFmpeg a WAV PCM 48kHz 16-bit estéreo en
-    assets/audio/ o assets/music/.
+    el destino aislado (proyecto -> canal -> workspace -> assets/audio/ o assets/music/).
     """
     if kind not in {"sfx", "music"}:
         raise ValueError("El parámetro 'kind' debe ser 'sfx' o 'music'.")
 
-    default_dir = _REPO_ROOT / "assets" / ("music" if kind == "music" else "audio")
-    dest_dir = target_dir or default_dir
+    subdir = "music" if kind == "music" else "audio"
+    dest_dir = target_dir or resolve_asset_write_dir(
+        subdir,
+        project=project,
+        channel=channel,
+        workspace_root=workspace_root,
+        base_dir=_REPO_ROOT,
+    )
     dest_dir.mkdir(parents=True, exist_ok=True)
 
     out_slug = _sanitize_slug(name)
@@ -871,17 +911,27 @@ def fetch_model(
     decimate_ratio: float | None = None,
     models_dir: Path | None = None,
     force: bool = False,
+    *,
+    project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
 ) -> Path:
     """
     Descarga, importa o compila con Blender un modelo 3D abierto (.glb / .gltf / .blend / .obj / .fbx / .stl)
-    hacia assets/models/<slug>.<ext>, validando su cabecera glTF 2.0 antes de guardarlo en caché local.
+    hacia el destino aislado (proyecto -> canal -> workspace -> assets/models/<slug>.<ext>), validando su cabecera glTF 2.0.
     """
     if not url and not source_path and not blender_script:
         raise ValueError(
             "Debes proporcionar '--url' (descarga CC0), '--file' (archivo 3D local) o '--blender-script' (script bpy)."
         )
 
-    target_dir = models_dir or (_REPO_ROOT / "assets" / "models")
+    target_dir = models_dir or resolve_asset_write_dir(
+        "models",
+        project=project,
+        channel=channel,
+        workspace_root=workspace_root,
+        base_dir=_REPO_ROOT,
+    )
     target_dir.mkdir(parents=True, exist_ok=True)
     slug = _sanitize_slug(name)
 
@@ -932,40 +982,41 @@ def fetch_model(
     return out_path
 
 
-def list_local_assets() -> dict[str, list[str]]:
-    """Devuelve el inventario de assets locales instalados en assets/."""
-    assets_root = _REPO_ROOT / "assets"
+def list_local_assets(
+    *,
+    project: str | Path | None = None,
+    channel: str | None = None,
+    workspace_root: str | Path | None = None,
+) -> dict[str, list[str]]:
+    """
+    Devuelve el inventario unificado de assets disponibles en la cascada activa
+    (proyecto -> canal -> workspace -> assets/ semilla del motor), sin duplicados.
+    """
+    proj_dir = resolve_project_dir(project, base_dir=_REPO_ROOT) if project is not None else None
+
+    def _collect(kind: str, exts: set[str], use_stem: bool) -> list[str]:
+        found: set[str] = set()
+        for d in resolve_asset_search_dirs(
+            kind,
+            project_dir=proj_dir,
+            channel=channel,
+            workspace_root=workspace_root,
+            base_dir=_REPO_ROOT,
+        ):
+            if not d.exists():
+                continue
+            for p in d.iterdir():
+                if p.is_file() and p.suffix.lower() in exts:
+                    found.add(p.stem if use_stem else p.name)
+        return sorted(found)
+
     return {
-        "icons": sorted(p.stem for p in (assets_root / "icons").glob("*.svg"))
-        if (assets_root / "icons").exists()
-        else [],
-        "maps": sorted(p.stem for p in (assets_root / "maps").glob("*.svg"))
-        if (assets_root / "maps").exists()
-        else [],
-        "audio": sorted(p.stem for p in (assets_root / "audio").glob("*.wav"))
-        if (assets_root / "audio").exists()
-        else [],
-        "music": sorted(
-            p.stem
-            for p in (assets_root / "music").iterdir()
-            if p.suffix.lower() in {".wav", ".mp3"}
-        )
-        if (assets_root / "music").exists()
-        else [],
-        "images": sorted(
-            p.name
-            for p in (assets_root / "images").iterdir()
-            if p.suffix.lower() in {".png", ".webp", ".jpg", ".jpeg", ".svg"}
-        )
-        if (assets_root / "images").exists()
-        else [],
-        "models": sorted(
-            p.name
-            for p in (assets_root / "models").iterdir()
-            if p.suffix.lower() in {".glb", ".gltf"}
-        )
-        if (assets_root / "models").exists()
-        else [],
+        "icons": _collect("icons", {".svg"}, use_stem=True),
+        "maps": _collect("maps", {".svg"}, use_stem=True),
+        "audio": _collect("audio", {".wav"}, use_stem=True),
+        "music": _collect("music", {".wav", ".mp3"}, use_stem=True),
+        "images": _collect("images", {".png", ".webp", ".jpg", ".jpeg", ".svg"}, use_stem=False),
+        "models": _collect("models", {".glb", ".gltf"}, use_stem=False),
     }
 
 
@@ -976,7 +1027,14 @@ def register_assets_subparsers(
     """Registra los subcomandos de gestión de assets en el parser indicado."""
     sub = parser.add_subparsers(dest=dest, help="Acción sobre assets")
 
-    p_list = sub.add_parser("list", help="Listar todos los assets locales disponibles en assets/")
+    p_list = sub.add_parser(
+        "list", help="Listar assets disponibles en la cascada (proyecto, canal, workspace y motor)"
+    )
+    p_list.add_argument("-p", "--project", help="Incluir assets de un proyecto específico")
+    p_list.add_argument(
+        "--channel", help="Incluir assets de un canal o cliente (<workspace>/<canal>/assets/)"
+    )
+    p_list.add_argument("--output-dir", help="Workspace externo a incluir en la búsqueda")
     p_list.add_argument("--json", action="store_true", help="Emitir inventario en formato JSON")
 
     p_seed = sub.add_parser(
@@ -992,6 +1050,13 @@ def register_assets_subparsers(
         help="Identificador del icono (ej. 'shield-alert', 'lucide:cpu', 'tabler:radar-2', 'simple-icons:linux')",
     )
     p_icon.add_argument("-n", "--name", help="Nombre de archivo destino sin extensión (opcional)")
+    p_icon.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/icons/)")
+    p_icon.add_argument(
+        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/icons/)"
+    )
+    p_icon.add_argument(
+        "--output-dir", help="Workspace externo destino (<workspace>/assets/icons/)"
+    )
     p_icon.add_argument("-f", "--force", action="store_true", help="Sobrescribir si ya existe")
 
     p_map = sub.add_parser(
@@ -1010,6 +1075,11 @@ def register_assets_subparsers(
         help="Países vecinos de contexto secundario separados por coma (ej. 'KOR,JPN')",
     )
     p_map.add_argument("--geojson", help="Ruta local o URL alternativa a archivo GeoJSON")
+    p_map.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/maps/)")
+    p_map.add_argument(
+        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/maps/)"
+    )
+    p_map.add_argument("--output-dir", help="Workspace externo destino (<workspace>/assets/maps/)")
     p_map.add_argument("-f", "--force", action="store_true", help="Sobrescribir si ya existe")
 
     p_audio = sub.add_parser(
@@ -1039,6 +1109,15 @@ def register_assets_subparsers(
         default=None,
         help="Recortar duración máxima en segundos al normalizar con FFmpeg",
     )
+    p_audio.add_argument(
+        "-p", "--project", help="Proyecto destino (<proyecto>/assets/audio|music/)"
+    )
+    p_audio.add_argument(
+        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/audio|music/)"
+    )
+    p_audio.add_argument(
+        "--output-dir", help="Workspace externo destino (<workspace>/assets/audio|music/)"
+    )
     p_audio.add_argument("-f", "--force", action="store_true", help="Sobrescribir si ya existe")
 
     p_model = sub.add_parser(
@@ -1062,6 +1141,13 @@ def register_assets_subparsers(
         default=None,
         help="Ratio opcional de simplificación poligonal en Blender (0.05 a 1.0) para wireframe limpio",
     )
+    p_model.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/models/)")
+    p_model.add_argument(
+        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/models/)"
+    )
+    p_model.add_argument(
+        "--output-dir", help="Workspace externo destino (<workspace>/assets/models/)"
+    )
     p_model.add_argument("-f", "--force", action="store_true", help="Sobrescribir si ya existe")
 
     p_seed_models = sub.add_parser(
@@ -1076,8 +1162,11 @@ def register_assets_subparsers(
 def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_action") -> None:
     """Ejecuta la acción de assets seleccionada en un argparse.Namespace."""
     act = getattr(args, action_attr, None)
+    proj_arg = getattr(args, "project", None)
+    ch_arg = getattr(args, "channel", None)
+    ws_arg = getattr(args, "output_dir", None)
     if not act or act == "list":
-        inv = list_local_assets()
+        inv = list_local_assets(project=proj_arg, channel=ch_arg, workspace_root=ws_arg)
         if getattr(args, "json", False):
             print(json.dumps(inv, indent=2, ensure_ascii=False))
         else:
@@ -1090,7 +1179,14 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
     elif act == "seed-models":
         ensure_base_models(force=getattr(args, "force", False))
     elif act == "icon":
-        fetch_icon(args.spec, name=args.name, force=args.force)
+        fetch_icon(
+            args.spec,
+            name=args.name,
+            force=args.force,
+            project=proj_arg,
+            channel=ch_arg,
+            workspace_root=ws_arg,
+        )
     elif act == "map":
         fetch_map(
             country_queries=args.country,
@@ -1098,6 +1194,9 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
             context_queries=args.context,
             geojson_source=args.geojson,
             force=args.force,
+            project=proj_arg,
+            channel=ch_arg,
+            workspace_root=ws_arg,
         )
     elif act == "audio":
         fetch_audio_cc0(
@@ -1108,6 +1207,9 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
             kind=args.type,
             max_duration=args.max_duration,
             force=args.force,
+            project=proj_arg,
+            channel=ch_arg,
+            workspace_root=ws_arg,
         )
     elif act == "model":
         fetch_model(
@@ -1117,6 +1219,9 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
             blender_script=getattr(args, "blender_script", None),
             decimate_ratio=getattr(args, "decimate", None),
             force=args.force,
+            project=proj_arg,
+            channel=ch_arg,
+            workspace_root=ws_arg,
         )
 
 
