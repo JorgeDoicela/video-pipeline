@@ -135,8 +135,9 @@ Toda escena Manim creada para el pipeline debe seguir estas 3 reglas:
 * **Comandos CLI oficiales:**
   ```bash
   uv run python core/pipeline.py manim doctor
-  uv run python core/pipeline.py manim new <slug> --preset math_proof|algorithm_flow|vector_field -s dark_violet
-  uv run python core/pipeline.py manim render assets/manim/<slug>.py --aspect 16:9|9:16 --quality prod -s dark_violet [--transparent] [-p <proyecto>]
+  uv run python core/pipeline.py manim list [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
+  uv run python core/pipeline.py manim new <slug> --preset math_proof|algorithm_flow|vector_field -s dark_violet [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
+  uv run python core/pipeline.py manim render assets/manim/<slug>.py --aspect 16:9|9:16 --quality prod -s dark_violet [--transparent] [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
   ```
 
 ### 4.3. Sincronización por Voz (`cue_word`) y Cambio de Mood por Escena
@@ -164,8 +165,9 @@ Para incorporar nuevos iconos vectoriales, mapas geográficos reales, muestras d
   uv run python core/pipeline.py assets model mi_modelo --blender-script script_bpy.py
   uv run python core/pipeline.py assets model cordero --file ruta/al/cordero.blend --decimate 0.5
   ```
-* **Inventario de assets locales:**
-  `uv run python core/pipeline.py assets list`
+* **Inventario de assets locales (con soporte multi-negocio):**
+  `uv run python core/pipeline.py assets list [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]`
+* **Regla de aislamiento:** Todos los subcomandos de `assets` (`list`, `icon`, `map`, `audio`, `model`) aceptan `-p/--project`, `--channel` y `--output-dir` (además de respetar `VIDEO_PIPELINE_WORKSPACE`). Al producir para clientes u otros negocios, nunca escribas activos de marca en `assets/` del repositorio motor.
 
 ### 4.5. Modo Cinematográfico Full-Bleed (Nivel Estudio: 3D WebGL + Máscaras + Bucle Visual)
 Cuando el usuario solicite piezas de alto impacto (intros, lanzamientos, Shorts protagonistas, estilo Apple Keynote / Vox / documental) en lugar de un storyboard de diapositivas estándar, construir una composición HTML/GSAP/Three.js **full-bleed** sin encabezado fijo repetido:
@@ -200,11 +202,16 @@ Para visualizaciones matemáticas, geométricas o algorítmicas bajo demanda (si
 
 ### 4.8. Conector Opcional Google Gemini API (`core/genai_media.py`)
 Para piezas narrativas o personajes que requieran video generativo real, diálogo multi-personaje o música bajo demanda (solo cuando el operador decida usarlo con su propia `GEMINI_API_KEY` y extra `.[genai]`):
-* **Reglas de seguridad y flujo:** Leer `GEMINI_API_KEY` únicamente desde entorno (jamás en código, `package.json` ni commits). Validar restricciones antes de invocar red y usar siempre modelos vigentes:
+* **Reglas de seguridad y flujo:** Leer `GEMINI_API_KEY` únicamente desde entorno (jamás en código, `package.json` ni commits). Validar restricciones antes de invocar red y usar siempre modelos vigentes; todos los comandos (`image`, `video`, `tts`, `music`) aceptan `-p/--project`, `--channel`, `--output-dir` y `-o/--output` (respetando `VIDEO_PIPELINE_WORKSPACE`):
   * Imagen (`gemini-nano-banana-2.1`, hasta 14 refs `-i`) -> `assets/images/`
   * Video (`gemini-omni-1.2-flash`, `3..15s`, `360p..4k`, `--first-frame`, `--last-frame`, `--extend`, `--strip-audio`) -> `assets/videos/` (integrado con `video_clip`)
   * Voz mono/multi-personaje (`gemini-3.8-flash-tts` en `v1beta`, `--speakers` / `--turns-json`, normalizado WAV 48 kHz) -> `assets/audio/`
   * Música (`lyria-3.5`) -> `assets/music/`
+
+### 4.9. Aislamiento Multi-Negocio y Clientes (`core/workspace.py`)
+Al producir videos para clientes, marcas externas o múltiples canales, opera siempre fuera del repositorio motor:
+* **Workspace externo:** Configura `VIDEO_PIPELINE_WORKSPACE` en `.env` (o pasa `--output-dir <ruta>`). Todos los proyectos, perfiles (`<workspace>/profiles/`), activos generados (`<workspace>/assets/` o `<workspace>/<canal>/assets/`) y el historial (`<workspace>/catalog.jsonl`) quedan fuera de `video-pipeline`.
+* **Cascada jerárquica de assets:** Los recursos se resuelven en orden estricto `<proyecto>/assets/` > ancestros de `<canal>/assets/` > `<workspace>/assets/` > `assets/` semilla del motor, permitiendo compartir logos, música, iconos o modelos de un cliente entre todos sus videos sin contaminar el motor.
 
 ---
 
@@ -274,3 +281,4 @@ Antes de dar por concluida cualquier composición de video, verifica:
 - [ ] ¿Todos los `<audio>` y `<video>` con `data-start` tienen un atributo `id` único y `data-duration`?
 - [ ] ¿La línea de tiempo de GSAP está pausada y registrada en `window.__timelines["main"]`?
 - [ ] ¿`hyperframes check` reporta 0 errores y se inspeccionaron visualmente fotogramas clave reales del render?
+- [ ] Si la producción es para otro negocio o cliente, ¿se ejecutó sobre un workspace externo (`VIDEO_PIPELINE_WORKSPACE` / `--output-dir` / `--channel`) dejando limpio el repositorio `video-pipeline`?
