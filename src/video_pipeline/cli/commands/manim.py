@@ -42,7 +42,7 @@ def register_manim_subparsers(parser: argparse.ArgumentParser, dest: str = "mani
     p_presets.add_argument("--json", action="store_true", help="Exportar presets en JSON")
 
     p_seed = sub.add_parser(
-        "seed", help="Generar la biblioteca de escenas semilla profesionales en assets/manim/"
+        "seed", help="Generar la biblioteca de escenas semilla profesionales en examples/manim/"
     )
     p_seed.add_argument(
         "-f", "--force", action="store_true", help="Sobrescribir scripts semilla existentes"
@@ -69,7 +69,7 @@ def register_manim_subparsers(parser: argparse.ArgumentParser, dest: str = "mani
         "render",
         help="Compilar una escena Manim a MP4/WebM y copiarla al destino aislado (proyecto, canal o workspace)",
     )
-    p_ren.add_argument("script", help="Ruta al script .py o nombre en assets/manim/")
+    p_ren.add_argument("script", help="Ruta al script .py o nombre en examples/manim/")
     p_ren.add_argument(
         "scene_class",
         nargs="?",
@@ -138,7 +138,7 @@ def dispatch_manim_action(
                 print(json.dumps(inv, indent=2, ensure_ascii=False))
                 return
             print("\n=== INVENTARIO MANIM ===")
-            print(f"  Scripts (assets/manim/) : {', '.join(inv['scripts']) or '(ninguno)'}")
+            print(f"  Scripts (manim)         : {', '.join(inv['scripts']) or '(ninguno)'}")
             print(f"  Clips   (assets/videos/): {', '.join(inv['videos']) or '(ninguno)'}")
             print()
             return

@@ -218,13 +218,13 @@ El módulo [`src/video_pipeline/integrations/manim/`](../../src/video_pipeline/i
 3. **Renderizar en `16:9` / `9:16` o con fondo transparente (`manim render`):**
    ```bash
    # Exportar a assets/videos/demo_sine.mp4 en 1080p60 (sin ensuciar el repo con media/)
-   uv run video-pipeline manim render assets/manim/demo_sine_wave.py --slug demo_sine --aspect 16:9 --quality prod -s dark_violet
+   uv run video-pipeline manim render examples/manim/demo_sine_wave.py --slug demo_sine --aspect 16:9 --quality prod -s dark_violet
 
    # Exportar directo a un proyecto concreto o con fondo transparente (.webm)
-   uv run video-pipeline manim render assets/manim/demo_sine_wave.py --slug demo_alpha --aspect 9:16 --transparent -p mi-proyecto
+   uv run video-pipeline manim render examples/manim/demo_sine_wave.py --slug demo_alpha --aspect 9:16 --transparent -p mi-proyecto
    ```
 4. **Uso directo en `storyboard.json` mediante el componente `manim_clip`:**
-   `manim_clip` acepta un clip pre-renderizado (`"src": "demo_sine.mp4"`) o un script (`"script": "assets/manim/demo_sine_wave.py"`) que se compila automáticamente bajo demanda respetando el tema activo del proyecto (`package.json`) y el `aspect_ratio` del storyboard.
+   `manim_clip` acepta un clip pre-renderizado (`"src": "demo_sine.mp4"`) o un script (`"script": "examples/manim/demo_sine_wave.py"`) que se compila automáticamente bajo demanda respetando el tema activo del proyecto (`package.json`) y el `aspect_ratio` del storyboard.
 
 ---
 

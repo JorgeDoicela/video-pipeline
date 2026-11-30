@@ -329,7 +329,7 @@ def seed_manim_library(
     scripts_dir: Path | None = None,
     force: bool = False,
 ) -> list[Path]:
-    """Genera el catálogo completo de escenas semilla profesionales en assets/manim/."""
+    """Genera el catálogo completo de escenas semilla profesionales en examples/manim/."""
     target_dir = scripts_dir or MANIM_SCRIPTS_DIR
     target_dir.mkdir(parents=True, exist_ok=True)
     created: list[Path] = []

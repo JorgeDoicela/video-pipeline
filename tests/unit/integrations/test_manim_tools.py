@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para la integración de Manim Community (core/manim_tools.py y manim_clip en scenes.py).
+Pruebas unitarias para la integración de Manim Community (video_pipeline.integrations.manim y manim_clip en video_pipeline.scenes).
 Funcionan con o sin el binario 'manim' instalado en el entorno (aptas para CI).
 """
 

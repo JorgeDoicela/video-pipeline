@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para el gestor y descargador de assets abiertos (core/fetch_assets.py):
+Pruebas unitarias para el gestor y descargador de assets abiertos (video_pipeline.integrations.assets):
   - Iconify SVG (Lucide / Tabler / Simple Icons)
   - Natural Earth GeoJSON -> compilador SVG para radar_map
   - Audio CC0 (URL directa y Freesound API v2 con filtro CC0 + normalización FFmpeg 48kHz 16-bit)

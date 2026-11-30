@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para la capa de Workspace, Perfiles de Canal/Cliente e Historial (core/workspace.py).
+Pruebas unitarias para la capa de Workspace, Perfiles de Canal/Cliente e Historial (video_pipeline.domain).
 """
 
 import json

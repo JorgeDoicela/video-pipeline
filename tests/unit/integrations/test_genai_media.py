@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para el conector opcional Google Gemini API (core/genai_media.py).
+Pruebas unitarias para el conector opcional Google Gemini API (video_pipeline.integrations.genai).
 Todas las pruebas corren sin conexión de red ni GEMINI_API_KEY real (aptas para CI).
 """
 

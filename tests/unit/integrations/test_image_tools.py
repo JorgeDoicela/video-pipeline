@@ -1,10 +1,10 @@
 """
-Pruebas unitarias para el motor de procesamiento de imágenes y recortes transparentes (core/image_tools.py):
+Pruebas unitarias para el motor de procesamiento de imágenes y recortes transparentes (video_pipeline.integrations.image):
   - Conversión de formatos (PNG, WEBP, JPG)
   - Recorte por caja, aspect-ratio (9:16, 16:9, 1:1) y auto-trim de bordes vacíos
   - Eliminación de fondo por extracción cromática (color key + feathering) y por IA local ONNX (IS-Net 1024x1024)
   - Acabado de cutout tipo sticker (contorno dilatado + sombra paralela)
-  - Componente narrativo image_cutout en core/scenes.py
+  - Componente narrativo image_cutout en video_pipeline.scenes
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para el exportador NLE (core/nle_export.py):
+Pruebas unitarias para el exportador NLE (video_pipeline.export):
   - Segmentación por --cuts o storyboard.json
   - Generación no destructiva de capas HTML (bg / overlay transparente)
   - Generación de FCPXML v1.10 válido y alineado a frames
