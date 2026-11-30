@@ -11,7 +11,7 @@ Este archivo define las reglas obligatorias de comportamiento, estándares de ca
   * **Transcripción:** `faster-whisper` (CTranslate2, modelo int8, marcas de tiempo palabra por palabra).
   * **Procesamiento de Audio/Video:** FFmpeg con aceleración nativa VA-API (Mesa/Radeon ACO).
   * **Renderizado y Motion Graphics:** HyperFrames (Chrome Headless Shell con `BeginFrame` determinista), GSAP 3.15.0 (+ `MotionPathPlugin`) y Three.js (WebGL determinista + `GLTFLoader` para modelos `.glb` de Blender).
-* **Política de Cero Costes en la Nube (Núcleo Local por Defecto):** El pipeline base funciona 100% localmente y a coste marginal cero, sin depender de APIs SaaS cerradas (ElevenLabs, fal.ai, HeyGen SaaS, OpenAI Audio). El conector opcional [genai_media.py](../core/genai_media.py) (`pipeline.py genai`) opera estrictamente bajo demanda del usuario mediante su propia variable de entorno `GEMINI_API_KEY`.
+* **Política de Cero Costes en la Nube (Núcleo Local por Defecto):** El pipeline base funciona 100% localmente y a coste marginal cero, sin depender de APIs SaaS cerradas (ElevenLabs, fal.ai, HeyGen SaaS, OpenAI Audio). El conector opcional [genai](../src/video_pipeline/integrations/genai/) (`video-pipeline genai`) opera estrictamente bajo demanda del usuario mediante su propia variable de entorno `GEMINI_API_KEY`.
 
 ---
 
@@ -67,24 +67,17 @@ video-pipeline/
 │   ├── memory.md         # Memoria técnica y decisiones arquitectónicas
 │   └── skills/           # Skills especializadas locales
 │       └── diseno-video/ # Estándares visuales limpios, tipografía y HyperFrames
-├── core/              # Scripts CLI de procesamiento y orquestación
-│   ├── pipeline.py       # Orquestador maestro end-to-end (--voice-polish, --no-cut-silence, --no-sfx, --words-per-group, assets, image)
-│   ├── scenes.py         # Motor multi-escena (30 componentes SVG/HTML/Canvas/3D/Video/Manim: infinite_canvas, svg_draw, scene_3d, video_clip, manim_clip, image_cutout, custom_scene, cue_word, hero_top, tree-shaking CSS)
-│   ├── audio_mix.py      # Mezclador determinista de voz (--voice-polish), música/cama con ducking y 15 SFX (FFmpeg)
-│   ├── styles.py         # Fachada del motor de diseño en 3 niveles y estilos de subtítulos
-│   ├── _styles_catalog.py# Catálogo declarativo de diseños, temas, layouts y tokens
-│   ├── _styles_renderer.py# Compilador CSS, inyección idempotente y persistencia
-│   ├── sync_captions.py  # Generador de subtítulos cinéticos (cortes por puntuación, emphasis_words, HTML, GSAP, SRT, VTT)
-│   ├── cut_silence.py    # Recorte algorítmico de pausas (FFmpeg)
-│   ├── transcribe.py     # Transcripción con word timestamps y reemplazos multi-palabra (faster-whisper)
-│   ├── create_project.py # Scaffolding automatizado de proyectos
-│   ├── generate_sfx.py   # Síntesis matemática de 15 efectos de sonido WAV y 3 pistas musicales loopables
-│   ├── fetch_assets.py   # Gestor de assets abiertos (Iconify SVG + 18 iconos semilla, mapas Natural Earth GeoJSON CC0, audio CC0 y conector Blender headless + 6 modelos 3D semilla .glb)
-│   ├── image_tools.py    # Procesador de imágenes: rembg (IA local ONNX IS-Net 1024x1024 y color), crop, auto-trim, cutout sticker y conversión
-│   ├── manim_tools.py    # Integración Manim Community (doctor, new, render 16:9/9:16/alpha, paleta sincronizada y componente manim_clip)
-│   ├── genai_media.py    # Conector opcional bajo demanda para Google Gemini API (Nano Banana 2.1, Omni Flash, TTS, Lyria)
-│   ├── nle_export.py     # Exportador NLE (DaVinci Resolve / Premiere / FCP): clips exactos al frame, --split-layers alfa, stems WAV y FCPXML v1.10
-│   └── workspace.py      # Perfiles aislados (<workspace>/profiles/ > profiles/), workspaces externos (VIDEO_PIPELINE_WORKSPACE), cascada jerárquica de assets multi-negocio e historial append-only (catalog.jsonl)
+├── src/video_pipeline/# Paquete Python modular por dominios y capas (CLI: `uv run video-pipeline`)
+│   ├── cli/              # Entrypoint único (app.py) y 9 módulos de subcomandos (17 subcomandos)
+│   ├── domain/           # runtime.py (raíz dinámica `find_repo_root()`), paths.py, profiles.py, history.py
+│   ├── pipeline/         # orchestrator.py (produce end-to-end) y scaffold.py (creación desde plantillas)
+│   ├── audio/            # silence.py, transcribe.py, sfx.py (15 SFX + 3 camas) y mix.py (ducking + voice-polish)
+│   ├── captions/         # sync.py (subtítulos cinéticos GSAP, cortes por puntuación, SRT/VTT)
+│   ├── design/           # catalog.py, renderer.py y facade.py (sistema de diseño 3x3)
+│   ├── scenes/           # Motor multi-escena: models, compiler, asset_sync, auto_storyboard, css/*.css reales y 30 componentes en 5 módulos
+│   ├── integrations/     # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ y genai/ (Gemini API opcional)
+│   └── export/           # segments.py, stems.py, fcpxml.py (FCPXML v1.10) y packager.py (capas alfa)
+├── examples/          # Ejemplos ejecutables (examples/manim/ con 5 escenas semilla .py)
 ├── profiles/          # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean)
 ├── templates/         # Catálogo de 7 plantillas esenciales (9:16 y 16:9)
 │   ├── explainer_scenes_9_16/ # Explainer faceless multi-escena vertical 9:16 (1080x1920)
@@ -95,12 +88,12 @@ video-pipeline/
 │   ├── editorial_16_9/   # Narrativa histórica, bíblica y ensayos en 16:9
 │   └── talking_head_16_9/# Presentador widescreen 16:9 con lower-third y subtítulos
 ├── projects/          # Proyectos de video concretos generados a partir de templates
-├── assets/            # Recursos estáticos globales (audio/ SFX, music/ camas, maps/ SVG, images/ cutouts, models/ glTF-GLB, manim/ escenas .py, icons/ SVG, fonts/)
-├── tests/             # Suite automatizada de pruebas unitarias (pytest)
+├── assets/            # Recursos multimedia estáticos (audio/ SFX, music/ camas, maps/ SVG, images/ cutouts, models/ glTF-GLB, videos/, icons/ SVG, fonts/)
+├── tests/             # Suite espejo en tests/unit/<dominio>/ y tests/integration/ (incluye gobernanza arquitectónica)
 ├── docs/              # Documentación modular Docs-as-Code (00- y subcarpetas 01- a 05-)
 ├── .github/workflows/ # Pipeline de integración continua (CI) en GitHub Actions
 ├── package.json       # Dependencias de HyperFrames y scripts de ejecución
-└── pyproject.toml     # Dependencias Python, extras dev, Ruff y pytest
+└── pyproject.toml     # Dependencias Python, entrypoint `video-pipeline`, extras dev/manim/genai, Ruff y pytest
 ```
 
 ---
@@ -112,10 +105,10 @@ Antes de dar por concluida cualquier modificación o creación de proyecto:
 1. **Flujo de Producción Rápido Unificado (Presentador o Faceless Multi-Escena):**
    ```bash
    # Presentador a cámara / pantalla
-   uv run python core/pipeline.py produce -i ruta/grabacion.mp4 -p nombre-proyecto -t talking_head_16_9 --auto-render
+   uv run video-pipeline produce -i ruta/grabacion.mp4 -p nombre-proyecto -t talking_head_16_9 --auto-render
 
    # Explainer faceless multi-escena desde solo voz con storyboard, ducking y vocabulario técnico
-   uv run python core/pipeline.py produce -i mi_voz.wav -p mi-explainer -t explainer_scenes_9_16 -d cinematic -s dark_violet --storyboard guion.json --replace lidis=Redis --ambient-bed --auto-render
+   uv run video-pipeline produce -i mi_voz.wav -p mi-explainer -t explainer_scenes_9_16 -d cinematic -s dark_violet --storyboard guion.json --replace lidis=Redis --ambient-bed --auto-render
    ```
 2. **Validación de Estándares HyperFrames:**
    ```bash
@@ -124,9 +117,9 @@ Antes de dar por concluida cualquier modificación o creación de proyecto:
    No se permiten errores de contraste, layout o media faltante.
 3. **Auditoría de Código y Suite de Pruebas:**
    ```bash
-   ruff check core tests
-   ruff format --check core tests
-   pytest tests
+   uv run ruff check src tests
+   uv run ruff format --check src tests
+   uv run pytest tests
    ```
 4. **Renderizado de Producción:**
    ```bash
@@ -134,5 +127,5 @@ Antes de dar por concluida cualquier modificación o creación de proyecto:
    ```
 5. **Exportación Modular Opcional a Editores NLE (DaVinci Resolve / Premiere / FCP):**
    ```bash
-   uv run python core/pipeline.py export-nle <nombre_proyecto> [--cuts 0,3.7,7.5,11.4] [--split-layers --alpha-format mov]
+   uv run video-pipeline export-nle <nombre_proyecto> [--cuts 0,3.7,7.5,11.4] [--split-layers --alpha-format mov]
    ```

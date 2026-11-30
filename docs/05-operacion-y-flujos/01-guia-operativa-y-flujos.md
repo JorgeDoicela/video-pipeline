@@ -11,7 +11,7 @@ El orquestador unificado permite convertir un archivo crudo en un video final li
 ```bash
 cd video-pipeline
 
-uv run python core/pipeline.py produce \
+uv run video-pipeline produce \
   -i /ruta/a/grabacion_cruda.mp4 \
   -p tutorial-kubernetes \
   -t talking_head_16_9 \
@@ -25,7 +25,7 @@ uv run python core/pipeline.py produce \
 
 > [!TIP]
 > Puedes elegir cualquiera de los **3 Diseños Macro** (`-d cinematic`, `-d editorial`, `-d clean`), cualquiera de las **3 paletas cromáticas** (`-s`) y cualquiera de las **7 plantillas esenciales** (`-t`), o conmutar el diseño completo de un proyecto ya producido sin perder datos ni repetir la transcripción ejecutando:
-> `uv run python core/pipeline.py style tutorial-kubernetes -d editorial --layout asymmetric_focus --caption-style minimal_clean`
+> `uv run video-pipeline style tutorial-kubernetes -d editorial --layout asymmetric_focus --caption-style minimal_clean`
 
 Este comando ejecuta automáticamente:
 1. Scaffolding del proyecto desde la plantilla especificada.
@@ -43,10 +43,10 @@ Si se requiere intervenir en etapas intermedias o afinar animaciones de manera p
 
 ```mermaid
 flowchart TD
-    S0["0. Scaffold con core/create_project.py"] --> S1["1. Grabar y Alojar en projects/<slug>/raw.mp4"]
-    S1 --> S2["2. Transcribir con core/transcribe.py"]
-    S2 --> S3["3. Cortar silencios con core/cut_silence.py"]
-    S3 --> S4["4. Sincronizar subtítulos con core/sync_captions.py"]
+    S0["0. Scaffold con src/video_pipeline/pipeline/scaffold.py"] --> S1["1. Grabar y Alojar en projects/<slug>/raw.mp4"]
+    S1 --> S2["2. Transcribir con src/video_pipeline/audio/transcribe.py"]
+    S2 --> S3["3. Cortar silencios con src/video_pipeline/audio/silence.py"]
+    S3 --> S4["4. Sincronizar subtítulos con src/video_pipeline/captions/sync.py"]
     S4 --> S5["5. Validar estándares (pnpm exec hyperframes check)"]
     S5 --> S6["6. Previsualizar (pnpm exec hyperframes preview)"]
     S6 --> S7["7. Renderizar MP4 (pnpm exec hyperframes render)"]
@@ -61,17 +61,17 @@ Utiliza el CLI automatizado para crear la estructura base a partir de cualquiera
 cd video-pipeline
 
 # 1. Video vertical 9:16 para citas, versículos y reflexiones (sin código)
-uv run python core/create_project.py salmo-23 -t short_quote_9_16 -d editorial --title "Salmo 23"
+uv run python src/video_pipeline/pipeline/scaffold.py salmo-23 -t short_quote_9_16 -d editorial --title "Salmo 23"
 
 # 2. Video vertical 9:16 para tips técnicos y código
-uv run python core/create_project.py tip-docker -t short_tech_9_16 -d cinematic --title "Docker en 60s"
+uv run python src/video_pipeline/pipeline/scaffold.py tip-docker -t short_tech_9_16 -d cinematic --title "Docker en 60s"
 
 # 3. Presentador vertical 9:16 o horizontal 16:9 con subtítulos cinéticos
-uv run python core/create_project.py reel-presentador -t talking_head_9_16 -d cinematic
-uv run python core/create_project.py youtube-presentador -t talking_head_16_9 -d clean
+uv run python src/video_pipeline/pipeline/scaffold.py reel-presentador -t talking_head_9_16 -d cinematic
+uv run python src/video_pipeline/pipeline/scaffold.py youtube-presentador -t talking_head_16_9 -d clean
 
 # 4. Narrativa widescreen 16:9 para historia, ensayos o divulgación
-uv run python core/create_project.py historia-roma -t editorial_16_9 -d editorial
+uv run python src/video_pipeline/pipeline/scaffold.py historia-roma -t editorial_16_9 -d editorial
 ```
 
 Si cuentas con una grabacion de audio o camara en crudo, copiala al directorio del proyecto:
@@ -85,7 +85,7 @@ cp /ruta/a/mi_grabacion.mp4 projects/mi-video/raw.mp4
 Ejecuta el script de transcripcion local utilizando el entorno virtual gestionado por `uv`:
 
 ```bash
-.venv/bin/python core/transcribe.py \
+.venv/bin/python src/video_pipeline/audio/transcribe.py \
   -i projects/mi-video/raw.mp4 \
   -o projects/mi-video/transcript.json \
   -m base \
@@ -101,7 +101,7 @@ Ejecuta el script de transcripcion local utilizando el entorno virtual gestionad
 Ejecuta el filtro algoritmico de FFmpeg para podar pausas muertas:
 
 ```bash
-uv run python core/cut_silence.py \
+uv run python src/video_pipeline/audio/silence.py \
   -i projects/mi-video/raw.mp4 \
   -o projects/mi-video/cut.mp4 \
   --noise-db -30.0 \
@@ -152,7 +152,7 @@ Para producir videos explicativos sin presentador a cámara en `9:16` (`explaine
 
 ### 3.1. Generación Automática desde Voz (`--auto-storyboard`)
 ```bash
-uv run python core/pipeline.py produce \
+uv run video-pipeline produce \
   -i mi_voz.wav \
   -p mi-explainer \
   -t explainer_scenes_9_16 \
@@ -166,7 +166,7 @@ uv run python core/pipeline.py produce \
 Permite definir cada escena con su componente narrativo, transición (`snap`, `zoom_in`, `slide_up`), atmósfera por escena (`sunburst`, `grid`, `clean`), color de acento (`primary`, `danger`, `secondary`, `warning`, `tertiary` o color hex), SFX primario + sub-eventos, cama ambiental con *ducking* (`--ambient-bed` o `--music`), corrección de términos en Whisper (`--replace`) y palabra clave de sincronización (`cue_word`):
 
 ```bash
-uv run python core/pipeline.py produce \
+uv run video-pipeline produce \
   -i mi_voz.wav \
   -p mi-explainer \
   -t explainer_scenes_9_16 \
@@ -181,7 +181,7 @@ uv run python core/pipeline.py produce \
 
 Para recompilar únicamente el storyboard y mezclar SFX + cama con *ducking* y limpieza vocal tras editar `storyboard.json`:
 ```bash
-uv run python core/pipeline.py storyboard mi-explainer --mix-sfx --audio projects/mi-explainer/cut.wav --ambient-bed --voice-polish
+uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-explainer/cut.wav --ambient-bed --voice-polish
 ```
 
 ### 3.3. Catálogo de los 30 Componentes Narrativos (`COMPONENT_REGISTRY`)
@@ -216,11 +216,11 @@ uv run python core/pipeline.py storyboard mi-explainer --mix-sfx --audio project
 | `svg_draw` | Trazos SVG progresivos sincronizados con timestamps (`stroke-dashoffset` + `MotionPathPlugin`) | `view_box`, `title`, `subtitle`, `writing_head`, `paths: [{d, color, stroke_width, dashed, at, duration, label}]`, `labels`, `strike_through` |
 | `scene_3d` | Motor WebGL 3D determinista sobre Three.js (`onUpdate`, sin `requestAnimationFrame`) con primitivos procedurales y `.glb`/`.gltf` | `preset` (`cross` \| `altar` \| `scales` \| `gavel` \| `bars` \| `columns` \| `cube` \| `torus` \| `sphere`), `model` (`assets/models/*.glb`: `shield_3d.glb`, `gear_3d.glb`, `crown_3d.glb`, `open_book_3d.glb`, `lock_3d.glb`, `globe_3d.glb`, etc.), `render_style` (`edges` \| `wireframe` \| `solid`), `dot_grid`, `camera_orbit`, `camera_distance`, `rotation_turns`, `color`, `title` |
 | `video_clip` | Clip de video real (presentador a cámara `cut.mp4`, screencast o B-roll en `assets/videos/`) dentro de un storyboard híbrido | `src` (`cut.mp4` o `assets/videos/*.mp4`), `layout_mode` (`card` \| `full` \| `pip`), `tag`, `title`, `subtitle`, `items`, `muted` |
-| `manim_clip` | Escena matemática, geométrica o algorítmica renderizada con Manim Community (`core/manim_tools.py`) sincronizada con el tema y overrides del proyecto | `src` (clip ya compilado) o `script` (relativo al proyecto, repo o `assets/manim/`), `scene_class`, `slug`, `aspect`, `quality` (`preview` \| `hd` \| `prod`), `transparent`, `force_render`, `layout_mode` (`card` \| `full` \| `pip`), `title`, `subtitle` |
+| `manim_clip` | Escena matemática, geométrica o algorítmica renderizada con Manim Community (`src/video_pipeline/integrations/manim/`) sincronizada con el tema y overrides del proyecto | `src` (clip ya compilado) o `script` (relativo al proyecto, repo o `assets/manim/`), `scene_class`, `slug`, `aspect`, `quality` (`preview` \| `hd` \| `prod`), `transparent`, `force_render`, `layout_mode` (`card` \| `full` \| `pip`), `title`, `subtitle` |
 | `custom_scene` | Escena abierta para inyectar cualquier composición SVG/HTML y coreografía GSAP a medida | `html` (con marcador `{scene_id}`), `gsap` (con `{scene_id}` y `{start}`) |
 
 ### 3.4. Ejemplo de Escena 3D Determinista con Modelo de Blender (`scene_3d`)
-Tras exportar un modelo desde Blender en formato `.glb` e importarlo con `uv run python core/pipeline.py assets model cordero --file ./cordero.glb`, se referencia directamente en `storyboard.json`:
+Tras exportar un modelo desde Blender en formato `.glb` e importarlo con `uv run video-pipeline assets model cordero --file ./cordero.glb`, se referencia directamente en `storyboard.json`:
 
 ```json
 {
@@ -282,10 +282,10 @@ Cada canal o cliente encapsula su plantilla, diseño, tema, motion, overrides (`
 
 ```bash
 # Listar perfiles disponibles (incluye tech_short, editorial_essay y client_clean)
-uv run python core/pipeline.py profiles list
+uv run video-pipeline profiles list
 
 # Crear un perfil nuevo para un canal o cliente
-uv run python core/pipeline.py profiles init cliente_acme \
+uv run video-pipeline profiles init cliente_acme \
   --name "Cliente Acme" \
   --channel clientes/acme \
   -t talking_head_16_9 \
@@ -294,7 +294,7 @@ uv run python core/pipeline.py profiles init cliente_acme \
   --voice-polish
 
 # Producir un video usando el perfil + prefijo de fecha YYYY-MM-DD_
-uv run python core/pipeline.py produce \
+uv run video-pipeline produce \
   -i grabacion.wav \
   -p lanzamiento-v2 \
   --profile cliente_acme \
@@ -329,10 +329,10 @@ Cada `scaffold`, `produce` y `render` registra una entrada cronológica append-o
 
 ```bash
 # Consultar los últimos videos producidos
-uv run python core/pipeline.py history --limit 20
+uv run video-pipeline history --limit 20
 
 # Filtrar por canal o perfil
-uv run python core/pipeline.py history --channel clientes/acme --json
+uv run video-pipeline history --channel clientes/acme --json
 ```
 
 ### 4.4. Exportación Editable para Editores NLE (`export-nle`)
@@ -340,13 +340,13 @@ Para continuar editando un proyecto en **DaVinci Resolve (Free o Studio)**, **Pr
 
 ```bash
 # 1. Exportar clips por escena (desde storyboard.json o --cuts), audio stems WAV, SRT y timeline.fcpxml
-uv run python core/pipeline.py export-nle mi-proyecto
+uv run video-pipeline export-nle mi-proyecto
 
 # 2. En composiciones full-bleed sin storyboard, indicar los cortes de cada acto
-uv run python core/pipeline.py export-nle historia-biblioteca-alejandria --cuts 0,3.7,7.5,11.4
+uv run video-pipeline export-nle historia-biblioteca-alejandria --cuts 0,3.7,7.5,11.4
 
 # 3. Separar fondo/3D (.mp4) y capa de texto/HUD con fondo transparente ProRes 4444 (.mov) o WebM
-uv run python core/pipeline.py export-nle mi-proyecto --split-layers --alpha-format mov
+uv run video-pipeline export-nle mi-proyecto --split-layers --alpha-format mov
 ```
 
 El paquete generado en `<proyecto>/export_nle/` se importa en DaVinci Resolve o Premiere mediante **`File -> Import -> Timeline -> timeline.fcpxml`**, montando automáticamente los clips cortados con sincronía exacta 1:1 de fotogramas (en `16:9` y `9:16`, insertando `<gap>` si hay huecos entre escenas), la capa alfa superior (`lane=1`, compatible con las 7 plantillas base y composiciones full-bleed), los marcadores de escena y los stems de audio independientes (`stem_voz.wav`, `stem_musica.wav`, `stem_sfx.wav` o `stem_master.wav`) anclados en `00:00:00:00`.
@@ -356,27 +356,27 @@ Para reemplazar o ampliar los SFX/música base con grabaciones reales CC0 normal
 
 ```bash
 # Importar un SFX real descargado en tu PC (queda autodescubierto por slug en storyboard.json)
-uv run python core/pipeline.py assets audio cine_hit --file ./mi_impacto.mp3 --type sfx
+uv run video-pipeline assets audio cine_hit --file ./mi_impacto.mp3 --type sfx
 
 # Importar una pista musical propia (queda usable por slug con --music mi_cama)
-uv run python core/pipeline.py assets audio mi_cama --file ./track.wav --type music
+uv run video-pipeline assets audio mi_cama --file ./track.wav --type music
 ```
 
 ### 4.6. Generación Multimedia Opcional con Google Gemini API (`genai`)
-Cuando un proyecto requiera sintetizar planos animados en video, locuciones multi-personaje, música original o variaciones de personaje que superen la librería local (sin perder la gratuidad del núcleo por defecto), el módulo opcional `core/genai_media.py` requiere instalar `uv pip install -e ".[dev,genai]"` y definir `GEMINI_API_KEY`:
+Cuando un proyecto requiera sintetizar planos animados en video, locuciones multi-personaje, música original o variaciones de personaje que superen la librería local (sin perder la gratuidad del núcleo por defecto), el módulo opcional `src/video_pipeline/integrations/genai/` requiere instalar `uv pip install -e ".[dev,genai]"` y definir `GEMINI_API_KEY`:
 
 ```bash
 # 1. Verificar SDK y presencia de credenciales (sin imprimir secretos)
-uv run python core/pipeline.py genai doctor
+uv run video-pipeline genai doctor
 
 # 2. Imagen consistente con Nano Banana 2.1 usando referencia local
-uv run python core/pipeline.py genai image "Plano medio 9:16 dentro de la heladería" -i coco.jpg --aspect-ratio 9:16 --size 2K -p mi-proyecto --slug escena_2
+uv run video-pipeline genai image "Plano medio 9:16 dentro de la heladería" -i coco.jpg --aspect-ratio 9:16 --size 2K -p mi-proyecto --slug escena_2
 
 # 3. Animar imagen inicial a clip MP4 real 9:16 con Gemini Omni 1.2 Flash
-uv run python core/pipeline.py genai video "Coco sonríe mirando a cámara" --first-frame projects/mi-proyecto/assets/images/escena_2.png --aspect-ratio 9:16 --resolution 1080p --duration 5 -p mi-proyecto --slug clip_coco
+uv run video-pipeline genai video "Coco sonríe mirando a cámara" --first-frame projects/mi-proyecto/assets/images/escena_2.png --aspect-ratio 9:16 --resolution 1080p --duration 5 -p mi-proyecto --slug clip_coco
 
 # 4. Diálogo multi-personaje normalizado a WAV 48 kHz (Gemini 3.8 TTS)
-uv run python core/pipeline.py genai tts "Coco: Bienvenida. Fresa: Quiero la receta secreta." --speakers "Coco=Puck,Fresa=Kore" --style "dramatic" -p mi-proyecto --slug dialogo
+uv run video-pipeline genai tts "Coco: Bienvenida. Fresa: Quiero la receta secreta." --speakers "Coco=Puck,Fresa=Kore" --style "dramatic" -p mi-proyecto --slug dialogo
 ```
 
 Los artefactos resultantes se guardan directamente en `<proyecto>/assets/` y se consumen de forma nativa mediante `video_clip`, `image_cutout`, `produce -i` o `--music`.

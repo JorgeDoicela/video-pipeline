@@ -4,9 +4,9 @@ Este documento especifica la implementacion tecnica de los componentes del nucle
 
 ---
 
-## 1. Modulo de Transcripcion (`core/transcribe.py`)
+## 1. Modulo de Transcripcion (`src/video_pipeline/audio/transcribe.py`)
 
-El script [transcribe.py](../../core/transcribe.py) se encarga de procesar la pista de audio del archivo crudo y emitir una representacion estructurada en JSON.
+El script [transcribe.py](../../src/video_pipeline/audio/transcribe.py) se encarga de procesar la pista de audio del archivo crudo y emitir una representacion estructurada en JSON.
 
 ### 1.1. Motor de Inferencia
 * **Libreria:** `faster-whisper 1.2.1` sobre `ctranslate2 4.8.5`.
@@ -59,9 +59,9 @@ El archivo JSON generado contiene las coordenadas temporales en segundos redonde
 
 ---
 
-## 2. Modulo de Recorte de Silencios (`core/cut_silence.py`)
+## 2. Modulo de Recorte de Silencios (`src/video_pipeline/audio/silence.py`)
 
-El script [cut_silence.py](../../core/cut_silence.py) automatiza la eliminacion de pausas muertas y muletillas prolongadas sin requerir edicion manual en linea de tiempo.
+El script [cut_silence.py](../../src/video_pipeline/audio/silence.py) automatiza la eliminacion de pausas muertas y muletillas prolongadas sin requerir edicion manual en linea de tiempo.
 
 ### 2.1. Algoritmo de Deteccion y Concatenacion
 1. **Sondeo con `silencedetect`:**
@@ -85,9 +85,9 @@ El script [cut_silence.py](../../core/cut_silence.py) automatiza la eliminacion 
 
 ---
 
-## 3. Modulo de Scaffolding de Proyectos (`core/create_project.py`)
+## 3. Modulo de Scaffolding de Proyectos (`src/video_pipeline/pipeline/scaffold.py`)
 
-El script [create_project.py](../../core/create_project.py) genera de manera limpia y automatizada nuevas estructuras de proyectos a partir de plantillas optimizadas, ajustando los metadatos y asegurando el cumplimiento del contrato de HyperFrames.
+El script [create_project.py](../../src/video_pipeline/pipeline/scaffold.py) genera de manera limpia y automatizada nuevas estructuras de proyectos a partir de plantillas optimizadas, ajustando los metadatos y asegurando el cumplimiento del contrato de HyperFrames.
 
 ### 3.1. Funcionalidades Principales
 * **Clonacion Segura:** Copia recursivamente la plantilla excluyendo caches temporales (`.hyperframes`, `frames`, `node_modules`).
@@ -116,11 +116,11 @@ El script [create_project.py](../../core/create_project.py) genera de manera lim
 
 ---
 
-## 3.3. Motor Jerárquico de Sistemas de Diseño en 3 Niveles (`core/styles.py`)
+## 3.3. Motor Jerárquico de Sistemas de Diseño en 3 Niveles (`src/video_pipeline/design/facade.py`)
 
-El módulo [styles.py](../../core/styles.py) implementa una arquitectura componible en 3 niveles que desacopla los **Diseños Macro**, las **Opciones Internas de cada diseño** y los **Ajustes Puntuales (Overrides)** sin alterar el contenido del proyecto. Para la especificación completa de tokens y tablas de referencia, consulta [01-sistema-de-diseno-y-estilos.md](../04-sistema-de-diseno/01-sistema-de-diseno-y-estilos.md):
+El módulo [styles.py](../../src/video_pipeline/design/facade.py) implementa una arquitectura componible en 3 niveles que desacopla los **Diseños Macro**, las **Opciones Internas de cada diseño** y los **Ajustes Puntuales (Overrides)** sin alterar el contenido del proyecto. Para la especificación completa de tokens y tablas de referencia, consulta [01-sistema-de-diseno-y-estilos.md](../04-sistema-de-diseno/01-sistema-de-diseno-y-estilos.md):
 
-1. **Nivel 1 — Diseños Macro (`-d, --design` / [`DesignSystem`](../../core/styles.py)):**
+1. **Nivel 1 — Diseños Macro (`-d, --design` / [`DesignSystem`](../../src/video_pipeline/design/facade.py)):**
    Cambia la arquitectura visual completa (geometría de bordes, sombras estructurales, cabeceras de contenedores, tema nativo y perfil de animación GSAP):
    * `cinematic` *(Defecto)*: Encuadre oscuro con curvas amplias (`28px`), desenfoque suave (`blur(24px)`), bordes simétricos limpios, tema nativo `dark_violet` y subtítulos `minimal_clean`.
    * `editorial`: Estética cálida y serena de lectura con fondo marfil (`#f5f1ea`), esquinas suaves (`20px`), bordes finos (`1px`), sombra difusa cálida, ocultamiento automático de la barra de progreso superior (`#progress-bar`) y cabecera de marca (`#brand-bar`), titulares estilizados de ancho contenido (`font-size: 56px`/`54px`, `font-weight: 700`, `text-transform: none`, `max-width: 780px`/`1020px`, `text-wrap: balance`), tema `paper_warm` (latón dorado `#875c22` y carmesí terracota `#8c2d19`) y subtítulos `minimal_clean`.
@@ -138,29 +138,29 @@ El módulo [styles.py](../../core/styles.py) implementa una arquitectura componi
 
 ```bash
 # Listar catálogo completo de los 3 niveles (o en JSON con --json)
-uv run python core/pipeline.py style --list
+uv run video-pipeline style --list
 
 # Nivel 1: Cambiar todo el proyecto a otro Diseño Macro diferente (ej. editorial o clean)
-uv run python core/pipeline.py style mi-proyecto -d editorial
+uv run video-pipeline style mi-proyecto -d editorial
 
 # Nivel 2: Dentro de ese mismo diseño, elegir opciones internas (layout, paleta o motion)
-uv run python core/pipeline.py style mi-proyecto --layout asymmetric_focus --motion smooth
+uv run video-pipeline style mi-proyecto --layout asymmetric_focus --motion smooth
 
 # Nivel 3: Ajustar propiedades puntuales solo para ese diseño
-uv run python core/pipeline.py style mi-proyecto --set accent_primary=#e11d48 --set stage_gap=56px
+uv run video-pipeline style mi-proyecto --set accent_primary=#e11d48 --set stage_gap=56px
 
 # Inspeccionar el estado efectivo de los 3 niveles en el proyecto
-uv run python core/pipeline.py style mi-proyecto --inspect
+uv run video-pipeline style mi-proyecto --inspect
 
 # Limpiar ajustes puntuales (--set) conservando el diseño y sus opciones
-uv run python core/pipeline.py style mi-proyecto --reset-overrides
+uv run video-pipeline style mi-proyecto --reset-overrides
 ```
 
 ---
 
-## 4. Modulo de Subtítulos Cinéticos (`core/sync_captions.py`)
+## 4. Modulo de Subtítulos Cinéticos (`src/video_pipeline/captions/sync.py`)
 
-El script [sync_captions.py](../../core/sync_captions.py) convierte el archivo `transcript.json` de Whisper en etiquetas HTML estructuradas y animaciones GSAP sincronizadas palabra por palabra.
+El script [sync_captions.py](../../src/video_pipeline/captions/sync.py) convierte el archivo `transcript.json` de Whisper en etiquetas HTML estructuradas y animaciones GSAP sincronizadas palabra por palabra.
 
 ### 4.1. Funcionalidades Principales
 * **Agrupación Inteligente y Sin Solapamiento Temporal:** Divide el habla en bloques balanceados de 1 a 2 líneas (hasta 6 palabras por defecto, con `text-wrap: balance` y `max-width: 780px` en 9:16 o `1180px` en 16:9), cortando de forma reactiva ante pausas superiores a 0.4 segundos o signos de puntuación, y garantizando cero solapamiento temporal entre bloques consecutivos (`hide_time = min(g_end + 0.15, next_start)`) para evitar saltos verticales al cambiar de frase.
@@ -180,9 +180,9 @@ El script [sync_captions.py](../../core/sync_captions.py) convierte el archivo `
 
 ---
 
-## 5. Orquestador Maestro de Producción (`core/pipeline.py`)
+## 5. Orquestador Maestro de Producción (`src/video_pipeline/cli/app.py`)
 
-El script [pipeline.py](../../core/pipeline.py) centraliza la ejecución de todas las herramientas en un único flujo declarativo.
+El script [pipeline.py](../../src/video_pipeline/cli/app.py) centraliza la ejecución de todas las herramientas en un único flujo declarativo.
 
 ### 5.1. Subcomando `produce` (End-to-End)
 Ejecuta de forma secuencial:
@@ -194,7 +194,7 @@ Ejecuta de forma secuencial:
 6. Opcionalmente, renderizado acelerado por GPU (`hyperframes render`).
 
 ```bash
-uv run python core/pipeline.py produce \
+uv run video-pipeline produce \
   -i grabacion.mp4 \
   -p mi-proyecto \
   -t talking_head_16_9 \
@@ -202,26 +202,26 @@ uv run python core/pipeline.py produce \
   --auto-render
 ```
 
-### 5.2. Motor Multi-Escena y Mezcla de Audio (`core/scenes.py`, `core/audio_mix.py`)
+### 5.2. Motor Multi-Escena y Mezcla de Audio (`src/video_pipeline/scenes/`, `src/video_pipeline/audio/mix.py`)
 
 El subcomando `storyboard` compila un guion declarativo `storyboard.json` en escenas HTML/SVG secuenciadas en GSAP e inyecta una pista maestra `<audio id="master-audio">` mezclada de forma determinista con FFmpeg:
 
 * **Componentes narrativos (`COMPONENT_REGISTRY`):** 30 primitivas universales: `timeline_steps`, `comparison_split`, `quote_focus`, `bar_chart`, `code_spotlight`, `icon_spotlight`, `phone_mockup` (modos `list` y `app_grid`, con `capture_flash` y `show_cursor`), `network_graph`, `terminal_grid`, `connector_flow`, `stat_callout`, `radar_map` (con `map_preset` desde `assets/maps/*.svg` y `route`), `xray_scanner`, `system_alert`, `hex_inspector`, `desktop_monitor`, `keyboard_type`, `padlock_denied`, `file_cards`, `toggle_alert`, `conveyor_factory`, `cta_card`, `canvas_fx` (Canvas 2D determinista conducido por proxy en GSAP), `image_cutout` (recortes transparentes PNG/WEBP desde `assets/images/`), `infinite_canvas` (cámara virtual 2D sobre lienzo continuo con nodos conectados por curvas Bezier y zoom-out final), `svg_draw` (trazos SVG progresivos sincronizados con timestamps mediante `stroke-dashoffset` y `MotionPathPlugin`), `scene_3d` (motor WebGL 3D determinista sobre Three.js con 9 primitivos procedurales, carga de modelos `.glb`/`.gltf` mediante `GLTFLoader` y grilla de puntos 3D en perspectiva), `video_clip` (clips de video reales de presentador o B-roll en modos `card`, `full` y `pip`), `manim_clip` (escenas matemáticas/algorítmicas de Manim compiladas bajo demanda con la paleta del proyecto en `16:9`/`9:16` o canal alfa) y `custom_scene` (inyección abierta de SVG/HTML y GSAP a medida por escena).
 * **Sincronización por voz (`align_storyboard_to_transcript`):** Si una escena define `cue_word`, ajusta su inicio automáticamente al instante exacto en que Whisper detecta esa palabra en `transcript.json`.
-* **Vocabulario técnico y reemplazos multi-palabra (`core/transcribe.py`):** Soporta `--prompt`, `--hotwords` y `--replace "FRASE ERRONEA=FRASE CORRECTA"` para garantizar exactitud ortográfica tanto en términos individuales como en secuencias de varias palabras preservando puntuación y marcas temporales.
+* **Vocabulario técnico y reemplazos multi-palabra (`src/video_pipeline/audio/transcribe.py`):** Soporta `--prompt`, `--hotwords` y `--replace "FRASE ERRONEA=FRASE CORRECTA"` para garantizar exactitud ortográfica tanto en términos individuales como en secuencias de varias palabras preservando puntuación y marcas temporales.
 * **Subtítulos Hero-Top, puntuación y palabras de énfasis:** `caption_position: "hero_top"` ubica los subtítulos cinéticos como titular gigante superior, `words_per_group` controla la densidad respetando cortes naturales de puntuación, y `emphasis_words` resalta palabras clave con color secundario y `text-shadow` sin cápsulas ni pastillas.
 * **Cámara virtual, textura cinematográfica y Tree-Shaking CSS:** `camera_motion: true` aplica un push-in determinista sobre `#scenes-stage`, `film_grain: true` activa viñeta radial profunda y grano sutil (`data-film-grain="true"`), y `build_scenes_css()` inyecta únicamente el CSS de los componentes utilizados en el storyboard.
 * **Generación automática semántica (`build_storyboard_from_transcript`):** Construye un `storyboard.json` editable desde los segmentos de `transcript.json` mediante `--auto-storyboard`, eligiendo componentes según el contenido.
 * **Atmósfera y color dinámicos por escena:** Cada escena puede conmutar `atmosphere` (`sunburst`, `grid`, `clean`) y `accent` (`primary`, `danger`, `secondary`, `warning`, `tertiary` o color hex), con cortes `snap`, `zoom_in`, `slide_up`.
-* **Mezcla procedural de 15 SFX, limpieza vocal y bases musicales con ducking (`core/audio_mix.py`):** Posiciona los 15 SFX base y cualquier `.wav` personalizado autodescubierto en `assets/audio/` (importable y normalizable a WAV 48 kHz 16-bit con `assets audio <nombre> --file <ruta>|--url <url>|--freesound <consulta> --type sfx|music`), soporta sub-eventos intra-escena y supresión por escena (`sfx: "none"` o `--no-sfx`) con `adelay`, aplica opcionalmente la cadena de limpieza vocal de estudio `--voice-polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor` y `loudnorm=I=-14:TP=-1.5:LRA=11`) antes del *sidechain*, y mezcla `--music` (presets `tension_pulse`, `tech_minimal`, `editorial_warm` o cualquier pista `.wav` personalizada en `assets/music/` referenciada por slug) o `--ambient-bed` (`drone.wav`) aplicando *ducking* automático con `sidechaincompress` y `alimiter=limit=0.95`. También vincula automáticamente la pista de audio en plantillas sin storyboard (`talking_head_9_16`, `talking_head_16_9`, etc.).
+* **Mezcla procedural de 15 SFX, limpieza vocal y bases musicales con ducking (`src/video_pipeline/audio/mix.py`):** Posiciona los 15 SFX base y cualquier `.wav` personalizado autodescubierto en `assets/audio/` (importable y normalizable a WAV 48 kHz 16-bit con `assets audio <nombre> --file <ruta>|--url <url>|--freesound <consulta> --type sfx|music`), soporta sub-eventos intra-escena y supresión por escena (`sfx: "none"` o `--no-sfx`) con `adelay`, aplica opcionalmente la cadena de limpieza vocal de estudio `--voice-polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor` y `loudnorm=I=-14:TP=-1.5:LRA=11`) antes del *sidechain*, y mezcla `--music` (presets `tension_pulse`, `tech_minimal`, `editorial_warm` o cualquier pista `.wav` personalizada en `assets/music/` referenciada por slug) o `--ambient-bed` (`drone.wav`) aplicando *ducking* automático con `sidechaincompress` y `alimiter=limit=0.95`. También vincula automáticamente la pista de audio en plantillas sin storyboard (`talking_head_9_16`, `talking_head_16_9`, etc.).
 
 ```bash
-uv run python core/pipeline.py storyboard mi-explainer --mix-sfx
+uv run video-pipeline storyboard mi-explainer --mix-sfx
 ```
 
-### 5.3. Capa de Workspace, Perfiles de Canal y Cascada de Assets (`core/workspace.py`)
+### 5.3. Capa de Workspace, Perfiles de Canal y Cascada de Assets (`src/video_pipeline/domain/`)
 
-El modulo [workspace.py](../../core/workspace.py) centraliza la operacion multi-canal y multi-negocio mediante perfiles JSON aislados, cascada determinista de assets, resolucion segura de rutas y registro append-only en `catalog.jsonl`:
+El modulo [workspace.py](../../src/video_pipeline/domain/) centraliza la operacion multi-canal y multi-negocio mediante perfiles JSON aislados, cascada determinista de assets, resolucion segura de rutas y registro append-only en `catalog.jsonl`:
 
 | Subcomando | Accion | Descripcion |
 | :--- | :--- | :--- |
@@ -232,19 +232,19 @@ El modulo [workspace.py](../../core/workspace.py) centraliza la operacion multi-
 | `history [--channel] [--profile] [--limit] [--output-dir] [--json]` | Consultar | Lee `<workspace>/catalog.jsonl` ordenado del evento mas reciente al mas antiguo (`scaffold`, `produce`, `render`). |
 
 > [!NOTE]
-> El orden de precedencia para resolver la raiz del workspace es: `--output-dir` en CLI > `output_root` del perfil > variable de entorno `VIDEO_PIPELINE_WORKSPACE` > directorio local `projects/`. Para lectura de assets, la cascada jerarquica es: `<proyecto>/assets/` > ancestros de `<canal>/assets/` > `<workspace>/assets/` > `assets/` semilla del motor. En `core/scenes.py`, `_sync_local_3d_assets` valida de forma *fail-fast* la presencia del runtime local de Three.js (`node_modules/three/build/`) y de los modelos `.glb`/`.gltf` referenciados.
+> El orden de precedencia para resolver la raiz del workspace es: `--output-dir` en CLI > `output_root` del perfil > variable de entorno `VIDEO_PIPELINE_WORKSPACE` > directorio local `projects/`. Para lectura de assets, la cascada jerarquica es: `<proyecto>/assets/` > ancestros de `<canal>/assets/` > `<workspace>/assets/` > `assets/` semilla del motor. En `src/video_pipeline/scenes/`, `_sync_local_3d_assets` valida de forma *fail-fast* la presencia del runtime local de Three.js (`node_modules/three/build/`) y de los modelos `.glb`/`.gltf` referenciados.
 
-### 5.4. Integracion Manim Community (`core/manim_tools.py`)
+### 5.4. Integracion Manim Community (`src/video_pipeline/integrations/manim/`)
 
-El modulo [manim_tools.py](../../core/manim_tools.py) permite compilar escenas matematicas, geometricas y algoritmicas en Manim Community sincronizadas con los tokens de diseno del proyecto (`VP_MANIM_PALETTE_JSON` inyectado desde `package.json`) y sin requerir LaTeX para operar:
+El modulo [manim_tools.py](../../src/video_pipeline/integrations/manim/) permite compilar escenas matematicas, geometricas y algoritmicas en Manim Community sincronizadas con los tokens de diseno del proyecto (`VP_MANIM_PALETTE_JSON` inyectado desde `package.json`) y sin requerir LaTeX para operar:
 
 * **Comandos CLI:** `manim doctor`, `manim presets [--json]`, `manim seed [--force]`, `manim list [-p/--project] [--channel] [--output-dir] [--json]`, `manim new <slug> [-p/--project] [--channel] [--output-dir] [-o/--output] --preset <math_proof|algorithm_flow|vector_field|fourier_epicycles|neural_network|matrix_transform|sorting_algorithm>` y `manim render <script> [-p/--project] [--channel] [--output-dir] [--aspect 16:9|9:16] [--quality preview|hd|prod] [--transparent]`.
 * **Biblioteca semilla (`assets/manim/`):** 5 escenas listas para usar y adaptar (`demo_sine_wave.py`, `fourier_series.py`, `neural_forward.py`, `matrix_transform.py`, `sorting_bars.py`) usando el helper limpio `build_scene_header()` y los 3 temas del pipeline.
-* **Integracion declarativa:** El componente `manim_clip` en `core/scenes.py` compila bajo demanda el `.py` si el video no existe o si cambiaron el script o `package.json`, y valida de forma *fail-fast* su existencia.
+* **Integracion declarativa:** El componente `manim_clip` en `src/video_pipeline/scenes/` compila bajo demanda el `.py` si el video no existe o si cambiaron el script o `package.json`, y valida de forma *fail-fast* su existencia.
 
-### 5.5. Exportador Modular para Editores NLE (`core/nle_export.py`)
+### 5.5. Exportador Modular para Editores NLE (`src/video_pipeline/export/`)
 
-El modulo [nle_export.py](../../core/nle_export.py) empaqueta cualquier proyecto renderizado (las 7 plantillas base y composiciones full-bleed) en un directorio autocontenido `<proyecto>/export_nle/` listo para importar en DaVinci Resolve (Free y Studio), Adobe Premiere Pro y Final Cut Pro:
+El modulo [nle_export.py](../../src/video_pipeline/export/) empaqueta cualquier proyecto renderizado (las 7 plantillas base y composiciones full-bleed) en un directorio autocontenido `<proyecto>/export_nle/` listo para importar en DaVinci Resolve (Free y Studio), Adobe Premiere Pro y Final Cut Pro:
 
 | Artefacto | Descripcion tecnica |
 | :--- | :--- |
@@ -254,9 +254,9 @@ El modulo [nle_export.py](../../core/nle_export.py) empaqueta cualquier proyecto
 | `timeline.fcpxml` | Proyecto FCPXML v1.10 con marcadores por acto, `FFVideoFormat<H>p<FPS>` para `16:9` estandar y `FFVideoFormatRateUndefined` para vertical `9:16` u otras resoluciones, insercion automatica de `<gap>` en `<spine>` si existen huecos, overlays alfa en `lane="1"` y stems anclados en `t=0s` en `lane="-1"`, `"-2"`, `"-3"`. |
 | `manifest.json` | Inventario estructurado de resolucion, FPS, clips, capas, stems y subtitulos exportados. |
 
-### 5.6. Conector Opcional Google Gemini API (`core/genai_media.py`)
+### 5.6. Conector Opcional Google Gemini API (`src/video_pipeline/integrations/genai/`)
 
-El modulo [genai_media.py](../../core/genai_media.py) es un adaptador estrictamente **opcional y bajo demanda** sobre el SDK oficial `google-genai>=3.5.0` (extra `.[genai]`, importacion diferida) usando la variable de entorno `GEMINI_API_KEY` del operador. No interviene en ningun flujo local salvo invocacion explicita de `pipeline.py genai`:
+El modulo [genai_media.py](../../src/video_pipeline/integrations/genai/) es un adaptador estrictamente **opcional y bajo demanda** sobre el SDK oficial `google-genai>=3.5.0` (extra `.[genai]`, importacion diferida) usando la variable de entorno `GEMINI_API_KEY` del operador. No interviene en ningun flujo local salvo invocacion explicita de `pipeline.py genai`:
 
 | Subcomando | Modelo por defecto | Capacidades clave y salida |
 | :--- | :--- | :--- |

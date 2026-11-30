@@ -81,7 +81,7 @@ pnpm run test:py
 
 ### Paso 6: Ejecutar tu Primer Video de Prueba (End-to-End)
 ```bash
-uv run python core/pipeline.py produce \
+uv run video-pipeline produce \
   -i templates/talking_head_16_9/cut.mp4 \
   -p mi-primer-video \
   -t talking_head_16_9 \
@@ -108,7 +108,7 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
   * `editorial_16_9`: Narrativa widescreen para ensayos, historia, teología o divulgación con puntos clave.
   * `talking_head_16_9`: Presentador o screencast widescreen con tarjeta *lower-third* y subtítulos cinéticos.
 
-### 3.2. Arquitectura de Diseño Componible en 3 Niveles (`core/styles.py`)
+### 3.2. Arquitectura de Diseño Componible en 3 Niveles (`src/video_pipeline/design/facade.py`)
 1. **Nivel 1 — Diseños Macro (`-d, --design`):** `cinematic` (defecto), `editorial`, `clean`.
 2. **Nivel 2 — Opciones Internas:**
    * **3 Paletas WCAG AA (`-s, --style`):** `dark_violet`, `paper_warm`, `clean_light`.
@@ -123,28 +123,28 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
 
 | Tarea | Comando | Descripcion Tecnica |
 | :--- | :--- | :--- |
-| **Pipeline Completo** | `uv run python core/pipeline.py produce -i <raw> -p <slug> -t <tpl> -d <diseño> -s <estilo> --auto-render` | Ejecuta corte (audio o video), transcripción, diseño macro, subtitulado, storyboard (`--storyboard` o `--auto-storyboard`), mezcla SFX, auditoría y renderizado. |
-| **Compilar Storyboard** | `uv run python core/pipeline.py storyboard <slug> --mix-sfx` | Compila `storyboard.json` en `index.html` y mezcla SFX + voz opcional (`--audio`) en `audio_mix.wav`. |
-| **Gestor de Assets CC0** | `uv run python core/pipeline.py assets <list\|icon\|map\|audio\|model> ...` | Descarga iconos SVG (Iconify), compila mapas reales (Natural Earth GeoJSON), normaliza audio CC0 o importa/valida modelos 3D glTF/GLB en `assets/`. |
-| **Procesador de Imágenes** | `uv run python core/pipeline.py image <rembg\|crop\|convert> ...` | Elimina el fondo (IA local ONNX `isnet` 1024x1024 de estudio o color), genera cutouts con borde/sombra, recorta (`9:16`, `16:9`, `--trim`) y convierte formatos (`PNG`, `WEBP`, `JPG`). |
-| **Motor Manim (Matemáticas/Algoritmos)** | `uv run python core/pipeline.py manim <doctor\|new\|render\|list> ...` | Crea y renderiza escenas Manim sincronizadas con la paleta del pipeline (`dark_violet`, `paper_warm`, `clean_light`), en `16:9`/`9:16` o fondo transparente, listas para `manim_clip`. |
-| **Generación Google Gemini (Opcional)** | `uv run python core/pipeline.py genai <doctor\|image\|video\|tts\|music> ...` | Conector opcional bajo demanda (requiere `GEMINI_API_KEY` y extra `.[genai]`) para generar imágenes (`gemini-nano-banana-2.1`), video MP4 (`gemini-omni-1.2-flash`), voz mono/multi-locutor (`gemini-3.8-flash-tts`) y música (`lyria-3.5`) directos a `assets/`. |
-| **Exportar a Editor NLE** | `uv run python core/pipeline.py export-nle <slug> [--split-layers] [--cuts ...]` | Genera paquete editable (`export_nle/`) con clips cortados por escena, capas alfa ProRes 4444/WebM, stems WAV (voz/música/SFX), SRT y `timeline.fcpxml` para DaVinci Resolve / Premiere. |
-| **Catálogo de Diseños** | `uv run python core/pipeline.py style --list` | Lista los 3 niveles: Diseños Macro (`-d`), Opciones Internas (`-s`, `--layout`, `--motion`) y Overrides (`--set`). |
-| **Perfiles de Canal** | `uv run python core/pipeline.py profiles <list\|show\|init>` | Gestiona perfiles reutilizables por canal o cliente en `profiles/*.json` (`--profile`, `--channel`, `--dated`, `--output-dir`). |
-| **Historial de Videos** | `uv run python core/pipeline.py history [--channel <canal>]` | Consulta el registro cronológico `catalog.jsonl` de proyectos creados, producidos y renderizados. |
-| **Cambiar Diseño/Opciones** | `uv run python core/pipeline.py style <slug> -d <diseño> --layout <layout> --set <k=v>` | Conmuta entre Diseños Macro, variantes internas o ajustes puntuales sin perder datos. |
-| **Inspeccionar Diseño** | `uv run python core/pipeline.py style <slug> --inspect` | Muestra la configuración efectiva de los 3 niveles aplicada sobre un proyecto. |
+| **Pipeline Completo** | `uv run video-pipeline produce -i <raw> -p <slug> -t <tpl> -d <diseño> -s <estilo> --auto-render` | Ejecuta corte (audio o video), transcripción, diseño macro, subtitulado, storyboard (`--storyboard` o `--auto-storyboard`), mezcla SFX, auditoría y renderizado. |
+| **Compilar Storyboard** | `uv run video-pipeline storyboard <slug> --mix-sfx` | Compila `storyboard.json` en `index.html` y mezcla SFX + voz opcional (`--audio`) en `audio_mix.wav`. |
+| **Gestor de Assets CC0** | `uv run video-pipeline assets <list\|icon\|map\|audio\|model> ...` | Descarga iconos SVG (Iconify), compila mapas reales (Natural Earth GeoJSON), normaliza audio CC0 o importa/valida modelos 3D glTF/GLB en `assets/`. |
+| **Procesador de Imágenes** | `uv run video-pipeline image <rembg\|crop\|convert> ...` | Elimina el fondo (IA local ONNX `isnet` 1024x1024 de estudio o color), genera cutouts con borde/sombra, recorta (`9:16`, `16:9`, `--trim`) y convierte formatos (`PNG`, `WEBP`, `JPG`). |
+| **Motor Manim (Matemáticas/Algoritmos)** | `uv run video-pipeline manim <doctor\|new\|render\|list> ...` | Crea y renderiza escenas Manim sincronizadas con la paleta del pipeline (`dark_violet`, `paper_warm`, `clean_light`), en `16:9`/`9:16` o fondo transparente, listas para `manim_clip`. |
+| **Generación Google Gemini (Opcional)** | `uv run video-pipeline genai <doctor\|image\|video\|tts\|music> ...` | Conector opcional bajo demanda (requiere `GEMINI_API_KEY` y extra `.[genai]`) para generar imágenes (`gemini-nano-banana-2.1`), video MP4 (`gemini-omni-1.2-flash`), voz mono/multi-locutor (`gemini-3.8-flash-tts`) y música (`lyria-3.5`) directos a `assets/`. |
+| **Exportar a Editor NLE** | `uv run video-pipeline export-nle <slug> [--split-layers] [--cuts ...]` | Genera paquete editable (`export_nle/`) con clips cortados por escena, capas alfa ProRes 4444/WebM, stems WAV (voz/música/SFX), SRT y `timeline.fcpxml` para DaVinci Resolve / Premiere. |
+| **Catálogo de Diseños** | `uv run video-pipeline style --list` | Lista los 3 niveles: Diseños Macro (`-d`), Opciones Internas (`-s`, `--layout`, `--motion`) y Overrides (`--set`). |
+| **Perfiles de Canal** | `uv run video-pipeline profiles <list\|show\|init>` | Gestiona perfiles reutilizables por canal o cliente en `profiles/*.json` (`--profile`, `--channel`, `--dated`, `--output-dir`). |
+| **Historial de Videos** | `uv run video-pipeline history [--channel <canal>]` | Consulta el registro cronológico `catalog.jsonl` de proyectos creados, producidos y renderizados. |
+| **Cambiar Diseño/Opciones** | `uv run video-pipeline style <slug> -d <diseño> --layout <layout> --set <k=v>` | Conmuta entre Diseños Macro, variantes internas o ajustes puntuales sin perder datos. |
+| **Inspeccionar Diseño** | `uv run video-pipeline style <slug> --inspect` | Muestra la configuración efectiva de los 3 niveles aplicada sobre un proyecto. |
 | **Diagnostico** | `pnpm run doctor` | Verifica dependencias del sistema, GPU, FFmpeg y Chrome cache. |
-| **Nuevo Proyecto** | `uv run python core/create_project.py <slug> -t <plantilla> -d <diseño> -s <estilo>` | Inicializa un nuevo proyecto con la plantilla, Diseño Macro y tema visual seleccionados. |
-| **Subtítulos Cinéticos**| `uv run python core/sync_captions.py -i <json> --inject <html_path> --caption-style <estilo>` | Convierte timestamps de Whisper a HTML/GSAP con el estilo indicado y exporta SRT/VTT. |
+| **Nuevo Proyecto** | `uv run python src/video_pipeline/pipeline/scaffold.py <slug> -t <plantilla> -d <diseño> -s <estilo>` | Inicializa un nuevo proyecto con la plantilla, Diseño Macro y tema visual seleccionados. |
+| **Subtítulos Cinéticos**| `uv run python src/video_pipeline/captions/sync.py -i <json> --inject <html_path> --caption-style <estilo>` | Convierte timestamps de Whisper a HTML/GSAP con el estilo indicado y exporta SRT/VTT. |
 | **Validacion** | `pnpm exec hyperframes check projects/<slug>` | Audita contraste WCAG AA, duracion, tiempos deterministas y layout. |
-| **Transcripcion** | `uv run python core/transcribe.py -i <in> -o <out.json>` | Genera marcas de tiempo palabra por palabra con `faster-whisper`. |
-| **Corte de Silencios** | `uv run python core/cut_silence.py -i <in> -o <out.mp4>` | Elimina pausas muertas mayores a 0.45s mediante filtros de FFmpeg. |
+| **Transcripcion** | `uv run python src/video_pipeline/audio/transcribe.py -i <in> -o <out.json>` | Genera marcas de tiempo palabra por palabra con `faster-whisper`. |
+| **Corte de Silencios** | `uv run python src/video_pipeline/audio/silence.py -i <in> -o <out.mp4>` | Elimina pausas muertas mayores a 0.45s mediante filtros de FFmpeg. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
 | **Renderizado MP4** | `pnpm exec hyperframes render projects/<slug> -o <out.mp4>` | Compila la escena web a video MP4 utilizando aceleracion GPU. |
 | **Suite de Tests** | `pytest tests` | Ejecuta las pruebas automatizadas de algoritmos y scaffolding. |
-| **Auditoria Python** | `ruff check core tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
+| **Auditoria Python** | `ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
 ---
@@ -153,36 +153,27 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
 
 ```text
 video-pipeline/
-├── assets/                 # Recursos locales reutilizables (SFX, música, fuentes, imágenes, iconos y mapas SVG)
+├── assets/                 # Recursos multimedia estáticos reutilizables (solo media, sin código .py)
 │   ├── audio/             # 15 efectos de sonido WAV (whoosh, pop, click, chime, beep, sub_hit, glitch, scan, drone, shutter, riser, boom, keyclick, powerdown, alarm)
 │   ├── music/             # 3 pistas musicales procedurales loopables (tension_pulse, tech_minimal, editorial_warm) y pistas CC0
 │   ├── maps/              # 5 mapas geográficos vectoriales SVG (korea, world, europe, americas, asia)
-│   ├── images/            # Imágenes procesadas y recortes transparentes (cutouts PNG/WEBP, .gitkeep)
-│   ├── models/            # Modelos 3D abiertos glTF/GLB (.glb, .gltf) para el componente scene_3d (.gitkeep)
-│   ├── manim/             # Escenas Python de Manim sincronizadas con la paleta del pipeline (5 escenas semilla)
+│   ├── images/            # Imágenes procesadas y recortes transparentes (cutouts PNG/WEBP)
+│   ├── models/            # 6 modelos 3D semilla glTF/GLB (.glb) para el componente scene_3d
 │   ├── videos/            # Clips de video locales, renders Manim y salidas de Gemini Omni (.gitkeep; MP4/WebM ignorados en Git)
 │   ├── fonts/             # Tipografías locales del sistema (.gitkeep)
 │   └── icons/             # 18 iconos técnicos vectoriales SVG (Docker, K8s, Kafka, Redis, Shield, Lock, Radar, etc.)
-├── core/                   # Herramientas del motor compartido
-│   ├── __init__.py        # Módulo Python del núcleo
-│   ├── _runtime.py        # Inicialización de rutas y entorno virtual local
-│   ├── pipeline.py        # Orquestador maestro de producción end-to-end (--no-cut-silence, --no-sfx, --words-per-group)
-│   ├── scenes.py          # Motor multi-escena (30 primitivas SVG/HTML/Canvas/3D/Video/Manim + image_cutout, custom_scene, cue_word, hero_top, tree-shaking CSS)
-│   ├── audio_mix.py       # Mezclador determinista de voz, música/cama con ducking y 15 SFX (adelay + sidechaincompress + alimiter)
-│   ├── styles.py          # Fachada CLI y API del motor de diseño en 3 niveles
-│   ├── _styles_catalog.py # Catálogo declarativo de diseños, temas, layouts y tokens
-│   ├── _styles_renderer.py# Compilador CSS, mutación HTML y persistencia
-│   ├── sync_captions.py   # Motor de subtítulos cinéticos (cortes por puntuación, emphasis_words, SRT/VTT)
-│   ├── create_project.py  # Scaffold automatizado a partir de plantillas
-│   ├── cut_silence.py     # Algoritmo de poda de silencios (FFmpeg)
-│   ├── transcribe.py      # Transcripción local con timestamps y reemplazos multi-palabra (faster-whisper)
-│   ├── generate_sfx.py    # Síntesis matemática de 15 SFX WAV y 3 pistas musicales loopables
-│   ├── fetch_assets.py    # Gestor de assets abiertos (Iconify SVG + 18 iconos semilla, mapas Natural Earth y audio CC0)
-│   ├── image_tools.py     # Procesador de imágenes: rembg (IA local ONNX IS-Net 1024x1024 y color), crop, auto-trim, cutout sticker y conversión
-│   ├── manim_tools.py     # Integración Manim Community (doctor, new, render 16:9/9:16/alpha, paleta sincronizada y componente manim_clip)
-│   ├── genai_media.py     # Conector opcional bajo demanda para Google Gemini API (Nano Banana, Omni Flash, TTS, Lyria)
-│   ├── nle_export.py      # Exportador editable NLE (clips por escena, capas alfa ProRes 4444/WebM, audio stems WAV y timeline.fcpxml)
-│   └── workspace.py       # Perfiles de canal/cliente (profiles/*.json), workspaces externos (VIDEO_PIPELINE_WORKSPACE) e historial (catalog.jsonl)
+├── examples/               # Ejemplos ejecutables desacoplados de assets/
+│   └── manim/             # 5 escenas Python semilla de Manim sincronizadas con la paleta del pipeline
+├── src/video_pipeline/     # Paquete Python modular por dominios y capas (CLI: `uv run video-pipeline`)
+│   ├── cli/               # Punto de entrada único (app.py) y 9 módulos de subcomandos (17 subcomandos)
+│   ├── domain/            # runtime.py (raíz dinámica `find_repo_root()`), paths.py (cascada de assets), profiles.py e history.py
+│   ├── pipeline/          # orchestrator.py (producción end-to-end) y scaffold.py (creación desde plantillas)
+│   ├── audio/             # silence.py (FFmpeg), transcribe.py (faster-whisper), sfx.py (síntesis WAV) y mix.py (ducking + voice-polish)
+│   ├── captions/          # sync.py (subtítulos cinéticos GSAP, cortes por puntuación, SRT/VTT)
+│   ├── design/            # catalog.py, renderer.py y facade.py (sistema de diseño 3x3 en 3 niveles)
+│   ├── scenes/            # Motor multi-escena: models.py, compiler.py, asset_sync.py, auto_storyboard.py, css/*.css reales y 30 componentes en 5 módulos
+│   ├── integrations/      # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ y genai/ (Gemini API opcional)
+│   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10) y packager.py (capas alfa ProRes/WebM)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean)
 ├── tests/                  # Suite de pruebas unitarias automatizadas (pytest)
 │   ├── test_audio_mix.py  # Pruebas de síntesis SFX/música y construcción de filter_complex

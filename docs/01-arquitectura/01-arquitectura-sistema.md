@@ -48,7 +48,7 @@ Para garantizar la estabilidad grafica y la reproducibilidad en ambas estaciones
 
 ### 2.1. Desacoplamiento de Motor y Producciones Multi-Canal / Multi-Negocio
 
-El modulo [workspace.py](../../core/workspace.py) separa el repositorio del motor (`video-pipeline`) de los entregables, perfiles y activos de marca de cada canal o negocio:
+El modulo [workspace.py](../../src/video_pipeline/domain/) separa el repositorio del motor (`video-pipeline`) de los entregables, perfiles y activos de marca de cada canal o negocio:
 
 * **Perfiles declarativos aislados (`<workspace>/profiles/*.json` > `profiles/*.json`):** Encapsulan plantilla, diseño en 3 niveles, overrides, musica, limpieza vocal y glosario tecnico de Whisper (`tech_short`, `editorial_essay`, `client_clean` como semillas del motor). Con `VIDEO_PIPELINE_WORKSPACE` o `--output-dir`, `profiles init` guarda en `<workspace>/profiles/` sin tocar el repositorio motor.
 * **Workspaces externos (`VIDEO_PIPELINE_WORKSPACE` / `--output-dir`):** Organizan proyectos bajo `<workspace>/<canal>/<YYYY-MM-DD>_<slug>/` bloqueando *path traversal* y manteniendo limpio el motor.

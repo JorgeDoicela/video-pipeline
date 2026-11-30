@@ -1,6 +1,6 @@
 # Sistema de Diseño y Estilos Componibles en 3 Niveles
 
-Este documento especifica la arquitectura del motor de sistemas de diseño y temas visuales implementado en [`core/styles.py`](../../core/styles.py). El motor permite alternar de manera no destructiva entre diseños estructuralmente distintos, configurar opciones internas de cada diseño y aplicar ajustes granulares por proyecto sin alterar el contenido HTML, los activos multimedia ni las marcas de tiempo de transcripción.
+Este documento especifica la arquitectura del motor de sistemas de diseño y temas visuales implementado en [`src/video_pipeline/design/facade.py`](../../src/video_pipeline/design/facade.py). El motor permite alternar de manera no destructiva entre diseños estructuralmente distintos, configurar opciones internas de cada diseño y aplicar ajustes granulares por proyecto sin alterar el contenido HTML, los activos multimedia ni las marcas de tiempo de transcripción.
 
 ---
 
@@ -102,20 +102,20 @@ El Nivel 3 permite ajustar tokens geométricos o cromáticos específicos en un 
 
 ```bash
 # Consultar el catálogo completo o en JSON
-uv run python core/pipeline.py style --list
-uv run python core/pipeline.py style --list --json
+uv run video-pipeline style --list
+uv run video-pipeline style --list --json
 
 # Cambiar a Diseño Macro editorial (cálido pergamino) o clean (blanco neutro)
-uv run python core/pipeline.py style mi-proyecto -d editorial
-uv run python core/pipeline.py style mi-proyecto -d clean
+uv run video-pipeline style mi-proyecto -d editorial
+uv run video-pipeline style mi-proyecto -d clean
 
 # Combinar diseño editorial con paleta limpia y foco asimétrico
-uv run python core/pipeline.py style mi-proyecto -d editorial -s clean_light --layout asymmetric_focus
+uv run video-pipeline style mi-proyecto -d editorial -s clean_light --layout asymmetric_focus
 
 # Ajustar un token puntual e inspeccionar estado
-uv run python core/pipeline.py style mi-proyecto --set accent_primary=#ff5500 --set stage_gap=60px
-uv run python core/pipeline.py style mi-proyecto --inspect
-uv run python core/pipeline.py style mi-proyecto --reset-overrides
+uv run video-pipeline style mi-proyecto --set accent_primary=#ff5500 --set stage_gap=60px
+uv run video-pipeline style mi-proyecto --inspect
+uv run video-pipeline style mi-proyecto --reset-overrides
 ```
 
 ---

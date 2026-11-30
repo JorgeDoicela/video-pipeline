@@ -6,7 +6,7 @@ Este documento especifica los activos estáticos reutilizables alojados en [`ass
 
 ## 1. Efectos de Sonido Locales (`assets/audio/`)
 
-Todos los archivos son WAV PCM estéreo a 48,000 Hz, 16 bits, sintetizados matemáticamente mediante [`core/generate_sfx.py`](../../core/generate_sfx.py) y libres de derechos (CC0 / Dominio Público).
+Todos los archivos son WAV PCM estéreo a 48,000 Hz, 16 bits, sintetizados matemáticamente mediante [`src/video_pipeline/audio/sfx.py`](../../src/video_pipeline/audio/sfx.py) y libres de derechos (CC0 / Dominio Público).
 
 | Archivo | Duración | Uso Recomendado en GSAP |
 | :--- | :--- | :--- |
@@ -36,24 +36,24 @@ Pistas WAV PCM estéreo a 48,000 Hz, 16 bits, de `8.00s` perfectamente loopables
 | `tech_minimal.wav` | `8.00s` (loop) | Base minimalista limpia para arquitectura de software, código y tutoriales. |
 | `editorial_warm.wav` | `8.00s` (loop) | Cama ambiental cálida y sobria para ensayos, historia y documentales. |
 
-### Integración en HyperFrames / Mezcla FFmpeg (`core/audio_mix.py`)
-Además de la vinculación directa como `<audio>` por evento, [`core/audio_mix.py`](../../core/audio_mix.py) invoca `ensure_sfx_assets()` y mezcla la pista de voz con todos los eventos SFX del storyboard en un único archivo maestro `audio_mix.wav` mediante `adelay`, `amix` y limitación de picos `alimiter=limit=0.95`.
+### Integración en HyperFrames / Mezcla FFmpeg (`src/video_pipeline/audio/mix.py`)
+Además de la vinculación directa como `<audio>` por evento, [`src/video_pipeline/audio/mix.py`](../../src/video_pipeline/audio/mix.py) invoca `ensure_sfx_assets()` y mezcla la pista de voz con todos los eventos SFX del storyboard en un único archivo maestro `audio_mix.wav` mediante `adelay`, `amix` y limitación de picos `alimiter=limit=0.95`.
 
 ```html
-<!-- Pista maestra compilada por core/audio_mix.py -->
+<!-- Pista maestra compilada por src/video_pipeline/audio/mix.py -->
 <audio id="master-audio" src="audio_mix.wav" data-start="0" data-duration="12.00" data-track-index="0" data-volume="1"></audio>
 ```
 
 Para regenerar o ajustar los efectos de sonido:
 ```bash
-uv run python core/generate_sfx.py
+uv run video-pipeline sfx
 ```
 
 ---
 
 ## 2. Iconografía Técnica Vectorial (`assets/icons/`)
 
-Iconos SVG monocromáticos con `viewBox="0 0 24 24"`, diseñados con `stroke="currentColor"` y gestionados mediante [`core/fetch_assets.py`](../../core/fetch_assets.py) (`ensure_base_icons` y descarga desde Iconify) para adoptar dinámicamente el color del texto o acento CSS circundante.
+Iconos SVG monocromáticos con `viewBox="0 0 24 24"`, diseñados con `stroke="currentColor"` y gestionados mediante [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/integrations/assets/) (`ensure_base_icons` y descarga desde Iconify) para adoptar dinámicamente el color del texto o acento CSS circundante.
 
 | Icono | Archivo | Concepto Técnico |
 | :--- | :--- | :--- |
@@ -98,7 +98,7 @@ Siluetas geográficas SVG con `viewBox="0 0 880 680"` integradas con los tokens 
 
 Para regenerar o restaurar los 18 iconos vectoriales semilla:
 ```bash
-uv run python core/pipeline.py assets seed-icons
+uv run video-pipeline assets seed-icons
 ```
 
 ---
@@ -109,36 +109,36 @@ Directorio destinado a fuentes tipográficas locales en formato WOFF2 o TTF cuan
 
 ---
 
-## 3.5. Gestor y Descargador de Assets Abiertos (`core/fetch_assets.py` / `pipeline.py assets`)
+## 3.5. Gestor y Descargador de Assets Abiertos (`src/video_pipeline/integrations/assets/` / `pipeline.py assets`)
 
-El módulo [`core/fetch_assets.py`](../../core/fetch_assets.py) (integrado como subcomando `pipeline.py assets`) conecta el pipeline con catálogos abiertos CC0/MIT para descargar, normalizar y cachear activos en `assets/` manteniendo el renderizado 100% local:
+El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/integrations/assets/) (integrado como subcomando `pipeline.py assets`) conecta el pipeline con catálogos abiertos CC0/MIT para descargar, normalizar y cachear activos en `assets/` manteniendo el renderizado 100% local:
 
 1. **Iconos y Logos SVG desde Iconify (Lucide, Tabler, Simple Icons — MIT/CC0, sin API Key):**
    ```bash
    # Descargar icono de Lucide o Tabler a assets/icons/<slug>.svg
-   uv run python core/pipeline.py assets icon lucide:shield-alert
-   uv run python core/pipeline.py assets icon tabler:radar-2 -n radar_tactico
+   uv run video-pipeline assets icon lucide:shield-alert
+   uv run video-pipeline assets icon tabler:radar-2 -n radar_tactico
 
    # Descargar logo oficial de Simple Icons
-   uv run python core/pipeline.py assets icon simple-icons:wireshark
+   uv run video-pipeline assets icon simple-icons:wireshark
    ```
    Además, el componente `icon_spotlight` resuelve y descarga automáticamente en `assets/icons/` cualquier especificación con prefijo `coleccion:nombre` declarada en `storyboard.json`.
 
 2. **Mapas Geográficos Reales desde Natural Earth GeoJSON (Dominio Público CC0, sin API Key):**
    Proyecta las fronteras reales de cualquier país o región al sistema `viewBox="0 0 880 680"` de `radar_map` con los tokens CSS del sistema:
    ```bash
-   uv run python core/pipeline.py assets map PRK -c KOR,JPN -n korea_real
-   uv run python core/pipeline.py assets map "USA,CAN,MEX" -n north_america
+   uv run video-pipeline assets map PRK -c KOR,JPN -n korea_real
+   uv run video-pipeline assets map "USA,CAN,MEX" -n north_america
    ```
 
 3. **SFX y Música CC0 (URL Directa o Freesound API v2 con filtro CC0):**
    Descarga cualquier muestra CC0 y la convierte automáticamente con FFmpeg a `WAV PCM 48,000 Hz 16-bit` estéreo con limitador de picos (`alimiter=limit=0.92`):
    ```bash
    # Desde URL directa CC0
-   uv run python core/pipeline.py assets audio mech_key --url https://ejemplo.org/key_cc0.ogg --type sfx
+   uv run video-pipeline assets audio mech_key --url https://ejemplo.org/key_cc0.ogg --type sfx
 
    # Desde Freesound API v2 (requiere FREESOUND_API_KEY en entorno; filtra estrictamente licencia CC0)
-   uv run python core/pipeline.py assets audio shutter_org --freesound "camera shutter mechanical" --type sfx
+   uv run video-pipeline assets audio shutter_org --freesound "camera shutter mechanical" --type sfx
    ```
 
 4. **Modelos 3D Abiertos glTF/GLB (`assets/models/`) — Flujo Oficial con Blender:**
@@ -146,16 +146,16 @@ El módulo [`core/fetch_assets.py`](../../core/fetch_assets.py) (integrado como 
    ```bash
    # Generar los 6 modelos 3D universales semilla (.glb) con Blender headless:
    # shield_3d.glb, gear_3d.glb, crown_3d.glb, open_book_3d.glb, lock_3d.glb, globe_3d.glb
-   uv run python core/pipeline.py assets seed-models
+   uv run video-pipeline assets seed-models
 
    # Compilar un modelo 3D propio ejecutando un script Python (bpy) en Blender headless
-   uv run python core/pipeline.py assets model mi_escultura --blender-script ./crear_malla.py
+   uv run video-pipeline assets model mi_escultura --blender-script ./crear_malla.py
 
    # Convertir/normalizar cualquier archivo .blend, .obj, .fbx o .stl a .glb con simplificación opcional
-   uv run python core/pipeline.py assets model cordero --file ./export_blender/cordero.blend --decimate 0.5
+   uv run video-pipeline assets model cordero --file ./export_blender/cordero.blend --decimate 0.5
 
    # Descargar modelo abierto desde URL directa CC0
-   uv run python core/pipeline.py assets model olive_branch --url https://ejemplo.org/olive_branch.glb
+   uv run video-pipeline assets model olive_branch --url https://ejemplo.org/olive_branch.glb
    ```
    **Estándar de exportación desde Blender hacia `video-pipeline`:**
    * **Formato:** `glTF Binary (.glb)` (un solo archivo autocontenido sin texturas externas sueltas).
@@ -165,14 +165,14 @@ El módulo [`core/fetch_assets.py`](../../core/fetch_assets.py) (integrado como 
 
 5. **Inventario Local de Assets:**
    ```bash
-   uv run python core/pipeline.py assets list
+   uv run video-pipeline assets list
    ```
 
 ---
 
-## 3.6. Herramientas de Procesamiento de Imágenes y Recortes Transparentes (`core/image_tools.py` / `pipeline.py image`)
+## 3.6. Herramientas de Procesamiento de Imágenes y Recortes Transparentes (`src/video_pipeline/integrations/image/processor.py` / `pipeline.py image`)
 
-El módulo [`core/image_tools.py`](../../core/image_tools.py) (integrado como subcomando `pipeline.py image`) procesa imágenes estáticas, capturas y fotografías de manera 100% local hacia `assets/images/` para utilizarlas en el componente narrativo `image_cutout` o en plantillas HTML:
+El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/video_pipeline/integrations/image/processor.py) (integrado como subcomando `pipeline.py image`) procesa imágenes estáticas, capturas y fotografías de manera 100% local hacia `assets/images/` para utilizarlas en el componente narrativo `image_cutout` o en plantillas HTML:
 
 1. **Eliminación de Fondo (`rembg`) — IA Local ONNX (`isnet-general-use.onnx`, 1024x1024) o Extracción Cromática (`color`):**
    * `--method ai` *(Defecto)*: Ejecuta el modelo de estudio **DIS IS-Net (`isnet-general-use.onnx`, `1024x1024`)** sobre `onnxruntime` en local (descarga y cachea el modelo una sola vez en `.cache/models/isnet-general-use.onnx`), garantizando nitidez en bordes finos, cabello, hardware y capturas de alta definición 1080p.
@@ -180,48 +180,48 @@ El módulo [`core/image_tools.py`](../../core/image_tools.py) (integrado como su
    * **Acabado de estudio (Sticker / Cutout):** Soporta `--trim` (ajuste automático al sujeto), `--outline <px>` (borde perimetral uniforme mediante dilatación morfológica) y `--shadow <px>` (sombra paralela difuminada).
    ```bash
    # Quitar fondo con IA de estudio (IS-Net 1024x1024 por defecto), recortar márgenes y añadir borde + sombra
-   uv run python core/pipeline.py image rembg -i foto.jpg -o assets/images/sujeto.png --trim --outline 6 --shadow 10
+   uv run video-pipeline image rembg -i foto.jpg -o assets/images/sujeto.png --trim --outline 6 --shadow 10
 
    # Quitar fondo sólido de un logo o captura y generar sticker limpio
-   uv run python core/pipeline.py image rembg -i logo.png -o assets/images/logo_cutout.png -m color --trim --outline 4
+   uv run video-pipeline image rembg -i logo.png -o assets/images/logo_cutout.png -m color --trim --outline 4
    ```
 
 2. **Recorte Inteligente y Encuadre (`crop`):**
    * Recorte por coordenadas exactas (`--box x,y,w,h`), por relación de aspecto centrada (`--aspect 9:16 | 16:9 | 1:1 | 4:5 | 4:3`) o recorte automático de bordes vacíos/sólidos (`--trim`).
    ```bash
-   uv run python core/pipeline.py image crop -i captura.png -o assets/images/captura_9_16.webp --aspect 9:16 --width 1080 --height 1920
+   uv run video-pipeline image crop -i captura.png -o assets/images/captura_9_16.webp --aspect 9:16 --width 1080 --height 1920
    ```
 
 3. **Conversión de Formatos y Redimensionado Lanczos (`convert`):**
    * Convierte entre `PNG`, `WEBP`, `JPG` e `ICO` con modos `cover`, `contain` o `stretch`.
    ```bash
-   uv run python core/pipeline.py image convert -i raw.png -o assets/images/optimizada.webp --width 840 --quality 92
+   uv run video-pipeline image convert -i raw.png -o assets/images/optimizada.webp --width 840 --quality 92
    ```
 
 ---
 
-## 3.7. Motor Manim Integrado (`core/manim_tools.py` / `pipeline.py manim` / `manim_clip`)
+## 3.7. Motor Manim Integrado (`src/video_pipeline/integrations/manim/` / `pipeline.py manim` / `manim_clip`)
 
-El módulo [`core/manim_tools.py`](../../core/manim_tools.py) integra **Manim Community** como extra opcional (`uv pip install -e ".[dev,manim]"`) sincronizado de forma nativa con los temas WCAG AA de `core/styles.py` y el motor multi-escena `core/scenes.py`:
+El módulo [`src/video_pipeline/integrations/manim/`](../../src/video_pipeline/integrations/manim/) integra **Manim Community** como extra opcional (`uv pip install -e ".[dev,manim]"`) sincronizado de forma nativa con los temas WCAG AA de `src/video_pipeline/design/facade.py` y el motor multi-escena `src/video_pipeline/scenes/`:
 
 1. **Diagnóstico del entorno (`manim doctor`):**
    ```bash
-   uv run python core/pipeline.py manim doctor
+   uv run video-pipeline manim doctor
    ```
    Verifica `manim`, `ffmpeg` y opcionalmente `latex` + `dvisvgm` (solo necesarios para `MathTex`).
 2. **Crear escenas sincronizadas con el tema activo (`manim new`):**
    ```bash
    # Presets disponibles: math_proof | algorithm_flow | vector_field
-   uv run python core/pipeline.py manim new fourier_demo --preset math_proof -s dark_violet
+   uv run video-pipeline manim new fourier_demo --preset math_proof -s dark_violet
    ```
-   Cada escena importa `from core.manim_tools import get_pipeline_palette` para heredar exactamente `bg`, `surface`, `text_primary`, `accent_primary` y `accent_secondary` del tema elegido (`dark_violet`, `paper_warm`, `clean_light`).
+   Cada escena importa `from video_pipeline.integrations.manim import get_pipeline_palette` para heredar exactamente `bg`, `surface`, `text_primary`, `accent_primary` y `accent_secondary` del tema elegido (`dark_violet`, `paper_warm`, `clean_light`).
 3. **Renderizar en `16:9` / `9:16` o con fondo transparente (`manim render`):**
    ```bash
    # Exportar a assets/videos/demo_sine.mp4 en 1080p60 (sin ensuciar el repo con media/)
-   uv run python core/pipeline.py manim render assets/manim/demo_sine_wave.py --slug demo_sine --aspect 16:9 --quality prod -s dark_violet
+   uv run video-pipeline manim render assets/manim/demo_sine_wave.py --slug demo_sine --aspect 16:9 --quality prod -s dark_violet
 
    # Exportar directo a un proyecto concreto o con fondo transparente (.webm)
-   uv run python core/pipeline.py manim render assets/manim/demo_sine_wave.py --slug demo_alpha --aspect 9:16 --transparent -p mi-proyecto
+   uv run video-pipeline manim render assets/manim/demo_sine_wave.py --slug demo_alpha --aspect 9:16 --transparent -p mi-proyecto
    ```
 4. **Uso directo en `storyboard.json` mediante el componente `manim_clip`:**
    `manim_clip` acepta un clip pre-renderizado (`"src": "demo_sine.mp4"`) o un script (`"script": "assets/manim/demo_sine_wave.py"`) que se compila automáticamente bajo demanda respetando el tema activo del proyecto (`package.json`) y el `aspect_ratio` del storyboard.

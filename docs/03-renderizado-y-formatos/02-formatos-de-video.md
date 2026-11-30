@@ -160,7 +160,7 @@ El pipeline permite renderizar en cualquier relacion de aspecto ajustando los at
 
 ### 4.1. Catálogo Completo de las 7 Plantillas Esenciales en `templates/`
 
-Para cubrir producción vertical (TikTok/Reels/Shorts) y horizontal (YouTube/Presentaciones) sin sobrecarga operativa, el directorio `templates/` proporciona **7 plantillas esenciales**, todas integradas al 100% con el motor de 3 niveles de diseño ([`core/styles.py`](../../core/styles.py)):
+Para cubrir producción vertical (TikTok/Reels/Shorts) y horizontal (YouTube/Presentaciones) sin sobrecarga operativa, el directorio `templates/` proporciona **7 plantillas esenciales**, todas integradas al 100% con el motor de 3 niveles de diseño ([`src/video_pipeline/design/facade.py`](../../src/video_pipeline/design/facade.py)):
 
 | Plantilla (`-t`) | Resolución / Ratio | Categoría | Componentes y Estructura Visual |
 | :--- | :--- | :--- | :--- |
