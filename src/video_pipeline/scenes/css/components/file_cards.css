@@ -1,0 +1,42 @@
+      .ng-fcards-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        text-align: center;
+      }
+      .ng-fcards-serial {
+        font-family: var(--font-mono);
+        font-size: 48px;
+        font-weight: 900;
+        color: var(--text-primary);
+        letter-spacing: 0.08em;
+      }
+      .ng-fcards-grid {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+      .ng-fcard {
+        background: var(--surface);
+        border: 2px solid var(--scene-accent, var(--accent-primary));
+        border-radius: 20px;
+        padding: 32px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+      .ng-fcard-name {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--text-primary);
+      }
+      .ng-fcard-hash {
+        font-family: var(--font-mono);
+        font-size: 22px;
+        color: var(--accent-danger);
+      }

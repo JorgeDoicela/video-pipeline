@@ -1,0 +1,264 @@
+"""Sincronización de assets locales (imágenes, modelos 3D/Three.js, vídeo y scripts runtime) por proyecto."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from video_pipeline.domain.paths import (
+    find_asset_in_cascade,
+    resolve_asset_search_dirs,
+)
+from video_pipeline.domain.runtime import REPO_ROOT
+from video_pipeline.scenes.components.media_3d import _resolve_manim_clip_filename
+from video_pipeline.scenes.models import StoryboardSpec
+
+
+def _sync_local_image_assets(project_dir: Path, storyboard: StoryboardSpec) -> None:
+    """
+    Copia los recortes de imagen referenciados por escenas 'image_cutout' desde la cascada
+    de assets (proyecto -> canal -> workspace -> assets/images/ del motor) hacia
+    <project_dir>/assets/images/ para cumplir con el StaticGuard de HyperFrames.
+    """
+    for scene in storyboard.scenes:
+        if scene.component != "image_cutout":
+            continue
+        src_raw = str(scene.props.get("src", "")).strip()
+        filename = Path(src_raw).name if src_raw else "cutout.png"
+        src_candidate = find_asset_in_cascade("images", filename, project_dir=project_dir)
+        if src_candidate is not None and src_candidate.exists():
+            dest_dir = project_dir / "assets" / "images"
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            dest_file = dest_dir / filename
+            if not dest_file.exists() or src_candidate.resolve() != dest_file.resolve():
+                import shutil
+
+                shutil.copy2(src_candidate, dest_file)
+
+
+def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool:
+    """
+    Copia el runtime ESM local de Three.js desde node_modules/three/ hacia
+    <project_dir>/assets/vendor/ y cualquier modelo .glb/.gltf referenciado por
+    escenas 'scene_3d' desde assets/models/ hacia <project_dir>/assets/models/,
+    garantizando renderizado 100% offline y cumplimiento del StaticGuard de HyperFrames.
+    Devuelve True si el storyboard contiene al menos una escena 'scene_3d'.
+    """
+    import shutil
+
+    scenes_3d = [s for s in storyboard.scenes if s.component == "scene_3d"]
+    if not scenes_3d:
+        return False
+
+    repo_root = REPO_ROOT
+    three_build = repo_root / "node_modules" / "three" / "build"
+    vendor_dir = project_dir / "assets" / "vendor"
+    vendor_dir.mkdir(parents=True, exist_ok=True)
+
+    missing_core: list[str] = []
+    for fname in ("three.module.js", "three.core.js"):
+        src = three_build / fname
+        dst = vendor_dir / fname
+        if src.exists():
+            if not dst.exists() or src.resolve() != dst.resolve():
+                shutil.copy2(src, dst)
+        elif not dst.exists():
+            missing_core.append(fname)
+
+    if missing_core:
+        raise FileNotFoundError(
+            f"No se encontró el runtime local de Three.js ({', '.join(missing_core)}) en "
+            f"'{three_build}'. Ejecuta 'pnpm install' en la raíz del repositorio antes de "
+            "compilar escenas 'scene_3d'."
+        )
+
+    uses_model = False
+    for scene in scenes_3d:
+        model_raw = str(scene.props.get("model", "")).strip()
+        if not model_raw:
+            continue
+        uses_model = True
+        filename = Path(model_raw).name
+        dst_models_dir = project_dir / "assets" / "models"
+        dst_model = dst_models_dir / filename
+        src_model = find_asset_in_cascade("models", filename, project_dir=project_dir)
+        if src_model is not None and src_model.exists():
+            dst_models_dir.mkdir(parents=True, exist_ok=True)
+            if not dst_model.exists() or src_model.resolve() != dst_model.resolve():
+                shutil.copy2(src_model, dst_model)
+        elif not dst_model.exists():
+            searched = ", ".join(
+                str(d) for d in resolve_asset_search_dirs("models", project_dir=project_dir)
+            )
+            raise FileNotFoundError(
+                f"No se encontró el modelo 3D '{filename}' en ninguna ruta de búsqueda ({searched}). "
+                "Regístralo con 'uv run python core/pipeline.py assets model'."
+            )
+
+    if uses_model:
+        three_jsm = repo_root / "node_modules" / "three" / "examples" / "jsm"
+        addon_files = [
+            ("loaders/GLTFLoader.js", "loaders/GLTFLoader.js"),
+            ("utils/BufferGeometryUtils.js", "utils/BufferGeometryUtils.js"),
+            ("utils/SkeletonUtils.js", "utils/SkeletonUtils.js"),
+        ]
+        missing_addons: list[str] = []
+        for rel_src, rel_dst in addon_files:
+            src = three_jsm / rel_src
+            dst = vendor_dir / "addons" / rel_dst
+            if src.exists():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                if not dst.exists() or src.resolve() != dst.resolve():
+                    shutil.copy2(src, dst)
+            elif not dst.exists():
+                missing_addons.append(rel_src)
+        if missing_addons:
+            raise FileNotFoundError(
+                f"Faltan addons de Three.js ({', '.join(missing_addons)}) en '{three_jsm}'. "
+                "Ejecuta 'pnpm install' en la raíz del repositorio."
+            )
+
+    return True
+
+
+def _ensure_runtime_scripts(content: str, used_components: set[str]) -> str:
+    """Inyecta de forma idempotente MotionPathPlugin y el importmap local de Three.js cuando son requeridos."""
+    if (used_components & {"infinite_canvas", "svg_draw"}) and "MotionPathPlugin" not in content:
+        gsap_tag = r'(<script\s+src="[^"]*gsap(?:\.min)?\.js"[^>]*></script>)'
+        mp_tag = '\n    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/MotionPathPlugin.min.js"></script>'
+        if re.search(gsap_tag, content):
+            content = re.sub(gsap_tag, lambda m: m.group(1) + mp_tag, content, count=1)
+
+    three_pattern = r"\s*<!-- @three-runtime:start -->.*?<!-- @three-runtime:end -->"
+    if "scene_3d" in used_components:
+        importmap_block = (
+            "\n    <!-- @three-runtime:start -->\n"
+            '    <script type="importmap">\n'
+            "      {\n"
+            '        "imports": {\n'
+            '          "three": "./assets/vendor/three.module.js",\n'
+            '          "three/addons/": "./assets/vendor/addons/"\n'
+            "        }\n"
+            "      }\n"
+            "    </script>\n"
+            "    <!-- @three-runtime:end -->"
+        )
+        if re.search(three_pattern, content, flags=re.DOTALL):
+            content = re.sub(
+                three_pattern, lambda _: importmap_block, content, count=1, flags=re.DOTALL
+            )
+        elif "</head>" in content:
+            content = content.replace("</head>", f"{importmap_block}\n  </head>", 1)
+    elif re.search(three_pattern, content, flags=re.DOTALL):
+        content = re.sub(three_pattern, "", content, count=1, flags=re.DOTALL)
+
+    return content
+
+
+def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> None:
+    """
+    Asegura que los archivos de video referenciados por escenas 'video_clip' y 'manim_clip'
+    existan dentro de <project_dir>, compilando scripts Manim bajo demanda cuando corresponda
+    o copiando clips desde assets/videos/ para cumplir el StaticGuard y media check de HyperFrames.
+    """
+    import shutil
+
+    repo_root = REPO_ROOT
+    fallback_cut = repo_root / "templates" / "talking_head_9_16" / "cut.mp4"
+
+    # Detectar tema y overrides activos del proyecto para sincronizar compilaciones Manim bajo demanda
+    project_theme = "dark_violet"
+    project_overrides: dict[str, str] | None = None
+    pkg_file = project_dir / "package.json"
+    if pkg_file.exists():
+        try:
+            pkg_meta = json.loads(pkg_file.read_text(encoding="utf-8"))
+            v_design = pkg_meta.get("videoDesign", {})
+            project_theme = v_design.get("style") or pkg_meta.get("videoStyle") or project_theme
+            raw_ov = v_design.get("overrides")
+            if isinstance(raw_ov, dict) and raw_ov:
+                project_overrides = {str(k): str(v) for k, v in raw_ov.items()}
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    for scene in storyboard.scenes:
+        if scene.component not in {"video_clip", "manim_clip"}:
+            continue
+
+        if scene.component == "manim_clip" and scene.props.get("script"):
+            src_raw = _resolve_manim_clip_filename(scene.props)
+            filename = Path(src_raw).name
+            dest_dir = project_dir / "assets" / "videos"
+            dest_file = dest_dir / filename
+            script_ref = Path(str(scene.props["script"]))
+            script_path = script_ref
+            if not script_ref.is_absolute():
+                script_name = (
+                    script_ref.name if script_ref.suffix == ".py" else f"{script_ref.name}.py"
+                )
+                cascade_script = find_asset_in_cascade(
+                    "manim", script_name, project_dir=project_dir
+                )
+                for candidate in (
+                    project_dir / script_ref,
+                    cascade_script,
+                    repo_root / script_ref,
+                ):
+                    if candidate is not None and candidate.is_file():
+                        script_path = candidate
+                        break
+
+            if not script_path.is_file():
+                raise FileNotFoundError(
+                    f"No se encontró el script Manim '{scene.props['script']}' para la escena '{scene.id}'."
+                )
+
+            dest_mtime = dest_file.stat().st_mtime if dest_file.exists() else -1.0
+            pkg_changed = pkg_file.exists() and pkg_file.stat().st_mtime > dest_mtime
+            script_changed = script_path.stat().st_mtime > dest_mtime
+            needs_render = (
+                bool(scene.props.get("force_render", False))
+                or not dest_file.exists()
+                or script_changed
+                or pkg_changed
+            )
+            if needs_render:
+                from core.manim_tools import render_manim_scene
+
+                render_manim_scene(
+                    script_path=script_path,
+                    scene_class=scene.props.get("scene_class"),
+                    slug=Path(filename).stem,
+                    aspect=str(scene.props.get("aspect") or storyboard.aspect_ratio or "16:9"),
+                    quality=str(scene.props.get("quality") or "prod"),
+                    fps=scene.props.get("fps"),
+                    theme_slug=str(scene.props.get("style") or project_theme),
+                    overrides=project_overrides,
+                    transparent=bool(scene.props.get("transparent", False)),
+                    output_dir=dest_dir,
+                )
+            continue
+
+        src_raw = (
+            _resolve_manim_clip_filename(scene.props)
+            if scene.component == "manim_clip"
+            else (str(scene.props.get("src", "cut.mp4")).strip() or "cut.mp4")
+        )
+        if src_raw == "cut.mp4":
+            dest_cut = project_dir / "cut.mp4"
+            if not dest_cut.exists() and fallback_cut.exists():
+                shutil.copy2(fallback_cut, dest_cut)
+            continue
+
+        filename = Path(src_raw).name
+        src_candidate = find_asset_in_cascade("videos", filename, project_dir=project_dir)
+        dest_dir = project_dir / "assets" / "videos"
+        dest_file = dest_dir / filename
+        if src_candidate is not None and src_candidate.exists():
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            if not dest_file.exists() or src_candidate.resolve() != dest_file.resolve():
+                shutil.copy2(src_candidate, dest_file)
+        elif not dest_file.exists() and fallback_cut.exists():
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(fallback_cut, dest_file)

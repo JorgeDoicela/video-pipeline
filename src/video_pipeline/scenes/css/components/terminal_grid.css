@@ -1,0 +1,60 @@
+      .ng-term-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        width: 100%;
+      }
+      #root[data-width="1920"] .ng-term-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        max-width: 1320px;
+      }
+      .ng-term-card {
+        background: var(--surface);
+        border: 2px solid var(--border-strong);
+        border-radius: var(--radius-md, 14px);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 240px;
+        font-family: var(--font-mono);
+        text-align: left;
+      }
+      #root[data-width="1920"] .ng-term-card {
+        padding: 20px;
+        min-height: 200px;
+      }
+      .ng-term-card.ng-term-alert {
+        border-color: var(--accent-danger);
+      }
+      .ng-term-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .ng-term-line {
+        font-size: 28px;
+        color: var(--accent-secondary);
+        font-weight: 600;
+      }
+      .ng-term-alert .ng-term-line {
+        color: var(--accent-danger);
+      }
+      .ng-term-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 28px;
+        color: var(--text-muted);
+        margin-top: 16px;
+      }
+      .ng-term-led {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--accent-secondary);
+      }
+      .ng-term-alert .ng-term-led {
+        background: var(--accent-danger);
+      }

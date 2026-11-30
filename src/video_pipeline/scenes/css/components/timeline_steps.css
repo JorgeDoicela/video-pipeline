@@ -1,0 +1,55 @@
+      .ng-timeline {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      #root[data-width="1920"] .ng-timeline {
+        max-width: 1360px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 28px;
+      }
+      .ng-tl-item {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        padding: 28px 32px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+      }
+      #root[data-width="1920"] .ng-tl-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+        padding: 36px 32px;
+        border-radius: 22px;
+        text-align: left;
+      }
+      .ng-tl-item.ng-tl-highlight {
+        border: 2px solid var(--accent-primary);
+      }
+      .ng-tl-marker {
+        font-family: var(--font-mono);
+        font-size: 30px;
+        font-weight: 800;
+        color: var(--accent-primary);
+        min-width: 72px;
+      }
+      .ng-tl-content {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        text-align: left;
+      }
+      .ng-tl-title {
+        font-size: 34px;
+        font-weight: 800;
+        color: var(--text-primary);
+      }
+      .ng-tl-detail {
+        font-size: 28px;
+        line-height: 1.35;
+        color: var(--text-muted);
+      }

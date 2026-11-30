@@ -521,14 +521,13 @@ def test_new_production_components_and_deterministic_canvas_fx(tmp_path: Path):
 
 
 def test_infinite_canvas_svg_draw_and_scene_3d_deterministic(tmp_path: Path, monkeypatch):
-    import core.scenes as scenes_mod
 
     fake_repo = tmp_path / "fake_repo"
     three_build = fake_repo / "node_modules" / "three" / "build"
     three_build.mkdir(parents=True)
     (three_build / "three.module.js").write_text("// stub three.module.js\n", encoding="utf-8")
     (three_build / "three.core.js").write_text("// stub three.core.js\n", encoding="utf-8")
-    monkeypatch.setattr(scenes_mod, "REPO_ROOT", fake_repo)
+    monkeypatch.setattr("video_pipeline.scenes.asset_sync.REPO_ROOT", fake_repo)
 
     sb = StoryboardSpec(
         title="Advanced Motion & 3D",
@@ -622,7 +621,7 @@ def test_infinite_canvas_svg_draw_and_scene_3d_deterministic(tmp_path: Path, mon
     # Fail-fast si falta node_modules/three en lugar de omitir silenciosamente
     empty_repo = tmp_path / "empty_repo"
     empty_repo.mkdir()
-    monkeypatch.setattr(scenes_mod, "REPO_ROOT", empty_repo)
+    monkeypatch.setattr("video_pipeline.scenes.asset_sync.REPO_ROOT", empty_repo)
     proj_missing = tmp_path / "proj_3d_missing"
     proj_missing.mkdir()
     html_missing = proj_missing / "index.html"

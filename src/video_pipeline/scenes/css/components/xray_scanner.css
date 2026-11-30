@@ -1,0 +1,79 @@
+      .ng-xray-stage {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+      }
+      .ng-xray-core {
+        position: relative;
+        width: 100%;
+        max-width: 760px;
+        min-height: 440px;
+        background: var(--surface);
+        border: 2px solid var(--border-strong);
+        border-radius: 28px;
+        padding: 36px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+      .ng-xray-subject {
+        font-family: var(--font-mono);
+        font-size: 32px;
+        font-weight: 800;
+        color: var(--scene-accent, var(--accent-primary));
+      }
+      .ng-xray-matrix {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        padding: 20px 0;
+      }
+      .ng-xray-cell {
+        height: 74px;
+        background: var(--surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+      }
+      .ng-xray-laser {
+        position: absolute;
+        top: 24px;
+        left: 16px;
+        right: 16px;
+        height: 4px;
+        background: var(--scene-accent, var(--accent-danger));
+        box-shadow: 0 0 20px var(--scene-accent, var(--accent-danger));
+      }
+      .ng-xray-footer {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--text-secondary);
+        letter-spacing: 0.1em;
+      }
+      .ng-xray-callouts {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .ng-xray-callout {
+        background: var(--surface);
+        border: 2px solid var(--scene-accent, var(--accent-primary));
+        border-radius: 18px;
+        padding: 22px 26px;
+        text-align: left;
+      }
+      .ng-xray-call-title {
+        font-size: 30px;
+        font-weight: 900;
+        color: var(--text-primary);
+      }
+      .ng-xray-call-detail {
+        font-size: 28px;
+        color: var(--text-muted);
+      }

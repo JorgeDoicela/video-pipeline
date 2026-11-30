@@ -1,0 +1,26 @@
+      .ng-3d-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+      }
+      .ng-3d-canvas {
+        width: 100%;
+        max-width: 860px;
+        height: auto;
+        display: block;
+      }
+      #root[data-width="1920"] .ng-3d-canvas {
+        max-width: 1020px;
+        max-height: 580px;
+        object-fit: contain;
+      }
+      .ng-3d-title {
+        font-family: var(--font-display);
+        font-size: 42px;
+        font-weight: 800;
+        color: var(--text-primary);
+        text-align: center;
+      }

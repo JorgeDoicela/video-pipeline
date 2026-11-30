@@ -1,0 +1,10 @@
+      .ng-radar-wrap {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      }
+      .ng-radar-svg {
+        width: 100%;
+        height: auto;
+        filter: drop-shadow(0 0 24px rgba(0, 0, 0, 0.4));
+      }

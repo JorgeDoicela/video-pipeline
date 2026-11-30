@@ -1,0 +1,18 @@
+      .ng-lock-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 24px;
+        text-align: center;
+      }
+      .ng-lock-stamp {
+        padding: 16px 36px;
+        background: var(--surface);
+        border: 3px solid var(--accent-danger);
+        border-radius: 14px;
+        font-size: 40px;
+        font-weight: 900;
+        color: var(--accent-danger);
+        letter-spacing: 0.08em;
+      }

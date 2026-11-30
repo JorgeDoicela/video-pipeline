@@ -1,0 +1,10 @@
+      .ng-graph-wrap {
+        width: 100%;
+        max-width: 960px;
+        display: flex;
+        justify-content: center;
+      }
+      .ng-graph-svg {
+        width: 100%;
+        height: auto;
+      }

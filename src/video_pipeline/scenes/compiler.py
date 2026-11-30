@@ -1,0 +1,465 @@
+"""Compilador de storyboards: carga, alineación con transcripción, generación HTML/GSAP e inyección."""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from video_pipeline.audio.mix import SfxEvent
+from video_pipeline.design.renderer import upsert_marked_css_block
+from video_pipeline.domain.runtime import normalize_token
+from video_pipeline.scenes.asset_sync import (
+    _ensure_runtime_scripts,
+    _sync_local_3d_assets,
+    _sync_local_image_assets,
+    _sync_local_video_assets,
+)
+from video_pipeline.scenes.components import COMPONENT_REGISTRY
+from video_pipeline.scenes.components._common import (
+    _ACTIVE_PROJECT_DIR,
+    _resolve_accent_css,
+    _safe_id,
+)
+from video_pipeline.scenes.css import build_scenes_css
+from video_pipeline.scenes.models import (
+    VALID_ATMOSPHERES,
+    VALID_CAPTION_POSITIONS,
+    VALID_TRANSITIONS,
+    SceneSpec,
+    StoryboardSpec,
+)
+
+
+def load_storyboard(path: Path) -> StoryboardSpec:
+    """Carga y valida estrictamente un archivo storyboard.json."""
+    if not path.exists():
+        raise FileNotFoundError(f"No se encontró el storyboard: {path}")
+
+    raw = json.loads(path.read_text(encoding="utf-8-sig"))
+    raw_scenes = raw.get("scenes", [])
+    if not raw_scenes:
+        raise ValueError("El storyboard debe contener al menos una escena en 'scenes'.")
+
+    scenes: list[SceneSpec] = []
+    max_end = 0.0
+    for idx, item in enumerate(raw_scenes, start=1):
+        comp = str(item.get("component", "")).strip()
+        if comp not in COMPONENT_REGISTRY:
+            valid = ", ".join(sorted(COMPONENT_REGISTRY.keys()))
+            raise ValueError(f"Componente desconocido '{comp}' en escena {idx}. Válidos: {valid}")
+
+        start = float(item.get("start", 0.0))
+        end = float(item.get("end", start + 3.0))
+        if end <= start:
+            raise ValueError(f"La escena {idx} tiene end ({end}) <= start ({start}).")
+        max_end = max(max_end, end)
+
+        transition = str(item.get("transition", "snap"))
+        if transition not in VALID_TRANSITIONS:
+            transition = "snap"
+
+        sc_atmos = item.get("atmosphere")
+        if sc_atmos and str(sc_atmos) not in VALID_ATMOSPHERES:
+            sc_atmos = None
+
+        scenes.append(
+            SceneSpec(
+                id=_safe_id(str(item.get("id", f"scene_{idx}"))),
+                start=start,
+                end=end,
+                headline=str(item.get("headline", "")),
+                component=comp,
+                props=dict(item.get("props", {})),
+                badge=item.get("badge"),
+                transition=transition,
+                sfx=str(item.get("sfx", "whoosh")),
+                sfx_volume=float(item.get("sfx_volume", 0.35)),
+                cue_word=str(item["cue_word"]).strip() if item.get("cue_word") else None,
+                accent=str(item["accent"]).strip() if item.get("accent") else None,
+                atmosphere=str(sc_atmos) if sc_atmos else None,
+            )
+        )
+
+    duration = float(raw.get("duration", max_end))
+    if duration < max_end:
+        duration = max_end
+
+    atmosphere = str(raw.get("atmosphere", "sunburst"))
+    if atmosphere not in VALID_ATMOSPHERES:
+        atmosphere = "sunburst"
+
+    caption_position = str(raw.get("caption_position", "bottom"))
+    if caption_position not in VALID_CAPTION_POSITIONS:
+        caption_position = "bottom"
+
+    raw_wpg = raw.get("words_per_group")
+    words_per_group = int(raw_wpg) if raw_wpg is not None else None
+    raw_emph = raw.get("emphasis_words") or []
+    emphasis_words = [str(w).strip() for w in raw_emph if str(w).strip()]
+
+    return StoryboardSpec(
+        title=str(raw.get("title", "Storyboard")),
+        duration=duration,
+        aspect_ratio=str(raw.get("aspect_ratio", "9:16")),
+        atmosphere=atmosphere,
+        caption_position=caption_position,
+        brand=str(raw["brand"]).strip() if raw.get("brand") else None,
+        category=str(raw["category"]).strip() if raw.get("category") else None,
+        ambient_bed=bool(raw.get("ambient_bed", False)),
+        music=str(raw["music"]).strip() if raw.get("music") else None,
+        camera_motion=bool(raw.get("camera_motion", True)),
+        film_grain=bool(raw.get("film_grain", False)),
+        voice_polish=bool(raw.get("voice_polish", False)),
+        words_per_group=words_per_group,
+        emphasis_words=emphasis_words,
+        scenes=scenes,
+    )
+
+
+def align_storyboard_to_transcript(
+    storyboard: StoryboardSpec,
+    transcript: dict[str, Any],
+    total_duration: float | None = None,
+) -> StoryboardSpec:
+    """
+    Sincroniza los tiempos de inicio de escenas que definen 'cue_word' contra
+    las marcas de tiempo palabra por palabra de Whisper y ajusta la duración total.
+    """
+    words: list[tuple[str, float]] = []
+    for seg in transcript.get("segments", []):
+        for w in seg.get("words", []):
+            norm = normalize_token(str(w.get("word", "")))
+            if norm:
+                words.append((norm, float(w.get("start", 0.0))))
+
+    adjusted: list[SceneSpec] = [SceneSpec(**s.__dict__) for s in storyboard.scenes]
+
+    last_t = 0.0
+    for idx, scene in enumerate(adjusted):
+        if scene.cue_word:
+            target = normalize_token(scene.cue_word)
+            min_t = 0.0 if idx == 0 else adjusted[idx - 1].start + 0.4
+            matched_t = next((t for tok, t in words if tok == target and t >= min_t), None)
+            if matched_t is not None:
+                matched_t = round(matched_t, 3)
+                if idx > 0:
+                    prev = adjusted[idx - 1]
+                    adjusted[idx - 1] = SceneSpec(
+                        **{**prev.__dict__, "end": max(prev.start + 0.3, matched_t)}
+                    )
+                new_end = max(matched_t + 0.5, scene.end)
+                adjusted[idx] = SceneSpec(**{**scene.__dict__, "start": matched_t, "end": new_end})
+                last_t = matched_t
+                continue
+        last_t = max(last_t, scene.start)
+
+    final_dur = (
+        float(total_duration)
+        if total_duration and total_duration > 0
+        else max(storyboard.duration, adjusted[-1].end)
+    )
+    if adjusted:
+        last_scene = adjusted[-1]
+        if final_dur > last_scene.start + 0.2:
+            adjusted[-1] = SceneSpec(**{**last_scene.__dict__, "end": round(final_dur, 3)})
+
+    return StoryboardSpec(
+        title=storyboard.title,
+        duration=round(final_dur, 3),
+        aspect_ratio=storyboard.aspect_ratio,
+        atmosphere=storyboard.atmosphere,
+        caption_position=storyboard.caption_position,
+        brand=storyboard.brand,
+        category=storyboard.category,
+        ambient_bed=storyboard.ambient_bed,
+        music=storyboard.music,
+        camera_motion=storyboard.camera_motion,
+        film_grain=storyboard.film_grain,
+        words_per_group=storyboard.words_per_group,
+        emphasis_words=list(storyboard.emphasis_words),
+        scenes=adjusted,
+    )
+
+
+def extract_sfx_events(
+    storyboard: StoryboardSpec, include_sub_events: bool = False
+) -> list[SfxEvent]:
+    """
+    Extrae los eventos de SFX sincronizados con el inicio de cada escena.
+    Si una escena declara sfx='none' o sfx_volume <= 0, suprime tanto el evento
+    primario como cualquier sub-evento interno.
+    Si include_sub_events=True, añade también efectos secundarios intra-escena
+    (bloqueo de retícula, barrido de escáner, escritura de alerta, etc.).
+    """
+    events: list[SfxEvent] = []
+    secondary_sfx_map = {
+        "phone_mockup": ("shutter", 0.35),
+        "terminal_grid": ("glitch", 0.45),
+        "connector_flow": ("click", 0.38),
+        "radar_map": ("scan", 0.32),
+        "xray_scanner": ("scan", 0.30),
+        "system_alert": ("alarm", 0.28),
+        "hex_inspector": ("glitch", 0.36),
+        "keyboard_type": ("keyclick", 0.25),
+        "toggle_alert": ("powerdown", 0.65),
+        "conveyor_factory": ("boom", 0.35),
+        "cta_card": ("riser", 0.45),
+    }
+    for scene in storyboard.scenes:
+        sfx_name = (scene.sfx or "").strip().lower()
+        if not sfx_name or sfx_name == "none" or scene.sfx_volume <= 0:
+            continue
+        events.append(SfxEvent(sfx=scene.sfx, time_sec=scene.start, volume=scene.sfx_volume))
+        if include_sub_events and scene.duration >= 1.8 and scene.component in secondary_sfx_map:
+            sub_sfx, rel_offset = secondary_sfx_map[scene.component]
+            sub_t = round(min(scene.start + scene.duration * rel_offset, scene.end - 0.3), 3)
+            events.append(
+                SfxEvent(sfx=sub_sfx, time_sec=sub_t, volume=round(scene.sfx_volume * 0.65, 2))
+            )
+    return events
+
+
+def build_storyboard_html_and_gsap(
+    storyboard: StoryboardSpec,
+    project_dir: Path | None = None,
+) -> tuple[str, str]:
+    """Genera el marcado HTML de todas las escenas y el timeline maestro GSAP determinista."""
+    token = _ACTIVE_PROJECT_DIR.set(project_dir)
+    try:
+        return _build_storyboard_html_and_gsap_impl(storyboard)
+    finally:
+        _ACTIVE_PROJECT_DIR.reset(token)
+
+
+def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[str, str]:
+    html_parts: list[str] = ["<!-- @scenes:start -->"]
+    if storyboard.brand or storyboard.category:
+        b_txt = html.escape(storyboard.brand or "", quote=False)
+        c_txt = html.escape(storyboard.category or "", quote=False)
+        html_parts.append(
+            f'<div id="brand-bar" data-layout-ignore>'
+            f'<span class="brand-id">{b_txt}</span>'
+            f'<span class="brand-category">{c_txt}</span>'
+            f"</div>"
+        )
+    html_parts.append('<div id="scenes-stage">')
+
+    gsap_parts: list[str] = [
+        "// @scenes-gsap:start",
+        f'tl.fromTo("#progress-bar", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {storyboard.duration:.3f}, ease: "none" }}, 0);',
+    ]
+
+    if storyboard.atmosphere == "sunburst" or any(
+        s.atmosphere == "sunburst" for s in storyboard.scenes
+    ):
+        gsap_parts.append(
+            f'if (document.getElementById("atmosphere-rays")) {{ tl.to("#atmosphere-rays", {{ rotation: 36, duration: {storyboard.duration:.3f}, ease: "none" }}, 0); }}'
+        )
+
+    if storyboard.camera_motion and storyboard.duration >= 1.5:
+        half_d = round(storyboard.duration / 2.0, 3)
+        gsap_parts.append(
+            f'tl.fromTo("#scenes-stage", {{ scale: 1.0 }}, {{ scale: 1.028, duration: {half_d:.3f}, yoyo: true, repeat: 1, ease: "sine.inOut", transformOrigin: "50% 50%" }}, 0);'
+        )
+
+    for idx, scene in enumerate(storyboard.scenes):
+        renderer = COMPONENT_REGISTRY[scene.component]
+        comp_html, comp_gsap = renderer(scene.id, scene.props, scene.start, scene.duration)
+
+        badge_html = (
+            f'<div class="hook-badge" data-layout-ignore>{html.escape(scene.badge, quote=False)}</div>'
+            if scene.badge
+            else ""
+        )
+        headline_html = (
+            f'<h2 class="scene-headline">{html.escape(scene.headline, quote=False)}</h2>'
+            if scene.headline
+            else ""
+        )
+        header_block = (
+            f'<div class="scene-header">{badge_html}{headline_html}</div>'
+            if (badge_html or headline_html)
+            else ""
+        )
+
+        accent_css = _resolve_accent_css(scene.accent)
+        style_extra = f" --scene-accent: {accent_css};" if accent_css else ""
+        is_opening_scene = idx == 0 and scene.start <= 0.01
+        initial_style = (
+            f"opacity: 1; display: flex;{style_extra}"
+            if is_opening_scene
+            else f"opacity: 0; display: none;{style_extra}"
+        )
+
+        html_parts.append(
+            f'<section id="{scene.id}" class="scene-node" style="{initial_style}">'
+            f"  {header_block}"
+            f'  <div class="scene-body">{comp_html}</div>'
+            f"</section>"
+        )
+
+        if is_opening_scene:
+            if scene.transition == "slide_up":
+                entry_from = "{ opacity: 1, y: 18 }"
+                entry_to = '{ opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }'
+            else:
+                entry_from = "{ opacity: 1, scale: 0.96 }"
+                entry_to = '{ opacity: 1, scale: 1, duration: 0.38, ease: "power3.out" }'
+        elif scene.transition == "zoom_in":
+            entry_from = "{ opacity: 0, scale: 0.90 }"
+            entry_to = '{ opacity: 1, scale: 1, duration: 0.28, ease: "power3.out" }'
+        elif scene.transition == "slide_up":
+            entry_from = "{ opacity: 0, y: 40 }"
+            entry_to = '{ opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }'
+        else:
+            entry_from = "{ opacity: 0 }"
+            entry_to = '{ opacity: 1, duration: 0.18, ease: "power2.out" }'
+
+        if scene.atmosphere:
+            show_rays = "block" if scene.atmosphere == "sunburst" else "none"
+            show_grid = "block" if scene.atmosphere == "grid" else "none"
+            gsap_parts.append(
+                f'if (document.getElementById("atmosphere-rays")) {{ tl.set("#atmosphere-rays", {{ display: "{show_rays}" }}, {scene.start:.3f}); }}'
+            )
+            gsap_parts.append(
+                f'if (document.getElementById("atmosphere-grid")) {{ tl.set("#atmosphere-grid", {{ display: "{show_grid}" }}, {scene.start:.3f}); }}'
+            )
+
+        gsap_parts.append(f'tl.set("#{scene.id}", {{ display: "flex" }}, {scene.start:.3f});')
+        gsap_parts.append(f'tl.fromTo("#{scene.id}", {entry_from}, {entry_to}, {scene.start:.3f});')
+        gsap_parts.append(comp_gsap)
+
+        if idx < len(storyboard.scenes) - 1:
+            t_out = max(scene.start + 0.25, scene.end - 0.18)
+            gsap_parts.append(
+                f'tl.to("#{scene.id}", {{ opacity: 0, duration: 0.16, ease: "power2.in" }}, {t_out:.3f});'
+            )
+            gsap_parts.append(f'tl.set("#{scene.id}", {{ display: "none" }}, {scene.end:.3f});')
+
+    html_parts.append("</div>")
+    html_parts.append("<!-- @scenes:end -->")
+    gsap_parts.append("// @scenes-gsap:end")
+    return "\n".join(html_parts), "\n".join(gsap_parts)
+
+
+def _set_root_attr(content: str, attr: str, value: str) -> str:
+    """Actualiza o añade un atributo data-* exclusivamente en la etiqueta raíz data-composition-id='main'."""
+
+    def _repl(match: re.Match[str]) -> str:
+        tag = match.group(0)
+        attr_pat = rf'\b{re.escape(attr)}="[^"]*"'
+        if re.search(attr_pat, tag):
+            return re.sub(attr_pat, f'{attr}="{value}"', tag, count=1)
+        return tag[:-1] + f' {attr}="{value}">'
+
+    return re.sub(r'<div\b[^>]*\bdata-composition-id="main"[^>]*>', _repl, content, count=1)
+
+
+def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> None:
+    """Inyecta de forma idempotente CSS de componentes, escenas HTML y coreografía GSAP en index.html."""
+    if not html_path.exists():
+        raise FileNotFoundError(f"No se encontró el archivo HTML: {html_path}")
+
+    _sync_local_image_assets(html_path.parent, storyboard)
+    _sync_local_3d_assets(html_path.parent, storyboard)
+    _sync_local_video_assets(html_path.parent, storyboard)
+    scenes_html, scenes_gsap = build_storyboard_html_and_gsap(
+        storyboard, project_dir=html_path.parent
+    )
+    used_components = {s.component for s in storyboard.scenes}
+    scenes_css = build_scenes_css(used_components=used_components)
+    content = html_path.read_text(encoding="utf-8")
+
+    # 0. Runtime scripts (MotionPathPlugin / Three.js importmap) y CSS de componentes (tree-shaking)
+    content = _ensure_runtime_scripts(content, used_components)
+    content = upsert_marked_css_block(content, "scenes-css", scenes_css)
+
+    # 1. Reemplazo idempotente del bloque HTML de escenas
+    html_pattern = r"<!-- @scenes:start -->.*?<!-- @scenes:end -->"
+    if re.search(html_pattern, content, flags=re.DOTALL):
+        content = re.sub(html_pattern, lambda _: scenes_html, content, count=1, flags=re.DOTALL)
+    else:
+        raise ValueError(
+            "El archivo HTML no contiene los marcadores <!-- @scenes:start/end --> compatibles con multi-escena."
+        )
+
+    # 2. Reemplazo idempotente del bloque GSAP de escenas
+    gsap_pattern = r"// @scenes-gsap:start.*?// @scenes-gsap:end"
+    if re.search(gsap_pattern, content, flags=re.DOTALL):
+        content = re.sub(gsap_pattern, lambda _: scenes_gsap, content, count=1, flags=re.DOTALL)
+    else:
+        raise ValueError(
+            "El archivo HTML no contiene los marcadores // @scenes-gsap:start/end compatibles con multi-escena."
+        )
+
+    # 3. Limpiar subtítulos placeholder de fábrica si no existen subtítulos reales sincronizados
+    captions_pattern = r"(<!-- @captions:start -->)(.*?)(<!-- @captions:end -->)"
+    cap_match = re.search(captions_pattern, content, flags=re.DOTALL)
+    has_real_captions = False
+    if cap_match:
+        cap_inner = cap_match.group(2)
+        is_factory_placeholder = (
+            "Narración" in cap_inner and "multi-escena" in cap_inner and "sincronizada" in cap_inner
+        )
+        if is_factory_placeholder:
+            empty_cap = (
+                '\n        <div id="captions-container" class="caption-bar"></div>\n        '
+            )
+            content = re.sub(
+                captions_pattern,
+                lambda m: f"{m.group(1)}{empty_cap}{m.group(3)}",
+                content,
+                count=1,
+                flags=re.DOTALL,
+            )
+            has_real_captions = False
+        else:
+            has_real_captions = "<span" in cap_inner
+
+    # 4. Actualizar data-duration, data-atmosphere, data-caption-pos, data-has-captions y data-film-grain en #root
+    content = _set_root_attr(content, "data-duration", f"{storyboard.duration:.2f}")
+    content = _set_root_attr(content, "data-atmosphere", storyboard.atmosphere)
+    content = _set_root_attr(content, "data-caption-pos", storyboard.caption_position)
+    content = _set_root_attr(content, "data-has-captions", "true" if has_real_captions else "false")
+    content = _set_root_attr(
+        content, "data-film-grain", "true" if storyboard.film_grain else "false"
+    )
+
+    html_path.write_text(content, encoding="utf-8")
+
+
+def attach_audio_track_to_html(html_path: Path, audio_filename: str, duration: float) -> None:
+    """Inserta o actualiza la etiqueta <audio> determinista de HyperFrames dentro de #root."""
+    if not html_path.exists():
+        raise FileNotFoundError(f"No se encontró el archivo HTML: {html_path}")
+
+    content = html_path.read_text(encoding="utf-8")
+    audio_tag = (
+        f'<audio id="master-audio" src="{html.escape(audio_filename, quote=True)}" '
+        f'data-start="0" data-duration="{duration:.2f}" data-track-index="0" data-volume="1"></audio>'
+    )
+    pattern = r'<audio id="master-audio"[^>]*></audio>'
+    if re.search(pattern, content):
+        content = re.sub(pattern, lambda _: audio_tag, content, count=1)
+    elif re.search(r'<div[^>]*data-composition-id="main"[^>]*>', content):
+        content = re.sub(
+            r'(<div[^>]*data-composition-id="main"[^>]*>)',
+            lambda m: f"{m.group(1)}\n      {audio_tag}",
+            content,
+            count=1,
+        )
+    elif re.search(r'<div id="root"[^>]*>', content):
+        content = re.sub(
+            r'(<div id="root"[^>]*>)',
+            lambda m: f"{m.group(1)}\n      {audio_tag}",
+            content,
+            count=1,
+        )
+    else:
+        raise ValueError(
+            "El archivo HTML no contiene un contenedor raíz con data-composition-id='main' ni id='root'."
+        )
+    html_path.write_text(content, encoding="utf-8")

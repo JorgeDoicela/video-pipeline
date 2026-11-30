@@ -1,0 +1,44 @@
+      .ng-hex-card {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        font-family: var(--font-mono);
+      }
+      .ng-hex-stream {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .ng-hex-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 28px;
+        color: var(--text-muted);
+      }
+      .ng-hex-row-active {
+        background: var(--accent-primary-soft);
+        color: var(--text-primary);
+        font-weight: 800;
+      }
+      .ng-hex-tag {
+        color: var(--accent-danger);
+        font-weight: 900;
+      }
+      .ng-hex-finding {
+        align-self: center;
+        padding: 18px 32px;
+        background: var(--surface-elevated);
+        border: 2px solid var(--accent-danger);
+        border-radius: 16px;
+        font-size: 32px;
+        font-weight: 900;
+        color: var(--text-primary);
+      }

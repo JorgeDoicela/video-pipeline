@@ -1,0 +1,47 @@
+      .ng-spotlight {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        text-align: center;
+      }
+      .ng-spot-ring {
+        position: relative;
+        width: 420px;
+        height: 420px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #root[data-width="1920"] .ng-spot-ring {
+        width: 340px;
+        height: 340px;
+      }
+      .ng-spot-glow {
+        position: absolute;
+        inset: -36px;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--accent-primary-glow) 0%, transparent 66%);
+        pointer-events: none;
+      }
+      .ng-ring-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 0 18px var(--accent-primary-glow));
+      }
+      .ng-spot-icon {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ng-spot-label {
+        font-family: var(--font-display);
+        font-size: 46px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--text-primary);
+      }

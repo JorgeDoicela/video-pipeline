@@ -1,0 +1,37 @@
+      .ng-compare {
+        width: 100%;
+        max-width: 1320px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 28px;
+      }
+      #root[data-width="1920"] .ng-compare {
+        gap: 40px;
+      }
+      .ng-cmp-col {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 36px 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        text-align: left;
+      }
+      .ng-cmp-col.ng-cmp-accent {
+        border: 2px solid var(--accent-secondary);
+      }
+      .ng-cmp-title {
+        font-size: 34px;
+        font-weight: 900;
+        color: var(--text-primary);
+      }
+      .ng-cmp-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        font-size: 28px;
+        line-height: 1.35;
+        color: var(--text-secondary);
+      }

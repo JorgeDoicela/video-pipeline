@@ -1,0 +1,38 @@
+      .ng-alert-modal {
+        width: 100%;
+        max-width: 820px;
+        background: var(--surface);
+        border: 2px solid var(--scene-accent, var(--accent-warning));
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+      }
+      .ng-alert-head {
+        background: var(--scene-accent, var(--accent-warning));
+        color: var(--bg);
+        padding: 22px 30px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 34px;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+      }
+      .ng-alert-body {
+        padding: 40px 36px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        text-align: left;
+      }
+      .ng-alert-msg {
+        font-size: 38px;
+        font-weight: 800;
+        line-height: 1.35;
+        color: var(--text-primary);
+      }
+      .ng-alert-sub {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        color: var(--text-muted);
+      }

@@ -39,6 +39,9 @@ video-pipeline = "video_pipeline.cli.app:main"
 where = ["src"]
 include = ["video_pipeline*"]
 
+[tool.setuptools.package-data]
+video_pipeline = ["scenes/css/*.css", "scenes/css/components/*.css"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

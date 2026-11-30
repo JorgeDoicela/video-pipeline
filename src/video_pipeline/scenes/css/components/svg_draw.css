@@ -1,0 +1,25 @@
+      .ng-draw-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+      }
+      .ng-draw-svg {
+        width: 100%;
+        max-width: 880px;
+        height: auto;
+        overflow: visible;
+      }
+      #root[data-width="1920"] .ng-draw-svg {
+        max-width: 1180px;
+        max-height: 580px;
+      }
+      .ng-draw-title {
+        font-family: var(--font-display);
+        font-size: 42px;
+        font-weight: 800;
+        color: var(--text-primary);
+        text-align: center;
+      }

@@ -1,0 +1,35 @@
+      .ng-quote-card {
+        width: 100%;
+        max-width: 1200px;
+        padding: 56px 48px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .ng-quote-mark {
+        font-size: 84px;
+        line-height: 0.8;
+        font-weight: 900;
+        color: var(--accent-primary);
+      }
+      .ng-quote-text {
+        font-size: 42px;
+        font-weight: 700;
+        line-height: 1.35;
+        color: var(--text-primary);
+      }
+      .ng-quote-author {
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent-primary);
+      }
+      .ng-quote-ctx {
+        font-size: 28px;
+        color: var(--text-muted);
+      }

@@ -1,0 +1,125 @@
+      .ng-vid-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+      }
+      .ng-vid-mode-pip {
+        max-width: 880px;
+      }
+      #root[data-width="1920"] .ng-vid-mode-pip {
+        flex-direction: row;
+        max-width: 1480px;
+        gap: 36px;
+      }
+      .ng-vid-frame {
+        position: relative;
+        overflow: hidden;
+        background: var(--surface);
+        border: var(--border-width, 1px) solid var(--border);
+        border-radius: var(--radius-lg, 24px);
+        box-shadow: var(--shadow);
+      }
+      .ng-vid-frame-card {
+        width: 100%;
+        max-width: 820px;
+        max-height: 760px;
+      }
+      #root[data-width="1920"] .ng-vid-frame-card {
+        max-width: 1040px;
+        max-height: 540px;
+      }
+      .ng-vid-frame-full {
+        width: 100%;
+        max-width: 920px;
+        max-height: 980px;
+      }
+      #root[data-width="1920"] .ng-vid-frame-full {
+        max-width: 1480px;
+        max-height: 620px;
+      }
+      .ng-vid-frame-pip {
+        width: 100%;
+        max-width: 580px;
+        max-height: 480px;
+      }
+      #root[data-width="1920"] .ng-vid-frame-pip {
+        flex: 1.05;
+        max-width: 720px;
+        max-height: 520px;
+      }
+      .ng-vid-el {
+        width: 100%;
+        height: 100%;
+        max-height: inherit;
+        object-fit: cover;
+        display: block;
+      }
+      .ng-vid-meta, .ng-vid-panel {
+        width: 100%;
+        max-width: 820px;
+        background: var(--surface);
+        border: var(--border-width, 1px) solid var(--border);
+        border-radius: var(--radius-lg, 20px);
+        padding: 30px 36px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        text-align: left;
+      }
+      #root[data-width="1920"] .ng-vid-panel {
+        flex: 1;
+      }
+      .ng-vid-overlay {
+        position: absolute;
+        left: 28px;
+        right: 28px;
+        bottom: 28px;
+        background: var(--surface);
+        border: var(--border-width, 1px) solid var(--border);
+        border-radius: var(--radius-md, 16px);
+        padding: 24px 30px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        text-align: left;
+      }
+      .ng-vid-tag {
+        font-family: var(--font-mono);
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--scene-accent, var(--accent-primary));
+        background: transparent;
+        border: none;
+        padding: 0;
+      }
+      .ng-vid-title {
+        font-family: var(--font-display);
+        font-size: 38px;
+        font-weight: 800;
+        color: var(--text-primary);
+        line-height: 1.2;
+      }
+      .ng-vid-sub {
+        font-size: 28px;
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+      .ng-vid-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 6px;
+      }
+      .ng-vid-item {
+        font-size: 28px;
+        color: var(--text-primary);
+        line-height: 1.35;
+      }
