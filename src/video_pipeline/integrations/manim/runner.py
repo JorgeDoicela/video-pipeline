@@ -21,7 +21,7 @@ from video_pipeline.integrations.manim.presets import (
     _preset_source,
 )
 
-MANIM_SCRIPTS_DIR = REPO_ROOT / "assets" / "manim"
+MANIM_SCRIPTS_DIR = REPO_ROOT / "examples" / "manim"
 
 
 MANIM_VIDEOS_DIR = REPO_ROOT / "assets" / "videos"
@@ -140,9 +140,11 @@ def build_manim_env(
     palette = manim_theme_palette(theme_slug, overrides=overrides)
     env = os.environ.copy()
     existing_pp = env.get("PYTHONPATH", "")
-    repo_str = str(REPO_ROOT)
-    if repo_str not in existing_pp.split(os.pathsep):
-        env["PYTHONPATH"] = f"{repo_str}{os.pathsep}{existing_pp}" if existing_pp else repo_str
+    pp_parts = [p for p in existing_pp.split(os.pathsep) if p]
+    for extra in (str(REPO_ROOT / "src"), str(REPO_ROOT)):
+        if extra not in pp_parts:
+            pp_parts.insert(0, extra)
+    env["PYTHONPATH"] = os.pathsep.join(pp_parts)
     env["VP_MANIM_THEME"] = palette["theme"]
     env["VP_MANIM_ASPECT"] = aspect
     env["VP_MANIM_TRANSPARENT"] = "1" if transparent else "0"

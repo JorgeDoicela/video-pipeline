@@ -232,7 +232,10 @@ def resolve_asset_search_dirs(
         if env_ws is not None:
             candidates.append(env_ws / "assets" / kind)
 
-    candidates.append(root_base / "assets" / kind)
+    if kind == "manim":
+        candidates.append(root_base / "examples" / "manim")
+    else:
+        candidates.append(root_base / "assets" / kind)
     return _dedupe_paths(candidates)
 
 
@@ -292,6 +295,8 @@ def resolve_asset_write_dir(
     env_ws = get_configured_workspace_root(base_dir=root_base)
     if env_ws is not None:
         return env_ws / "assets" / kind
+    if kind == "manim":
+        return root_base / "examples" / "manim"
     return root_base / "assets" / kind
 
 

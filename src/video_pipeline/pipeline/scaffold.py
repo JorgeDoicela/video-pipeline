@@ -267,7 +267,7 @@ def create_project(
     print("\nComandos operativos:")
     print(f"  1. Vista previa interactiva : pnpm exec hyperframes preview {display_target}")
     print(
-        f"  2. Cambiar diseño o estilo  : uv run python core/pipeline.py style {display_target} -d editorial"
+        f"  2. Cambiar diseño o estilo  : uv run video-pipeline style {display_target} -d editorial"
     )
     print(f"  3. Validación de estándares : pnpm exec hyperframes check {display_target}")
     print(

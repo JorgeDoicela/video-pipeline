@@ -4,7 +4,7 @@ import math
 
 from manim import *
 
-from core.manim_tools import (
+from video_pipeline.integrations.manim import (
     apply_pipeline_background,
     build_scene_header,
     get_pipeline_palette,

@@ -441,7 +441,7 @@ def _render_manim_clip(
     """
     Componente de primera clase para animaciones matemáticas/algorítmicas de Manim.
     Acepta un clip pre-renderizado ('src') o un script ('script' + 'scene_class') compilado
-    automáticamente por core/manim_tools.py, reutilizando el contrato determinista de video_clip.
+    automáticamente por video_pipeline.integrations.manim, reutilizando el contrato determinista de video_clip.
     """
     effective_props = dict(props)
     effective_props["src"] = _resolve_manim_clip_filename(props)

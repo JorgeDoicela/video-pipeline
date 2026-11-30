@@ -4,7 +4,7 @@ import math
 
 from manim import *
 
-from core.manim_tools import apply_pipeline_background, get_pipeline_palette, is_vertical_aspect
+from video_pipeline.integrations.manim import apply_pipeline_background, get_pipeline_palette, is_vertical_aspect
 
 
 class DemoSineWaveScene(Scene):

@@ -93,7 +93,7 @@ def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool
             )
             raise FileNotFoundError(
                 f"No se encontró el modelo 3D '{filename}' en ninguna ruta de búsqueda ({searched}). "
-                "Regístralo con 'uv run python core/pipeline.py assets model'."
+                "Regístralo con 'uv run video-pipeline assets model'."
             )
 
     if uses_model:

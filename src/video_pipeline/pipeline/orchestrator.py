@@ -432,9 +432,7 @@ def produce_pipeline(
         print("\nComando para previsualizar:")
         print(f"  pnpm exec hyperframes preview {project_dir}")
         print("Comando para cambiar a otro Diseño Macro o ajustar opciones:")
-        print(
-            f"  uv run python core/pipeline.py style {project_dir.name} -d editorial -s paper_warm"
-        )
+        print(f"  uv run video-pipeline style {project_dir.name} -d editorial -s paper_warm")
         print("Comando para renderizar MP4:")
         print(f"  pnpm exec hyperframes render {project_dir} -o {final_output}")
     print("=" * 65 + "\n")

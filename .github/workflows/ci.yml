@@ -32,10 +32,10 @@ jobs:
           uv pip install -e ".[dev]"
 
       - name: Check code formatting (Ruff)
-        run: uv run --no-sync ruff format --check core tests
+        run: uv run --no-sync ruff format --check src tests
 
       - name: Lint codebase (Ruff)
-        run: uv run --no-sync ruff check core tests
+        run: uv run --no-sync ruff check src tests
 
       - name: Run unit tests (pytest)
         run: uv run --no-sync pytest tests
