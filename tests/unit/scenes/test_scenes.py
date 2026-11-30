@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from video_pipeline.design.facade import DESIGN_SYSTEMS, apply_style_to_project
+from video_pipeline.domain.runtime import REPO_ROOT
 from video_pipeline.scenes import (
     COMPONENT_REGISTRY,
     SceneSpec,
@@ -331,12 +332,7 @@ def test_build_storyboard_from_transcript_generates_valid_spec(tmp_path: Path):
 def test_explainer_project_supports_switching_all_macro_designs(tmp_path: Path):
     proj_dir = tmp_path / "explainer-demo"
     proj_dir.mkdir()
-    src_html = (
-        Path(__file__).resolve().parent.parent
-        / "templates"
-        / "explainer_scenes_9_16"
-        / "index.html"
-    )
+    src_html = REPO_ROOT / "templates" / "explainer_scenes_9_16" / "index.html"
     html_file = proj_dir / "index.html"
     html_file.write_text(src_html.read_text(encoding="utf-8"), encoding="utf-8")
     (proj_dir / "package.json").write_text('{"name": "explainer-demo"}', encoding="utf-8")
@@ -501,17 +497,12 @@ def test_new_production_components_and_deterministic_canvas_fx(tmp_path: Path):
     assert "scale: 1.028" in gsap_out
 
     # Verificar que los 5 mapas SVG reales existen en assets/maps/
-    maps_dir = Path(__file__).resolve().parent.parent / "assets" / "maps"
+    maps_dir = REPO_ROOT / "assets" / "maps"
     for preset in ("korea", "world", "europe", "americas", "asia"):
         assert (maps_dir / f"{preset}.svg").exists()
 
     # Verificar inyección de data-film-grain="true"
-    src_html = (
-        Path(__file__).resolve().parent.parent
-        / "templates"
-        / "explainer_scenes_9_16"
-        / "index.html"
-    )
+    src_html = REPO_ROOT / "templates" / "explainer_scenes_9_16" / "index.html"
     html_file = tmp_path / "index.html"
     html_file.write_text(src_html.read_text(encoding="utf-8"), encoding="utf-8")
     inject_storyboard_into_html(html_file, sb)
@@ -596,12 +587,7 @@ def test_infinite_canvas_svg_draw_and_scene_3d_deterministic(tmp_path: Path, mon
     assert "requestAnimationFrame" not in gsap_out
     assert 'window.__hf3d["sc_3d"]' in gsap_out
 
-    src_html = (
-        Path(__file__).resolve().parent.parent
-        / "templates"
-        / "explainer_scenes_9_16"
-        / "index.html"
-    )
+    src_html = REPO_ROOT / "templates" / "explainer_scenes_9_16" / "index.html"
     proj_dir = tmp_path / "proj_3d"
     proj_dir.mkdir()
     html_file = proj_dir / "index.html"
@@ -676,12 +662,7 @@ def test_video_clip_hybrid_component_modes_and_asset_sync(tmp_path: Path):
     assert "ng-vid-mode-card" in html_out
     assert "sc_vpip_vitem_0" in gsap_out
 
-    src_html = (
-        Path(__file__).resolve().parent.parent
-        / "templates"
-        / "explainer_scenes_9_16"
-        / "index.html"
-    )
+    src_html = REPO_ROOT / "templates" / "explainer_scenes_9_16" / "index.html"
     proj_dir = tmp_path / "proj_hybrid"
     proj_dir.mkdir()
     html_file = proj_dir / "index.html"

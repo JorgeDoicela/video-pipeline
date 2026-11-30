@@ -18,8 +18,7 @@ from video_pipeline import export as nle_export
 from video_pipeline import scenes
 from video_pipeline.design import facade as styles
 from video_pipeline.domain import paths as workspace
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
+from video_pipeline.domain.runtime import REPO_ROOT
 
 EXPECTED_CLI_COMMANDS = (
     "produce",
