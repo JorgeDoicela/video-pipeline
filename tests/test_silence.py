@@ -82,8 +82,8 @@ def test_cut_and_concat_empty_intervals_respects_format(tmp_path, monkeypatch):
         captured_cmds.append(cmd)
         dst_conv.write_bytes(b"RIFFconverted")
 
-    monkeypatch.setattr("core.cut_silence._resolve_media_bin", lambda name: name)
-    monkeypatch.setattr("core.cut_silence.subprocess.run", fake_run)
+    monkeypatch.setattr("video_pipeline.audio.silence._resolve_media_bin", lambda name: name)
+    monkeypatch.setattr("video_pipeline.audio.silence.subprocess.run", fake_run)
 
     cut_and_concat(str(src_mp3), str(dst_conv), [])
     assert len(captured_cmds) == 1

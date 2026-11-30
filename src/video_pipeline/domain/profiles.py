@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from core._styles_catalog import (
+from video_pipeline.design.catalog import (
     CAPTION_STYLES,
     DEFAULT_DESIGN,
     DESIGN_SYSTEMS,
@@ -15,7 +15,7 @@ from core._styles_catalog import (
     MOTION_PROFILES,
     THEMES,
 )
-from core._styles_renderer import parse_set_overrides
+from video_pipeline.design.renderer import parse_set_overrides
 from video_pipeline.domain.paths import (
     resolve_profile_search_dirs,
     resolve_profile_write_dir,

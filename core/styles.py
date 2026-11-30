@@ -20,7 +20,7 @@ from core._runtime import ensure_local_venv, ensure_repo_root_on_path  # noqa: E
 
 ensure_repo_root_on_path()
 
-from core._styles_catalog import (  # noqa: E402
+from video_pipeline.design.facade import (  # noqa: E402
     CAPTION_STYLES,
     DEFAULT_CAPTION_STYLE,
     DEFAULT_DESIGN,
@@ -37,18 +37,16 @@ from core._styles_catalog import (  # noqa: E402
     LayoutVariant,
     MotionProfile,
     VisualTheme,
-    get_caption_style,
-    get_design_system,
-    get_layout_variant,
-    get_motion_profile,
-    get_theme,
-)
-from core._styles_renderer import (  # noqa: E402
     apply_style_to_html,
     apply_style_to_project,
     build_root_css_block,
     generate_caption_css,
     generate_design_structural_css,
+    get_caption_style,
+    get_design_system,
+    get_layout_variant,
+    get_motion_profile,
+    get_theme,
     inspect_project_design,
     parse_set_overrides,
     print_catalog,
