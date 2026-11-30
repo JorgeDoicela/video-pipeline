@@ -123,9 +123,11 @@ def test_pipeline_subcommand_style_list():
 
 
 def test_resolve_pnpm(monkeypatch):
-    monkeypatch.setattr("core.pipeline.shutil.which", lambda name: r"C:\tools\pnpm.cmd")
+    monkeypatch.setattr(
+        "video_pipeline.pipeline.orchestrator.shutil.which", lambda name: r"C:\tools\pnpm.cmd"
+    )
     assert resolve_pnpm() == r"C:\tools\pnpm.cmd"
 
-    monkeypatch.setattr("core.pipeline.shutil.which", lambda name: None)
+    monkeypatch.setattr("video_pipeline.pipeline.orchestrator.shutil.which", lambda name: None)
     with pytest.raises(FileNotFoundError, match="pnpm"):
         resolve_pnpm()

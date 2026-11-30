@@ -50,9 +50,7 @@ def test_create_project_lifecycle_with_styles(tmp_path, monkeypatch):
     )
     (test_tmpl / "package.json").write_text('{"name": "template"}', encoding="utf-8")
 
-    monkeypatch.setattr(
-        "core.create_project.__file__", str(base_dir / "core" / "create_project.py")
-    )
+    monkeypatch.setattr("video_pipeline.pipeline.scaffold.REPO_ROOT", base_dir)
 
     # Ejecutar creación de proyecto con estilo clean_light y caracteres especiales en título
     proj_path = create_project(

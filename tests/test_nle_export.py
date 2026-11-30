@@ -223,8 +223,9 @@ def test_export_nle_package_creates_clips_stems_subtitles_and_fcpxml(tmp_path, m
         ffmpeg_calls.append(cmd)
         Path(cmd[-1]).write_bytes(b"CUT_CLIP")
 
-    monkeypatch.setattr("core.nle_export.resolve_ffmpeg", lambda: "ffmpeg")
-    monkeypatch.setattr("core.nle_export.subprocess.run", fake_run)
+    monkeypatch.setattr("video_pipeline.audio.mix.resolve_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr("video_pipeline.export.packager.subprocess.run", fake_run)
+    monkeypatch.setattr("video_pipeline.export.stems.subprocess.run", fake_run)
 
     res = export_nle_package(proj, cuts="0,4.0", fps=30)
     assert res.fcpxml_path.is_file()
@@ -259,9 +260,10 @@ def test_nle_export_invokes_hyperframes_from_repo_root(tmp_path, monkeypatch):
         recorded_calls.append((list(cmd), cwd))
         Path(cmd[-1]).write_bytes(b"RENDERED")
 
-    monkeypatch.setattr("core.nle_export.resolve_ffmpeg", lambda: "ffmpeg")
-    monkeypatch.setattr("core.nle_export._resolve_pnpm_bin", lambda: "pnpm")
-    monkeypatch.setattr("core.nle_export.subprocess.run", fake_run)
+    monkeypatch.setattr("video_pipeline.audio.mix.resolve_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr("video_pipeline.export.packager._resolve_pnpm_bin", lambda: "pnpm")
+    monkeypatch.setattr("video_pipeline.export.packager.subprocess.run", fake_run)
+    monkeypatch.setattr("video_pipeline.export.stems.subprocess.run", fake_run)
     # Simular ejecución desde un directorio ajeno al repositorio
     monkeypatch.chdir(tmp_path)
 
