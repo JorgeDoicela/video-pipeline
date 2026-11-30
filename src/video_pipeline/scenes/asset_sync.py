@@ -224,7 +224,7 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
                 or pkg_changed
             )
             if needs_render:
-                from core.manim_tools import render_manim_scene
+                from video_pipeline.integrations.manim import render_manim_scene
 
                 render_manim_scene(
                     script_path=script_path,

@@ -42,7 +42,7 @@ def test_fetch_icon_downloads_and_caches_locally(tmp_path: Path, monkeypatch):
         called_urls.append(url)
         return sample_svg
 
-    monkeypatch.setattr("core.fetch_assets._http_get_bytes", fake_get)
+    monkeypatch.setattr("video_pipeline.integrations.assets._http._http_get_bytes", fake_get)
 
     out = fetch_icon("simple-icons:wireshark", icons_dir=tmp_path)
     assert out == tmp_path / "wireshark.svg"
@@ -150,8 +150,8 @@ def test_build_audio_normalize_command_and_fetch_audio_cc0(tmp_path: Path, monke
         out_wav = Path(cmd_list[-1])
         out_wav.write_bytes(b"RIFF_NORMALIZED_WAV")
 
-    monkeypatch.setattr("core.fetch_assets._http_get_bytes", fake_get)
-    monkeypatch.setattr("core.fetch_assets.subprocess.run", fake_run)
+    monkeypatch.setattr("video_pipeline.integrations.assets._http._http_get_bytes", fake_get)
+    monkeypatch.setattr("video_pipeline.integrations.assets.audio_cc0.subprocess.run", fake_run)
 
     out_wav = fetch_audio_cc0(
         name="shutter_real",
@@ -226,7 +226,9 @@ def test_resolve_blender_and_compile_blender_to_glb(tmp_path: Path, monkeypatch)
     assert resolve_blender() == str(fake_blender.resolve())
 
     monkeypatch.delenv("BLENDER_BIN", raising=False)
-    monkeypatch.setattr("core.fetch_assets.shutil.which", lambda name: "/usr/bin/blender")
+    monkeypatch.setattr(
+        "video_pipeline.integrations.assets.blender.shutil.which", lambda name: "/usr/bin/blender"
+    )
     assert resolve_blender() == "/usr/bin/blender"
 
     def fake_run(cmd_list: list[str], check: bool = True, **kwargs):
@@ -239,7 +241,7 @@ def test_resolve_blender_and_compile_blender_to_glb(tmp_path: Path, monkeypatch)
             b"glTF" + b"\x02\x00\x00\x00" + b"\x10\x00\x00\x00" + b"\x00\x00\x00\x00"
         )
 
-    monkeypatch.setattr("core.fetch_assets.subprocess.run", fake_run)
+    monkeypatch.setattr("video_pipeline.integrations.assets.blender.subprocess.run", fake_run)
     out = compile_blender_to_glb(
         name="custom_shield",
         blender_code=BASE_BLENDER_MODELS["shield_3d"],

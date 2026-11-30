@@ -440,8 +440,8 @@ def test_channel_and_workspace_parity_for_assets_manim_and_genai(tmp_path, monke
         out_file.write_bytes(b"FAKE_MP4")
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr("core.manim_tools.resolve_manim", lambda: "manim")
-    monkeypatch.setattr("core.manim_tools.subprocess.run", fake_run)
+    monkeypatch.setattr("video_pipeline.integrations.manim.doctor.resolve_manim", lambda: "manim")
+    monkeypatch.setattr("video_pipeline.integrations.manim.runner.subprocess.run", fake_run)
 
     res_manim = render_manim_scene(
         "flujo_acme",
@@ -474,7 +474,7 @@ def test_channel_and_workspace_parity_for_assets_manim_and_genai(tmp_path, monke
         SimpleNamespace(APIError=Exception),
     )
     monkeypatch.setenv("GEMINI_API_KEY", "AIzaUnitTestingKey000000000000000000")
-    monkeypatch.setattr("core.genai_media.load_genai_sdk", lambda: fake_sdk)
+    monkeypatch.setattr("video_pipeline.integrations.genai.client.load_genai_sdk", lambda: fake_sdk)
 
     genai_parser = argparse.ArgumentParser()
     register_genai_subparsers(genai_parser)

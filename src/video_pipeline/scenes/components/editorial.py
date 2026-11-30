@@ -225,13 +225,13 @@ def _render_icon_spotlight(
     if candidate is None and (":" in icon_name or "/" in icon_name):
         target_icons_dir = resolve_asset_write_dir("icons", project=active_proj)
         try:
-            from core.fetch_assets import fetch_icon
+            from video_pipeline.integrations.assets import fetch_icon
 
             candidate = fetch_icon(icon_name, name=local_slug, icons_dir=target_icons_dir)
         except Exception:
             candidate = None
     if candidate is not None and candidate.exists():
-        from core.fetch_assets import normalize_iconify_svg
+        from video_pipeline.integrations.assets import normalize_iconify_svg
 
         raw_svg = normalize_iconify_svg(candidate.read_text(encoding="utf-8")).strip()
         icon_svg = raw_svg.replace("<svg", '<svg class="ng-bare-icon" width="144" height="144"', 1)

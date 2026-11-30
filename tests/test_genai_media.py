@@ -117,7 +117,10 @@ def test_generate_genai_image_with_reference_and_output_path(tmp_path, monkeypat
             )
 
     monkeypatch.setenv("GEMINI_API_KEY", "AIzaUnitTestingKey000000000000000000")
-    monkeypatch.setattr("core.genai_media.load_genai_sdk", lambda: _fake_sdk_modules(FakeClient))
+    monkeypatch.setattr(
+        "video_pipeline.integrations.genai.client.load_genai_sdk",
+        lambda: _fake_sdk_modules(FakeClient),
+    )
 
     res = generate_genai_image(
         "Fresa Valentina en Coco's Scoops",
@@ -179,8 +182,11 @@ def test_generate_genai_video_uploads_first_frame_polls_and_downloads(tmp_path, 
             return b"FAKE_MP4_STREAM"
 
     monkeypatch.setenv("GEMINI_API_KEY", "AIzaUnitTestingKey000000000000000000")
-    monkeypatch.setattr("core.genai_media.load_genai_sdk", lambda: _fake_sdk_modules(FakeClient))
-    monkeypatch.setattr("core.genai_media.time.sleep", lambda _: None)
+    monkeypatch.setattr(
+        "video_pipeline.integrations.genai.client.load_genai_sdk",
+        lambda: _fake_sdk_modules(FakeClient),
+    )
+    monkeypatch.setattr("video_pipeline.integrations.genai.client.time.sleep", lambda _: None)
 
     res = generate_genai_video(
         "Coco smiles and blinks",
@@ -219,7 +225,10 @@ def test_generate_genai_tts_multispeaker_and_music(tmp_path, monkeypatch):
             )
 
     monkeypatch.setenv("GEMINI_API_KEY", "AIzaUnitTestingKey000000000000000000")
-    monkeypatch.setattr("core.genai_media.load_genai_sdk", lambda: _fake_sdk_modules(FakeClient))
+    monkeypatch.setattr(
+        "video_pipeline.integrations.genai.client.load_genai_sdk",
+        lambda: _fake_sdk_modules(FakeClient),
+    )
 
     tts_out = tmp_path / "dialogo.wav"
     res_tts = generate_genai_tts(
@@ -282,8 +291,11 @@ def test_generate_genai_tts_turns_json_single_speaker_and_normalize(tmp_path, mo
         return SimpleNamespace(returncode=0, stderr=b"")
 
     monkeypatch.setenv("GEMINI_API_KEY", "AIzaUnitTestingKey000000000000000000")
-    monkeypatch.setattr("core.genai_media.load_genai_sdk", lambda: _fake_sdk_modules(FakeClient))
-    monkeypatch.setattr("core.genai_media.subprocess.run", fake_run)
+    monkeypatch.setattr(
+        "video_pipeline.integrations.genai.client.load_genai_sdk",
+        lambda: _fake_sdk_modules(FakeClient),
+    )
+    monkeypatch.setattr("video_pipeline.integrations.genai.client.subprocess.run", fake_run)
 
     out_wav = tmp_path / "narrador.wav"
     res = generate_genai_tts(turns_file=turns_path, normalize_wav=True, output_path=out_wav)

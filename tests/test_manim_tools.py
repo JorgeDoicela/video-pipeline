@@ -138,8 +138,8 @@ def test_render_manim_scene_isolated_media_dir_and_copy(tmp_path, monkeypatch):
         rendered.write_bytes(b"MP4DATA")
         assert env is not None and env["VP_MANIM_THEME"] == "clean_light"
 
-    monkeypatch.setattr("core.manim_tools.resolve_manim", lambda: "manim")
-    monkeypatch.setattr("core.manim_tools.subprocess.run", fake_run)
+    monkeypatch.setattr("video_pipeline.integrations.manim.doctor.resolve_manim", lambda: "manim")
+    monkeypatch.setattr("video_pipeline.integrations.manim.runner.subprocess.run", fake_run)
 
     res = render_manim_scene(
         script,
@@ -224,7 +224,7 @@ window.__timelines={main:tl};</script></body></html>""",
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(b"FAKE_MANIM_MP4")
 
-    monkeypatch.setattr("core.manim_tools.render_manim_scene", fake_render)
+    monkeypatch.setattr("video_pipeline.integrations.manim.render_manim_scene", fake_render)
 
     sb = load_storyboard(sb_file)
     inject_storyboard_into_html(html_file, sb)
