@@ -32,8 +32,12 @@ genai = [
     "google-genai>=3.5.0",
 ]
 
+[project.scripts]
+video-pipeline = "video_pipeline.cli.app:main"
+
 [tool.setuptools.packages.find]
-include = ["core*"]
+where = ["src"]
+include = ["video_pipeline*"]
 
 [tool.ruff]
 line-length = 100
@@ -59,6 +63,6 @@ indent-style = "space"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src", "."]
 addopts = "-v --strict-markers"
 
