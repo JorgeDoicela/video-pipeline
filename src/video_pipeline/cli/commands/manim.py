@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Fachada de transición hacia `video_pipeline.integrations.manim` (Fase 4-5)."""
+"""Subcomandos CLI para integración Manim Community."""
 
 from __future__ import annotations
 
@@ -9,42 +8,17 @@ import subprocess
 import sys
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent
-for _candidate in (_ROOT / "src", _ROOT):
-    if _candidate.is_dir() and str(_candidate) not in sys.path:
-        sys.path.insert(0, str(_candidate))
-
-from video_pipeline.design.facade import DEFAULT_THEME, THEMES, parse_set_overrides  # noqa: E402
-from video_pipeline.domain.runtime import ensure_local_venv, ensure_repo_root_on_path  # noqa: E402
-from video_pipeline.integrations.manim import (  # noqa: E402, F401
+from video_pipeline.design.facade import DEFAULT_THEME, THEMES, parse_set_overrides
+from video_pipeline.integrations.manim import (
     ASPECT_RESOLUTIONS,
     MANIM_PRESETS,
     MANIM_SCRIPTS_DIR,
-    MANIM_VIDEOS_DIR,
-    SEED_MANIM_SCENES,
-    ManimRenderResult,
-    _locate_rendered_video,
-    _preset_source,
-    _sanitize_slug,
-    apply_pipeline_background,
-    build_manim_env,
-    build_manim_render_command,
-    build_scene_header,
     check_manim_environment,
-    detect_scene_classes,
-    get_pipeline_palette,
-    is_transparent_render,
-    is_vertical_aspect,
     list_manim_assets,
-    manim_theme_palette,
     render_manim_scene,
-    resolve_manim,
-    resolve_resolution_and_fps,
     scaffold_manim_scene,
     seed_manim_library,
 )
-
-ensure_repo_root_on_path()
 
 
 def register_manim_subparsers(parser: argparse.ArgumentParser, dest: str = "manim_action") -> None:
@@ -219,17 +193,3 @@ def dispatch_manim_action(
     except (FileNotFoundError, FileExistsError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
-
-
-def main() -> None:
-    ensure_local_venv()
-    parser = argparse.ArgumentParser(
-        description="Conector Manim Community integrado con video-pipeline"
-    )
-    register_manim_subparsers(parser)
-    args = parser.parse_args()
-    dispatch_manim_action(args, parser=parser)
-
-
-if __name__ == "__main__":
-    main()

@@ -193,7 +193,7 @@ def render_manim_scene(
     """
     script = Path(script_path)
     if not script.is_file():
-        from core.workspace import find_asset_in_cascade
+        from video_pipeline.domain.paths import find_asset_in_cascade
 
         proj_dir = resolve_project_dir(project) if project is not None else None
         script_name = script.name if script.suffix == ".py" else f"{script.name}.py"
@@ -227,7 +227,7 @@ def render_manim_scene(
     if output_dir is not None:
         dest_dir = Path(output_dir)
     else:
-        from core.workspace import resolve_asset_write_dir
+        from video_pipeline.domain.paths import resolve_asset_write_dir
 
         dest_dir = resolve_asset_write_dir(
             "videos",
@@ -302,7 +302,7 @@ def scaffold_manim_scene(
     if output_path is not None:
         target = output_path
     else:
-        from core.workspace import resolve_asset_write_dir
+        from video_pipeline.domain.paths import resolve_asset_write_dir
 
         target = (
             resolve_asset_write_dir(
@@ -357,7 +357,7 @@ def list_manim_assets(
     workspace_root: str | Path | None = None,
 ) -> dict[str, list[str]]:
     """Lista scripts Manim y clips compilados en la cascada (proyecto -> canal -> workspace -> motor)."""
-    from core.workspace import resolve_asset_search_dirs
+    from video_pipeline.domain.paths import resolve_asset_search_dirs
 
     proj_dir = resolve_project_dir(project) if project is not None else None
     s_dirs = (

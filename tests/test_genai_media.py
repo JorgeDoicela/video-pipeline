@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from core.genai_media import (
+from video_pipeline.integrations.genai import (
     GENAI_MODEL_CATALOG,
     check_genai_environment,
     generate_genai_image,
@@ -311,7 +311,7 @@ def test_generate_genai_tts_turns_json_single_speaker_and_normalize(tmp_path, mo
 
 
 def test_load_dotenv_if_present_respects_existing_env_vars(tmp_path, monkeypatch):
-    from core._runtime import load_dotenv_if_present
+    from video_pipeline.domain.runtime import load_dotenv_if_present
 
     dotenv = tmp_path / ".env"
     dotenv.write_text(

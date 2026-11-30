@@ -1,38 +1,15 @@
-#!/usr/bin/env python3
-"""Fachada de transición hacia `video_pipeline.integrations.image` (Fase 4-5)."""
+"""Subcomandos CLI para procesamiento de imágenes (rembg ONNX, color, crop, convert)."""
 
 from __future__ import annotations
 
 import argparse
 import sys
-from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent
-for _candidate in (_ROOT / "src", _ROOT):
-    if _candidate.is_dir() and str(_candidate) not in sys.path:
-        sys.path.insert(0, str(_candidate))
-
-from video_pipeline.domain.runtime import ensure_local_venv, ensure_repo_root_on_path  # noqa: E402
-from video_pipeline.integrations.image import (  # noqa: E402, F401
+from video_pipeline.integrations.image import (
     ASPECT_PRESETS,
-    ISNET_INPUT_SIZE,
-    ISNET_MODEL_FILENAME,
-    ISNET_MODEL_URL,
-    USER_AGENT,
     _parse_crop_box,
-    _parse_hex_rgb,
-    apply_cutout_outline_and_shadow,
-    crop_and_resize_image,
-    ensure_onnx_rembg_model,
-    load_image,
     process_image_pipeline,
-    remove_background_color_key,
-    remove_background_onnx,
-    save_image,
-    trim_transparent_or_solid_borders,
 )
-
-ensure_repo_root_on_path()
 
 
 def register_image_subparsers(
@@ -176,17 +153,3 @@ def dispatch_image_action(
             outline_color=args.outline_color,
             shadow_blur=args.shadow,
         )
-
-
-def main() -> None:
-    ensure_local_venv()
-    parser = argparse.ArgumentParser(
-        description="Herramientas profesionales de recorte, conversión y eliminación de fondo de imágenes."
-    )
-    register_image_subparsers(parser, dest="image_action")
-    args = parser.parse_args()
-    dispatch_image_action(args, parser=parser, action_attr="image_action")
-
-
-if __name__ == "__main__":
-    main()

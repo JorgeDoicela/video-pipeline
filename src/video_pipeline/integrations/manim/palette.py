@@ -83,7 +83,7 @@ def build_scene_header(
 def get_pipeline_palette(default_theme: str = DEFAULT_THEME) -> dict[str, str]:
     """
     Helper importable desde cualquier escena Manim (.py):
-        from core.manim_tools import get_pipeline_palette
+        from video_pipeline.integrations.manim import get_pipeline_palette
     Lee el tema inyectado por el pipeline (VP_MANIM_THEME / VP_MANIM_PALETTE_JSON)
     o usa default_theme si la escena se ejecuta manualmente con 'manim'.
     """

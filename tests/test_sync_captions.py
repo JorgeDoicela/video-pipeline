@@ -2,7 +2,7 @@
 Pruebas unitarias para el motor de subtítulos cinéticos y exportación SRT/VTT.
 """
 
-from core.sync_captions import (
+from video_pipeline.captions.sync import (
     clear_captions_in_html,
     export_srt,
     export_vtt,

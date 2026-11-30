@@ -7,12 +7,12 @@ import sys
 
 import pytest
 
-from core.pipeline import resolve_pnpm
+from video_pipeline.pipeline.orchestrator import resolve_pnpm
 
 
 def test_pipeline_cli_help():
     res = subprocess.run(
-        [sys.executable, "core/pipeline.py", "--help"],
+        [sys.executable, "-m", "video_pipeline", "--help"],
         capture_output=True,
         text=True,
         check=True,
@@ -31,7 +31,7 @@ def test_pipeline_cli_help():
 
 def test_pipeline_subcommand_produce_help():
     res = subprocess.run(
-        [sys.executable, "core/pipeline.py", "produce", "--help"],
+        [sys.executable, "-m", "video_pipeline", "produce", "--help"],
         capture_output=True,
         text=True,
         check=True,
@@ -51,7 +51,7 @@ def test_pipeline_subcommand_produce_help():
 
 def test_pipeline_subcommand_profiles_list():
     res = subprocess.run(
-        [sys.executable, "core/pipeline.py", "profiles", "list"],
+        [sys.executable, "-m", "video_pipeline", "profiles", "list"],
         capture_output=True,
         text=True,
         check=True,
@@ -63,7 +63,7 @@ def test_pipeline_subcommand_profiles_list():
 
 def test_pipeline_subcommands_delegate_full_arguments():
     res_caps = subprocess.run(
-        [sys.executable, "core/pipeline.py", "captions", "--help"],
+        [sys.executable, "-m", "video_pipeline", "captions", "--help"],
         capture_output=True,
         text=True,
         check=True,
@@ -72,7 +72,7 @@ def test_pipeline_subcommands_delegate_full_arguments():
     assert "--pause-threshold" in res_caps.stdout
 
     res_tr = subprocess.run(
-        [sys.executable, "core/pipeline.py", "transcribe", "--help"],
+        [sys.executable, "-m", "video_pipeline", "transcribe", "--help"],
         capture_output=True,
         text=True,
         check=True,
@@ -81,7 +81,7 @@ def test_pipeline_subcommands_delegate_full_arguments():
     assert "--replace" in res_tr.stdout
 
     res_assets = subprocess.run(
-        [sys.executable, "core/pipeline.py", "assets", "--help"],
+        [sys.executable, "-m", "video_pipeline", "assets", "--help"],
         capture_output=True,
         text=True,
         check=True,
@@ -94,7 +94,7 @@ def test_pipeline_subcommands_delegate_full_arguments():
     assert "model" in res_assets.stdout
 
     res_genai = subprocess.run(
-        [sys.executable, "core/pipeline.py", "genai", "--help"],
+        [sys.executable, "-m", "video_pipeline", "genai", "--help"],
         capture_output=True,
         text=True,
         check=True,
@@ -108,7 +108,7 @@ def test_pipeline_subcommands_delegate_full_arguments():
 
 def test_pipeline_subcommand_style_list():
     res = subprocess.run(
-        [sys.executable, "core/pipeline.py", "style", "--list"],
+        [sys.executable, "-m", "video_pipeline", "style", "--list"],
         capture_output=True,
         text=True,
         check=True,

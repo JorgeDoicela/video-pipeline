@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from core.scenes import (
+from video_pipeline.design.facade import DESIGN_SYSTEMS, apply_style_to_project
+from video_pipeline.scenes import (
     COMPONENT_REGISTRY,
     SceneSpec,
     StoryboardSpec,
@@ -20,7 +21,6 @@ from core.scenes import (
     inject_storyboard_into_html,
     load_storyboard,
 )
-from core.styles import DESIGN_SYSTEMS, apply_style_to_project
 
 
 def _sample_storyboard_dict() -> dict:
@@ -241,7 +241,7 @@ def test_stat_callout_and_phone_app_grid_and_hero_top_render():
 
 
 def test_vocabulary_replacements_in_transcribe():
-    from core.transcribe import apply_vocabulary_replacements, parse_replacements
+    from video_pipeline.audio.transcribe import apply_vocabulary_replacements, parse_replacements
 
     rep = parse_replacements(["lidis=Redis", "kubernets=Kubernetes"])
     sample = {
@@ -353,7 +353,7 @@ def test_explainer_project_supports_switching_all_macro_designs(tmp_path: Path):
 
 
 def test_vocabulary_replacements_supports_multi_word_phrases():
-    from core.transcribe import apply_vocabulary_replacements, parse_replacements
+    from video_pipeline.audio.transcribe import apply_vocabulary_replacements, parse_replacements
 
     rep = parse_replacements(["lo sabrás=los abras", "redstar=Red Star"])
     sample = {
@@ -410,7 +410,7 @@ def test_extract_sfx_events_suppresses_sub_events_when_sfx_none():
 
 
 def test_build_scenes_css_tree_shaking_and_enhanced_components():
-    from core.scenes import build_scenes_css
+    from video_pipeline.scenes import build_scenes_css
 
     css_phone_only = build_scenes_css(used_components={"phone_mockup"})
     assert ".ng-phone-hud-wrap" in css_phone_only

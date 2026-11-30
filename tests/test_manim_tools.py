@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from core.manim_tools import (
+from video_pipeline.integrations.manim import (
     MANIM_PRESETS,
     SEED_MANIM_SCENES,
     build_manim_env,
@@ -22,7 +22,7 @@ from core.manim_tools import (
     scaffold_manim_scene,
     seed_manim_library,
 )
-from core.scenes import (
+from video_pipeline.scenes import (
     COMPONENT_REGISTRY,
     build_scenes_css,
     inject_storyboard_into_html,

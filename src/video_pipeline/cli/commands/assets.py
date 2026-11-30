@@ -1,32 +1,11 @@
-#!/usr/bin/env python3
-"""Fachada de transición hacia `video_pipeline.integrations.assets` (Fase 4-5)."""
+"""Subcomandos CLI para gestión de assets abiertos (Iconify, mapas, audio CC0, Blender 3D)."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import sys
-from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent
-for _candidate in (_ROOT / "src", _ROOT):
-    if _candidate.is_dir() and str(_candidate) not in sys.path:
-        sys.path.insert(0, str(_candidate))
-
-from video_pipeline.domain.runtime import ensure_local_venv, ensure_repo_root_on_path  # noqa: E402
-from video_pipeline.integrations.assets import (  # noqa: E402, F401
-    BASE_BLENDER_MODELS,
-    BASE_ICONS,
-    FREESOUND_SEARCH_URL,
-    ICONIFY_API_BASE,
-    NATURAL_EARTH_110M_URL,
-    USER_AGENT,
-    _http_get_bytes,
-    _resolve_freesound_preview_url,
-    _sanitize_slug,
-    build_audio_normalize_command,
-    compile_blender_to_glb,
-    compile_geojson_to_radar_svg,
+from video_pipeline.integrations.assets import (
     ensure_base_icons,
     ensure_base_models,
     fetch_audio_cc0,
@@ -34,12 +13,7 @@ from video_pipeline.integrations.assets import (  # noqa: E402, F401
     fetch_map,
     fetch_model,
     list_local_assets,
-    normalize_iconify_svg,
-    resolve_blender,
-    validate_3d_model_bytes,
 )
-
-ensure_repo_root_on_path()
 
 
 def register_assets_subparsers(
@@ -245,17 +219,3 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
             channel=ch_arg,
             workspace_root=ws_arg,
         )
-
-
-def main() -> None:
-    ensure_local_venv()
-    parser = argparse.ArgumentParser(
-        description="Gestor y descargador de assets abiertos (Iconify SVG, Natural Earth Maps, Audio CC0)."
-    )
-    register_assets_subparsers(parser, dest="asset_action")
-    args = parser.parse_args()
-    dispatch_assets_action(args, action_attr="asset_action")
-
-
-if __name__ == "__main__":
-    main()

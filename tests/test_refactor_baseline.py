@@ -14,7 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from core import nle_export, scenes, styles, workspace
+from video_pipeline import export as nle_export
+from video_pipeline import scenes
+from video_pipeline.design import facade as styles
+from video_pipeline.domain import paths as workspace
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -196,7 +199,7 @@ def test_workspace_asset_cascade_folder_name_agnostic(tmp_path: Path) -> None:
 
 def test_cli_subcommands_contract() -> None:
     proc = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "core" / "pipeline.py"), "--help"],
+        [sys.executable, "-m", "video_pipeline", "--help"],
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,

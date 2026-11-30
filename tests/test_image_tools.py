@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from core.image_tools import (
+from video_pipeline.integrations.image import (
     apply_cutout_outline_and_shadow,
     crop_and_resize_image,
     process_image_pipeline,
@@ -22,7 +22,7 @@ from core.image_tools import (
     remove_background_onnx,
     trim_transparent_or_solid_borders,
 )
-from core.scenes import SceneSpec, StoryboardSpec, build_storyboard_html_and_gsap
+from video_pipeline.scenes import SceneSpec, StoryboardSpec, build_storyboard_html_and_gsap
 
 
 def _make_sample_subject_on_white(size: tuple[int, int] = (240, 200)) -> Image.Image:

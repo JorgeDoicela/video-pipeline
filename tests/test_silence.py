@@ -2,7 +2,7 @@
 Pruebas unitarias para el algoritmo de recorte y cálculo de intervalos de silencio.
 """
 
-from core.cut_silence import build_concat_filter, compute_keep_intervals, cut_and_concat
+from video_pipeline.audio.silence import build_concat_filter, compute_keep_intervals, cut_and_concat
 
 
 def test_compute_keep_intervals_no_silence():

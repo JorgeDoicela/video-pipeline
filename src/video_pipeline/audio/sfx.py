@@ -443,7 +443,7 @@ def resolve_music_source(
             if assets_candidate.exists():
                 return assets_candidate
     else:
-        from core.workspace import find_asset_in_cascade
+        from video_pipeline.domain.paths import find_asset_in_cascade
 
         found = find_asset_in_cascade(
             "music", (raw, f"{key}.wav", f"{key}.mp3"), project_dir=project_dir

@@ -1,9 +1,4 @@
-#!/usr/bin/env python3
-"""Fachada de transición hacia `video_pipeline.domain` (Fase 1-5).
-
-Mantiene temporalmente el registro CLI de `profiles` hasta la Fase 6,
-cuando toda la capa `argparse` se consolidará en `video_pipeline.cli`.
-"""
+"""Subcomandos CLI para gestión de perfiles de canal y cliente."""
 
 from __future__ import annotations
 
@@ -11,63 +6,25 @@ import argparse
 import json
 import sys
 from dataclasses import asdict
-from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent
-for _candidate in (_ROOT / "src", _ROOT):
-    if _candidate.is_dir() and str(_candidate) not in sys.path:
-        sys.path.insert(0, str(_candidate))
-
-from core._styles_catalog import (  # noqa: E402
+from video_pipeline.design.facade import (
     CAPTION_STYLES,
     DEFAULT_DESIGN,
     DESIGN_SYSTEMS,
     LAYOUT_VARIANTS,
     MOTION_PROFILES,
     THEMES,
+    parse_set_overrides,
 )
-from core._styles_renderer import parse_set_overrides  # noqa: E402
-from video_pipeline.domain.history import (  # noqa: E402, F401
-    CATALOG_FILENAME,
-    load_history,
-    print_history_table,
-    record_history_event,
-)
-from video_pipeline.domain.paths import (  # noqa: E402, F401
-    WORKSPACE_ENV_VAR,
-    _dedupe_paths,
-    find_asset_in_cascade,
-    format_project_slug,
-    get_configured_workspace_root,
-    infer_project_ancestors,
-    infer_project_context,
-    infer_workspace_root_from_project,
-    resolve_asset_search_dirs,
-    resolve_asset_write_dir,
-    resolve_profile_search_dirs,
-    resolve_profile_write_dir,
-    resolve_workspace_root,
-    sanitize_channel_path,
-    sanitize_slug,
-)
-from video_pipeline.domain.profiles import (  # noqa: E402, F401
-    PROFILES_DIR,
+from video_pipeline.domain.paths import sanitize_channel_path, sanitize_slug
+from video_pipeline.domain.profiles import (
     VALID_TEMPLATES,
     ChannelProfile,
-    _validate_profile_payload,
     list_profiles,
     load_profile,
     print_profiles_table,
-    resolve_profile_path,
     save_profile,
 )
-from video_pipeline.domain.runtime import (  # noqa: E402, F401
-    REPO_ROOT,
-    ensure_repo_root_on_path,
-    resolve_project_dir,
-)
-
-ensure_repo_root_on_path()
 
 
 def register_profiles_subparsers(

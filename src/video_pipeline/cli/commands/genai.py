@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Fachada de transición hacia `video_pipeline.integrations.genai` (Fase 4-5)."""
+"""Subcomandos CLI para conector opcional Google Gemini API."""
 
 from __future__ import annotations
 
@@ -7,59 +6,23 @@ import argparse
 import json
 import subprocess
 import sys
-from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent
-for _candidate in (_ROOT / "src", _ROOT):
-    if _candidate.is_dir() and str(_candidate) not in sys.path:
-        sys.path.insert(0, str(_candidate))
-
-from video_pipeline.domain.runtime import ensure_local_venv, ensure_repo_root_on_path  # noqa: E402
-from video_pipeline.integrations.genai import (  # noqa: E402, F401
+from video_pipeline.integrations.genai import (
     DEFAULT_IMAGE_MODEL,
     DEFAULT_MUSIC_MODEL,
     DEFAULT_TTS_MODEL,
     DEFAULT_VIDEO_MODEL,
-    DEPRECATED_MODELS,
     GENAI_MODEL_CATALOG,
-    IMAGE_ASPECT_RATIOS,
     IMAGE_SIZES,
-    MAX_NANO_BANANA_REFS,
-    MAX_OMNI_DURATION,
-    MAX_OMNI_KEYFRAME_OR_EXTEND,
-    MAX_OMNI_REF_IMAGES,
-    MAX_OMNI_REF_VIDEOS_LONG,
-    MAX_OMNI_REF_VIDEOS_SHORT,
-    MIN_OMNI_DURATION,
     VIDEO_ASPECT_RATIOS,
     VIDEO_RESOLUTIONS,
-    GenAIMediaResult,
-    _append_uploaded_media,
-    _build_inline_image_part,
-    _detect_mime_type,
-    _is_file_uri,
-    _normalize_file_uri,
-    _parse_dialogue_lines,
-    _parse_speakers_map,
-    _resolve_asset_output_path,
-    _sanitize_slug,
-    _upload_and_wait_active,
-    _write_audio_output,
     check_genai_environment,
     generate_genai_image,
     generate_genai_music,
     generate_genai_tts,
     generate_genai_video,
-    load_genai_sdk,
-    require_gemini_api_key,
-    resolve_gemini_api_key,
     sanitize_error,
-    strip_query_params,
-    validate_model_name,
-    validate_omni_constraints,
 )
-
-ensure_repo_root_on_path()
 
 
 def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "genai_action") -> None:
@@ -293,17 +256,3 @@ def dispatch_genai_action(
     ) as exc:
         print(f"Error: {sanitize_error(exc)}", file=sys.stderr)
         sys.exit(1)
-
-
-def main() -> None:
-    ensure_local_venv()
-    parser = argparse.ArgumentParser(
-        description="Conector opcional bajo demanda para Google Gemini API (Nano Banana, Omni Flash, TTS, Lyria)"
-    )
-    register_genai_subparsers(parser)
-    args = parser.parse_args()
-    dispatch_genai_action(args, parser=parser)
-
-
-if __name__ == "__main__":
-    main()

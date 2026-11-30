@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from core.fetch_assets import (
+from video_pipeline.integrations.assets import (
     BASE_ICONS,
     build_audio_normalize_command,
     compile_geojson_to_radar_svg,
@@ -195,7 +195,7 @@ def test_list_local_assets_inventory(tmp_path: Path):
 
 
 def test_fetch_model_validates_glb_and_gltf(tmp_path: Path):
-    from core.fetch_assets import fetch_model, validate_3d_model_bytes
+    from video_pipeline.integrations.assets import fetch_model, validate_3d_model_bytes
 
     valid_glb = b"glTF" + b"\x02\x00\x00\x00" + b"\x10\x00\x00\x00" + b"\x00\x00\x00\x00"
     src_glb = tmp_path / "src_lamb.glb"
@@ -218,7 +218,11 @@ def test_fetch_model_validates_glb_and_gltf(tmp_path: Path):
 
 
 def test_resolve_blender_and_compile_blender_to_glb(tmp_path: Path, monkeypatch):
-    from core.fetch_assets import BASE_BLENDER_MODELS, compile_blender_to_glb, resolve_blender
+    from video_pipeline.integrations.assets import (
+        BASE_BLENDER_MODELS,
+        compile_blender_to_glb,
+        resolve_blender,
+    )
 
     fake_blender = tmp_path / "blender.exe"
     fake_blender.write_bytes(b"EXE")

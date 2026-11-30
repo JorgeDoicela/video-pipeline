@@ -7,29 +7,30 @@ from datetime import date
 
 import pytest
 
-from core._runtime import REPO_ROOT, resolve_project_dir
-from core.create_project import create_project
-from core.fetch_assets import fetch_icon, list_local_assets
-from core.genai_media import _resolve_asset_output_path
-from core.generate_sfx import resolve_music_source
-from core.manim_tools import list_manim_assets, scaffold_manim_scene
-from core.scenes import SceneSpec, StoryboardSpec, inject_storyboard_into_html
-from core.workspace import (
+from video_pipeline.audio.sfx import resolve_music_source
+from video_pipeline.domain.history import load_history, record_history_event
+from video_pipeline.domain.paths import (
     WORKSPACE_ENV_VAR,
-    ChannelProfile,
     find_asset_in_cascade,
     format_project_slug,
     infer_workspace_root_from_project,
-    list_profiles,
-    load_history,
-    load_profile,
-    record_history_event,
     resolve_asset_search_dirs,
     resolve_asset_write_dir,
     resolve_workspace_root,
     sanitize_channel_path,
+)
+from video_pipeline.domain.profiles import (
+    ChannelProfile,
+    list_profiles,
+    load_profile,
     save_profile,
 )
+from video_pipeline.domain.runtime import REPO_ROOT, resolve_project_dir
+from video_pipeline.integrations.assets import fetch_icon, list_local_assets
+from video_pipeline.integrations.genai import _resolve_asset_output_path
+from video_pipeline.integrations.manim import list_manim_assets, scaffold_manim_scene
+from video_pipeline.pipeline.scaffold import create_project
+from video_pipeline.scenes import SceneSpec, StoryboardSpec, inject_storyboard_into_html
 
 
 def test_seed_profiles_catalog_is_valid():
@@ -390,13 +391,13 @@ def test_channel_and_workspace_parity_for_assets_manim_and_genai(tmp_path, monke
     from pathlib import Path
     from types import SimpleNamespace
 
-    from core.fetch_assets import list_local_assets
-    from core.genai_media import dispatch_genai_action, register_genai_subparsers
-    from core.manim_tools import (
+    from video_pipeline.cli.commands.genai import dispatch_genai_action, register_genai_subparsers
+    from video_pipeline.cli.commands.manim import (
         dispatch_manim_action,
         register_manim_subparsers,
-        render_manim_scene,
     )
+    from video_pipeline.integrations.assets import list_local_assets
+    from video_pipeline.integrations.manim import render_manim_scene
 
     studio = tmp_path / "clientes-studio"
     monkeypatch.delenv(WORKSPACE_ENV_VAR, raising=False)

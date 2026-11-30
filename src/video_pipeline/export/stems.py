@@ -122,7 +122,7 @@ def _export_audio_stems(
 
     # 2. Stem de música / cama ambiental
     if sb is not None:
-        from core.workspace import resolve_asset_search_dirs
+        from video_pipeline.domain.paths import resolve_asset_search_dirs
 
         sfx_map = ensure_sfx_assets()
         for audio_dir in reversed(resolve_asset_search_dirs("audio", project_dir=project_dir)):

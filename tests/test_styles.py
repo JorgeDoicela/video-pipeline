@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from core.styles import (
+from video_pipeline.design.facade import (
     CAPTION_STYLES,
     DEFAULT_CAPTION_STYLE,
     DEFAULT_DESIGN,

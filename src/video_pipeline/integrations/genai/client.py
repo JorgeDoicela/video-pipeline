@@ -278,7 +278,7 @@ def _resolve_asset_output_path(
     if output_path is not None:
         out = Path(output_path)
     else:
-        from core.workspace import resolve_asset_write_dir
+        from video_pipeline.domain.paths import resolve_asset_write_dir
 
         out = (
             resolve_asset_write_dir(

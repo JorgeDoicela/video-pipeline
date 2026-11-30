@@ -7,7 +7,11 @@ import shutil
 
 import pytest
 
-from core.create_project import AVAILABLE_TEMPLATES, create_project, sanitize_project_name
+from video_pipeline.pipeline.scaffold import (
+    AVAILABLE_TEMPLATES,
+    create_project,
+    sanitize_project_name,
+)
 
 
 def test_available_templates_catalog():

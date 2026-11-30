@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from core.nle_export import (
+from video_pipeline.export import (
     ExportedClip,
     ExportedStem,
     TimelineSegment,
@@ -245,7 +245,7 @@ def test_export_nle_package_creates_clips_stems_subtitles_and_fcpxml(tmp_path, m
 
 def test_nle_export_invokes_hyperframes_from_repo_root(tmp_path, monkeypatch):
     """Garantiza que hyperframes render se ejecuta con cwd=REPO_ROOT aunque el proyecto sea externo."""
-    from core._runtime import REPO_ROOT
+    from video_pipeline.domain.runtime import REPO_ROOT
 
     proj = tmp_path / "ext-proj"
     proj.mkdir()

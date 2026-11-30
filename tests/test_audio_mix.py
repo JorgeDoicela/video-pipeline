@@ -4,8 +4,8 @@ Pruebas unitarias para generación procedural de SFX y mezcla de audio con FFmpe
 
 from pathlib import Path
 
-from core.audio_mix import build_sfx_mix_command
-from core.generate_sfx import (
+from video_pipeline.audio.mix import build_sfx_mix_command
+from video_pipeline.audio.sfx import (
     MUSIC_GENERATORS,
     SFX_GENERATORS,
     ensure_music_assets,
