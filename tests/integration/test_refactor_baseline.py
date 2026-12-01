@@ -215,14 +215,15 @@ def test_cli_subcommands_contract() -> None:
 
 def test_cli_sfx_subcommand_dispatches(monkeypatch: pytest.MonkeyPatch) -> None:
     from video_pipeline.cli import app
+    from video_pipeline.cli.commands import media
 
     calls: list[tuple[str, bool]] = []
     monkeypatch.setattr(app, "ensure_local_venv", lambda: None)
     monkeypatch.setattr(
-        app, "ensure_sfx_assets", lambda *, force=False: calls.append(("sfx", force)) or {}
+        media, "ensure_sfx_assets", lambda *, force=False: calls.append(("sfx", force)) or {}
     )
     monkeypatch.setattr(
-        app, "ensure_music_assets", lambda *, force=False: calls.append(("music", force)) or {}
+        media, "ensure_music_assets", lambda *, force=False: calls.append(("music", force)) or {}
     )
     monkeypatch.setattr(sys, "argv", ["video-pipeline", "sfx", "--force"])
     app.main()

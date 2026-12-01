@@ -219,3 +219,12 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
             channel=ch_arg,
             workspace_root=ws_arg,
         )
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    p_assets = subparsers.add_parser(
+        "assets",
+        help="Descargar y gestionar assets abiertos (Iconify SVG, mapas Natural Earth CC0, audio CC0 y modelos 3D glTF/GLB)",
+    )
+    register_assets_subparsers(p_assets, dest="asset_action")
+    p_assets.set_defaults(_handler=lambda a: dispatch_assets_action(a, action_attr="asset_action"))

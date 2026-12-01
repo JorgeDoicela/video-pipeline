@@ -153,3 +153,14 @@ def dispatch_image_action(
             outline_color=args.outline_color,
             shadow_blur=args.shadow,
         )
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    p_image = subparsers.add_parser(
+        "image",
+        help="Recortar, convertir y quitar el fondo de imágenes (rembg IA local ONNX / color, crop, convert)",
+    )
+    register_image_subparsers(p_image, dest="image_action")
+    p_image.set_defaults(
+        _handler=lambda a, p=p_image: dispatch_image_action(a, parser=p, action_attr="image_action")
+    )

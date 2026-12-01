@@ -3,7 +3,30 @@
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
+from video_pipeline.audio.sfx import (
+    MUSIC_GENERATORS,
+    SFX_GENERATORS,
+    ensure_music_assets,
+    ensure_sfx_assets,
+)
+from video_pipeline.audio.silence import (
+    compute_keep_intervals,
+    cut_and_concat,
+    detect_silence,
+    get_media_duration,
+)
+from video_pipeline.audio.transcribe import parse_replacements, transcribe
+from video_pipeline.captions.sync import (
+    export_srt,
+    export_vtt,
+    extract_word_list,
+    generate_html_and_gsap,
+    group_words,
+    inject_into_html,
+    load_transcript,
+)
 from video_pipeline.design.facade import CAPTION_STYLES, DEFAULT_CAPTION_STYLE
 
 
@@ -80,3 +103,79 @@ def register_captions_arguments(parser: argparse.ArgumentParser) -> None:
         default=0.4,
         help="Umbral de pausa en segundos para forzar cambio de frase (defecto: 0.4s)",
     )
+
+
+def handle_cut(args: argparse.Namespace) -> None:
+    dur = get_media_duration(args.input)
+    sil = detect_silence(args.input, args.noise_db, args.min_silence)
+    keep = compute_keep_intervals(dur, sil)
+    cut_and_concat(args.input, args.output, keep)
+
+
+def handle_transcribe(args: argparse.Namespace) -> None:
+    transcribe(
+        args.input,
+        args.output,
+        args.model,
+        args.language,
+        device=args.device,
+        initial_prompt=args.prompt,
+        hotwords=args.hotwords,
+        replacements=parse_replacements(args.replacements),
+    )
+
+
+def handle_captions(args: argparse.Namespace) -> None:
+    t_data = load_transcript(Path(args.input))
+    w_list = extract_word_list(t_data)
+    grps = group_words(
+        w_list,
+        words_per_group=args.words_per_group,
+        pause_threshold=args.pause_threshold,
+    )
+    if args.export_srt:
+        export_srt(grps, Path(args.export_srt))
+    if args.export_vtt:
+        export_vtt(grps, Path(args.export_vtt))
+    h_code, g_code = generate_html_and_gsap(grps, caption_style=args.caption_style)
+    if args.inject:
+        inject_into_html(
+            Path(args.inject),
+            h_code,
+            g_code,
+            caption_style=args.caption_style,
+        )
+
+
+def handle_sfx(args: argparse.Namespace) -> None:
+    ensure_sfx_assets(force=args.force)
+    ensure_music_assets(force=args.force)
+    mode = "regenerados" if args.force else "verificados"
+    print(
+        f"[SFX] {len(SFX_GENERATORS)} efectos WAV y {len(MUSIC_GENERATORS)} camas musicales semilla {mode}."
+    )
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    p_caps = subparsers.add_parser(
+        "captions", help="Generar y sincronizar subtítulos desde transcript.json"
+    )
+    register_captions_arguments(p_caps)
+    p_caps.set_defaults(_handler=handle_captions)
+
+    p_cut = subparsers.add_parser("cut", help="Recortar silencios de un video")
+    register_cut_arguments(p_cut)
+    p_cut.set_defaults(_handler=handle_cut)
+
+    p_tr = subparsers.add_parser("transcribe", help="Transcribir medios con marcas temporales")
+    register_transcribe_arguments(p_tr)
+    p_tr.set_defaults(_handler=handle_transcribe)
+
+    p_sfx = subparsers.add_parser(
+        "sfx",
+        help="Regenerar los 15 efectos de sonido WAV y 3 camas musicales semilla en assets/",
+    )
+    p_sfx.add_argument(
+        "-f", "--force", action="store_true", help="Sobrescribir archivos existentes"
+    )
+    p_sfx.set_defaults(_handler=handle_sfx)

@@ -140,3 +140,39 @@ def dispatch_profiles_action(args: argparse.Namespace, action_attr: str = "profi
     except (FileNotFoundError, FileExistsError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
+
+
+def handle_history(args: argparse.Namespace) -> None:
+    from video_pipeline.domain.history import load_history, print_history_table
+    from video_pipeline.domain.paths import resolve_workspace_root
+
+    ws_root = resolve_workspace_root(output_dir=args.output_dir)
+    records = load_history(
+        ws_root,
+        channel=args.channel,
+        profile=args.profile,
+        limit=args.limit,
+    )
+    print_history_table(records, as_json=args.json)
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    p_profiles = subparsers.add_parser(
+        "profiles",
+        help="Gestionar perfiles de canal y cliente (profiles/*.json)",
+    )
+    register_profiles_subparsers(p_profiles, dest="profile_action")
+    p_profiles.set_defaults(
+        _handler=lambda a: dispatch_profiles_action(a, action_attr="profile_action")
+    )
+
+    p_hist = subparsers.add_parser(
+        "history",
+        help="Consultar el historial de videos producidos y renderizados (catalog.jsonl)",
+    )
+    p_hist.add_argument("--channel", help="Filtrar historial por canal (ej. tech)")
+    p_hist.add_argument("--profile", help="Filtrar historial por slug de perfil")
+    p_hist.add_argument("--limit", type=int, default=20, help="Máximo de registros a mostrar")
+    p_hist.add_argument("--output-dir", help="Directorio raíz del workspace a consultar")
+    p_hist.add_argument("--json", action="store_true", help="Exportar historial en JSON")
+    p_hist.set_defaults(_handler=handle_history)

@@ -256,3 +256,14 @@ def dispatch_genai_action(
     ) as exc:
         print(f"Error: {sanitize_error(exc)}", file=sys.stderr)
         sys.exit(1)
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    p_genai = subparsers.add_parser(
+        "genai",
+        help="Conector opcional bajo demanda para Google Gemini API (Nano Banana, Omni Flash, TTS, Lyria)",
+    )
+    register_genai_subparsers(p_genai, dest="genai_action")
+    p_genai.set_defaults(
+        _handler=lambda a, p=p_genai: dispatch_genai_action(a, parser=p, action_attr="genai_action")
+    )

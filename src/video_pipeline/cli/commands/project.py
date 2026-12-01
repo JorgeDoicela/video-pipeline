@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import json
+from pathlib import Path
 
 from video_pipeline.cli.commands.design import add_design_arguments
-from video_pipeline.pipeline.scaffold import AVAILABLE_TEMPLATES
+from video_pipeline.design.facade import parse_set_overrides
+from video_pipeline.domain.history import record_history_event
+from video_pipeline.domain.paths import infer_workspace_root_from_project
+from video_pipeline.domain.runtime import REPO_ROOT, resolve_project_dir
+from video_pipeline.pipeline.orchestrator import resolve_pnpm, run_command
+from video_pipeline.pipeline.scaffold import AVAILABLE_TEMPLATES, create_project
 
 
 def register_scaffold_arguments(parser: argparse.ArgumentParser) -> None:
@@ -43,3 +50,79 @@ def register_scaffold_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-f", "--force", action="store_true", help="Sobrescribir si el directorio ya existe"
     )
+
+
+def handle_scaffold(args: argparse.Namespace) -> None:
+    parsed_overrides = parse_set_overrides(args.overrides)
+    create_project(
+        args.name,
+        args.template,
+        args.title,
+        args.duration,
+        args.force,
+        design=args.design,
+        style=args.style,
+        layout=args.layout,
+        motion=args.motion,
+        caption_style=args.caption_style,
+        overrides=parsed_overrides,
+        profile=args.profile,
+        channel=args.channel,
+        output_dir=args.output_dir,
+        dated=args.dated,
+    )
+
+
+def handle_check(args: argparse.Namespace) -> None:
+    p_dir = resolve_project_dir(args.project).resolve()
+    run_command([resolve_pnpm(), "exec", "hyperframes", "check", str(p_dir)], cwd=REPO_ROOT)
+
+
+def handle_render(args: argparse.Namespace) -> None:
+    p_dir = resolve_project_dir(args.project).resolve()
+    out = (
+        str(Path(args.output).resolve()) if args.output else str(p_dir / f"video_{p_dir.name}.mp4")
+    )
+    run_command(
+        [resolve_pnpm(), "exec", "hyperframes", "render", str(p_dir), "-o", out],
+        cwd=REPO_ROOT,
+    )
+    pkg_meta: dict = {}
+    pkg_file = p_dir / "package.json"
+    if pkg_file.exists():
+        try:
+            pkg_meta = json.loads(pkg_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pkg_meta = {}
+    v_proj = pkg_meta.get("videoProject", {})
+    v_design = pkg_meta.get("videoDesign", {})
+    record_history_event(
+        infer_workspace_root_from_project(p_dir, v_proj.get("channel")),
+        action="render",
+        project_slug=p_dir.name,
+        project_dir=p_dir,
+        channel=v_proj.get("channel"),
+        profile=v_proj.get("profile"),
+        title=v_proj.get("title"),
+        template=v_proj.get("template"),
+        design=v_design.get("design"),
+        style=v_design.get("style"),
+        layout=v_design.get("layout"),
+        motion=v_design.get("motion"),
+        output_video=out,
+    )
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    p_sc = subparsers.add_parser("scaffold", help="Crear nuevo proyecto desde plantilla")
+    register_scaffold_arguments(p_sc)
+    p_sc.set_defaults(_handler=handle_scaffold)
+
+    p_chk = subparsers.add_parser("check", help="Auditar proyecto con HyperFrames linter")
+    p_chk.add_argument("project", help="Ruta o nombre del proyecto")
+    p_chk.set_defaults(_handler=handle_check)
+
+    p_rnd = subparsers.add_parser("render", help="Renderizar proyecto a MP4")
+    p_rnd.add_argument("project", help="Ruta o nombre del proyecto")
+    p_rnd.add_argument("-o", "--output", help="Ruta del video MP4 de salida")
+    p_rnd.set_defaults(_handler=handle_render)

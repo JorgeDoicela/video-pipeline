@@ -193,3 +193,14 @@ def dispatch_manim_action(
     except (FileNotFoundError, FileExistsError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    p_manim = subparsers.add_parser(
+        "manim",
+        help="Crear, diagnosticar y renderizar escenas Manim sincronizadas con los temas del pipeline",
+    )
+    register_manim_subparsers(p_manim, dest="manim_action")
+    p_manim.set_defaults(
+        _handler=lambda a, p=p_manim: dispatch_manim_action(a, parser=p, action_attr="manim_action")
+    )

@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
+import sys
+
+from video_pipeline.export import export_nle_package
 
 
 def register_nle_arguments(parser: argparse.ArgumentParser) -> None:
@@ -31,3 +35,28 @@ def register_nle_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Forzar re-renderizado del MP4 base aunque ya exista en el proyecto",
     )
+
+
+def handle_export_nle(args: argparse.Namespace) -> None:
+    try:
+        export_nle_package(
+            args.project,
+            output_dir=args.output,
+            cuts=args.cuts,
+            split_layers=args.split_layers,
+            alpha_format=args.alpha_format,
+            fps=args.fps,
+            rerender=args.rerender,
+        )
+    except (FileNotFoundError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+
+def register(subparsers: argparse._SubParsersAction) -> None:
+    p_nle = subparsers.add_parser(
+        "export-nle",
+        help="Exportar paquete editable para DaVinci Resolve / Premiere (clips por escena, capas alfa, stems WAV y timeline.fcpxml)",
+    )
+    register_nle_arguments(p_nle)
+    p_nle.set_defaults(_handler=handle_export_nle)
