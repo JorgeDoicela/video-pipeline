@@ -186,7 +186,7 @@ El módulo [sync.py](../../src/video_pipeline/captions/sync.py) convierte el arc
 
 ## 5. Orquestador Maestro de Producción (`src/video_pipeline/cli/app.py`)
 
-El módulo [app.py](../../src/video_pipeline/cli/app.py) centraliza los **17 subcomandos** del ecosistema en un único punto de entrada CLI (`uv run video-pipeline`), delegando los argumentos por dominio a los 9 módulos de `src/video_pipeline/cli/commands/`:
+El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry**, ~37 LOC) que centraliza los **17 subcomandos** del ecosistema (`uv run video-pipeline`), delegando registro de argumentos y ejecución a los **11 módulos de dominio** en `src/video_pipeline/cli/commands/`:
 
 | Subcomando | Dominio / Módulo | Función |
 | :--- | :--- | :--- |

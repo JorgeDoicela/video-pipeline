@@ -25,7 +25,7 @@ Queda terminantemente prohibido implementar o reintroducir cualquiera de los sig
 
 ## 2. Catálogo de Diseño Autorizado (Matriz 3x3x3)
 
-Toda composición debe ensamblarse utilizando los bloques canónicos del catálogo centralizado en `src/video_pipeline/design/`:
+Toda composición debe ensamblarse utilizando los bloques canónicos del catálogo centralizado en `src/video_pipeline/design/` (`catalog/models.py`, `catalog/systems.py`, `catalog/themes.py`, `catalog/variants.py`, `renderer.py` y `facade.py`):
 
 ### Nivel 1: Diseños Macro
 * `cinematic`: Superficie oscura profunda con curvas amplias (`--radius-lg: 28px`), desenfoque backdrop suave y bordes simétricos limpios.
@@ -256,7 +256,7 @@ Para producir, estilizar, validar y renderizar proyectos:
    ```
    No se permiten errores de contraste, overlap, layout ni recursos multimedia huérfanos.
 
-4. **Verificación de la Suite de Pruebas y Linter:**
+4. **Verificación de la Suite de Pruebas y Linter (138 tests, incluyendo gobernanza y contrato de las 7 plantillas):**
    ```bash
    uv run --extra dev ruff check src tests
    uv run --extra dev ruff format --check src tests

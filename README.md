@@ -144,7 +144,7 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
 | **SFX y Camas Semilla** | `uv run video-pipeline sfx [--force]` | Verifica o regenera los 15 efectos WAV y 3 camas musicales procedurales en `assets/`. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
 | **Renderizado MP4** | `uv run video-pipeline render <slug> [-o <out.mp4>]` | Compila la escena web a video MP4 utilizando aceleracion GPU y registra el evento en `catalog.jsonl`. |
-| **Suite de Tests** | `uv run --extra dev pytest tests` | Ejecuta las 124 pruebas automatizadas (unitarias por dominio, gobernanza arquitectónica y golden baselines). |
+| **Suite de Tests** | `uv run --extra dev pytest tests` | Ejecuta las 138 pruebas automatizadas (unitarias 1:1 por dominio, gobernanza arquitectónica, contrato de plantillas y golden baselines). |
 | **Auditoria Python** | `uv run --extra dev ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
@@ -166,19 +166,19 @@ video-pipeline/
 ├── examples/               # Ejemplos ejecutables desacoplados de assets/
 │   └── manim/             # 5 escenas Python semilla de Manim sincronizadas con la paleta del pipeline
 ├── src/video_pipeline/     # Paquete Python modular por dominios y capas (CLI: `uv run video-pipeline`)
-│   ├── cli/               # Punto de entrada único (app.py) y 9 módulos de subcomandos (17 subcomandos)
+│   ├── cli/               # Bootstrap Command Registry (app.py, 37 LOC) y 11 módulos de dominio en commands/ (17 subcomandos)
 │   ├── domain/            # runtime.py (raíz dinámica `find_repo_root()`), paths.py (cascada de assets), profiles.py e history.py
 │   ├── pipeline/          # orchestrator.py (producción end-to-end) y scaffold.py (creación desde plantillas)
 │   ├── audio/             # silence.py (FFmpeg), transcribe.py (faster-whisper), sfx.py (síntesis WAV) y mix.py (ducking + voice-polish)
 │   ├── captions/          # sync.py (subtítulos cinéticos GSAP, cortes por puntuación, SRT/VTT)
-│   ├── design/            # catalog.py, renderer.py y facade.py (sistema de diseño 3x3 en 3 niveles)
-│   ├── scenes/            # Motor multi-escena: models.py, compiler.py, asset_sync.py, auto_storyboard.py, css/*.css reales y 30 componentes en 5 módulos
-│   ├── integrations/      # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ y genai/ (Gemini API opcional)
+│   ├── design/            # catalog/ (models, systems, themes, variants), renderer.py y facade.py (sistema de diseño 3x3)
+│   ├── scenes/            # Motor multi-escena: models.py, compiler.py, asset_sync.py, auto_storyboard.py, css/components/<dominio>/*.css y 30 componentes en 5 módulos
+│   ├── integrations/      # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ (presets/ con 7 módulos) y genai/ (Gemini API opcional)
 │   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10) y packager.py (capas alfa ProRes/WebM)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean)
-├── tests/                  # Suite de pruebas automatizadas en espejo (pytest)
-│   ├── integration/       # Gobernanza arquitectónica (test_architecture.py) y baseline golden (test_refactor_baseline.py)
-│   └── unit/              # Pruebas unitarias por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
+├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 138 tests)
+│   ├── integration/       # Gobernanza arquitectónica (test_architecture.py), contrato de 7 plantillas (test_templates_contract.py) y baseline golden (test_refactor_baseline.py)
+│   └── unit/              # Pruebas unitarias 1:1 por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code
 │   ├── 00-indice-general.md
 │   ├── 01-arquitectura/

@@ -68,14 +68,14 @@ video-pipeline/
 │   └── skills/           # Skills especializadas locales
 │       └── diseno-video/ # Estándares visuales limpios, tipografía y HyperFrames
 ├── src/video_pipeline/# Paquete Python modular por dominios y capas (CLI: `uv run video-pipeline`)
-│   ├── cli/              # Entrypoint único (app.py) y 9 módulos de subcomandos (17 subcomandos)
+│   ├── cli/              # Bootstrap Command Registry (app.py) y 11 módulos en commands/ (17 subcomandos)
 │   ├── domain/           # runtime.py (raíz dinámica `find_repo_root()`), paths.py, profiles.py, history.py
 │   ├── pipeline/         # orchestrator.py (produce end-to-end) y scaffold.py (creación desde plantillas)
 │   ├── audio/            # silence.py, transcribe.py, sfx.py (15 SFX + 3 camas) y mix.py (ducking + voice-polish)
 │   ├── captions/         # sync.py (subtítulos cinéticos GSAP, cortes por puntuación, SRT/VTT)
-│   ├── design/           # catalog.py, renderer.py y facade.py (sistema de diseño 3x3)
-│   ├── scenes/           # Motor multi-escena: models, compiler, asset_sync, auto_storyboard, css/*.css reales y 30 componentes en 5 módulos
-│   ├── integrations/     # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ y genai/ (Gemini API opcional)
+│   ├── design/           # catalog/ (models, systems, themes, variants), renderer.py y facade.py (sistema 3x3)
+│   ├── scenes/           # Motor multi-escena: models, compiler, asset_sync, auto_storyboard, css/components/<dominio>/*.css y 30 componentes en 5 módulos
+│   ├── integrations/     # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ (presets/ con 7 módulos) y genai/ (Gemini API opcional)
 │   └── export/           # segments.py, stems.py, fcpxml.py (FCPXML v1.10) y packager.py (capas alfa)
 ├── examples/          # Ejemplos ejecutables (examples/manim/ con 5 escenas semilla .py)
 ├── profiles/          # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean)
@@ -89,7 +89,7 @@ video-pipeline/
 │   └── talking_head_16_9/# Presentador widescreen 16:9 con lower-third y subtítulos
 ├── projects/          # Proyectos de video concretos generados a partir de templates
 ├── assets/            # Recursos multimedia estáticos (audio/ SFX, music/ camas, maps/ SVG, images/ cutouts, models/ glTF-GLB, videos/, icons/ SVG, fonts/)
-├── tests/             # Suite espejo en tests/unit/<dominio>/ y tests/integration/ (incluye gobernanza arquitectónica)
+├── tests/             # Suite espejo 1:1 en tests/unit/<dominio>/ y tests/integration/ (gobernanza, contrato de plantillas y golden baselines)
 ├── docs/              # Documentación modular Docs-as-Code (00- y subcarpetas 01- a 05-)
 ├── .github/workflows/ # Pipeline de integración continua (CI) en GitHub Actions
 ├── package.json       # Dependencias de HyperFrames y scripts de ejecución
