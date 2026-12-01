@@ -40,7 +40,7 @@ where = ["src"]
 include = ["video_pipeline*"]
 
 [tool.setuptools.package-data]
-video_pipeline = ["scenes/css/*.css", "scenes/css/components/*.css"]
+video_pipeline = ["scenes/css/*.css", "scenes/css/components/*/*.css"]
 
 [tool.ruff]
 line-length = 100

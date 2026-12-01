@@ -4,32 +4,32 @@ from __future__ import annotations
 
 from importlib import resources
 
-_ORDERED_COMPONENT_CSS_KEYS: tuple[str, ...] = (
-    "phone_mockup",
-    "terminal_grid",
-    "connector_flow",
-    "network_graph",
-    "stat_callout",
-    "timeline_steps",
-    "comparison_split",
-    "quote_focus",
-    "bar_chart",
-    "code_spotlight",
-    "icon_spotlight",
-    "radar_map",
-    "xray_scanner",
-    "system_alert",
-    "hex_inspector",
-    "desktop_monitor",
-    "keyboard_type",
-    "padlock_denied",
-    "file_cards",
-    "canvas_fx",
-    "image_cutout",
-    "infinite_canvas",
-    "svg_draw",
-    "scene_3d",
-    "video_clip",
+_ORDERED_COMPONENT_CSS_SPECS: tuple[tuple[str, str], ...] = (
+    ("phone_mockup", "tech_ui"),
+    ("terminal_grid", "tech_ui"),
+    ("connector_flow", "security"),
+    ("network_graph", "security"),
+    ("stat_callout", "editorial"),
+    ("timeline_steps", "editorial"),
+    ("comparison_split", "editorial"),
+    ("quote_focus", "editorial"),
+    ("bar_chart", "editorial"),
+    ("code_spotlight", "tech_ui"),
+    ("icon_spotlight", "editorial"),
+    ("radar_map", "security"),
+    ("xray_scanner", "security"),
+    ("system_alert", "security"),
+    ("hex_inspector", "security"),
+    ("desktop_monitor", "tech_ui"),
+    ("keyboard_type", "tech_ui"),
+    ("padlock_denied", "security"),
+    ("file_cards", "tech_ui"),
+    ("canvas_fx", "motion_canvas"),
+    ("image_cutout", "media_3d"),
+    ("infinite_canvas", "motion_canvas"),
+    ("svg_draw", "motion_canvas"),
+    ("scene_3d", "media_3d"),
+    ("video_clip", "media_3d"),
 )
 
 
@@ -43,7 +43,8 @@ def _load_css_text(rel_parts: tuple[str, ...]) -> str:
 _SCENES_BASE_CSS: str = _load_css_text(("base.css",))
 
 _COMPONENT_CSS_BLOCKS: dict[str, str] = {
-    key: _load_css_text(("components", f"{key}.css")) for key in _ORDERED_COMPONENT_CSS_KEYS
+    key: _load_css_text(("components", domain, f"{key}.css"))
+    for key, domain in _ORDERED_COMPONENT_CSS_SPECS
 }
 _COMPONENT_CSS_BLOCKS["manim_clip"] = _COMPONENT_CSS_BLOCKS["video_clip"]
 
