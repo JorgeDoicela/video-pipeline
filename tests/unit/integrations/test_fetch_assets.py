@@ -237,6 +237,7 @@ def test_resolve_blender_and_compile_blender_to_glb(tmp_path: Path, monkeypatch)
 
     def fake_run(cmd_list: list[str], check: bool = True, **kwargs):
         script_file = Path(cmd_list[-1])
+        assert Path(kwargs["cwd"]).resolve() == script_file.parent.resolve()
         text = script_file.read_text(encoding="utf-8")
         assert "export_scene.gltf" in text
         out_file = tmp_path / "models" / "custom_shield.glb"

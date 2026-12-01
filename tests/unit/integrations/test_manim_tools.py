@@ -128,7 +128,8 @@ def test_render_manim_scene_isolated_media_dir_and_copy(tmp_path, monkeypatch):
     )
     out_dir = tmp_path / "out_videos"
 
-    def fake_run(cmd, check=True, env=None):
+    def fake_run(cmd, check=True, env=None, cwd=None):
+        assert cwd == cmd[cmd.index("--media_dir") + 1]
         media_idx = cmd.index("--media_dir") + 1
         media_dir = Path(cmd[media_idx])
         out_idx = cmd.index("--output_file") + 1

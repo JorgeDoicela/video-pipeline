@@ -262,7 +262,7 @@ def render_manim_scene(
             f"[Manim] Renderizando {script.name}:{resolved_class} "
             f"({aspect}, {quality}, {effective_fps}fps, tema={theme_slug})..."
         )
-        subprocess.run(cmd, check=True, env=env)
+        subprocess.run(cmd, cwd=tmp_dir, check=True, env=env)
         rendered_file = _locate_rendered_video(media_dir, out_slug, ext)
         shutil.copy2(rendered_file, dest_path)
 

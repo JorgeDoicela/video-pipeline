@@ -270,7 +270,13 @@ bpy.ops.export_scene.gltf(
             "--python",
             str(driver_file),
         ]
-        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        subprocess.run(
+            cmd,
+            cwd=tmp_dir,
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
 
     raw_bytes = out_path.read_bytes()
     validate_3d_model_bytes(raw_bytes, ".glb")

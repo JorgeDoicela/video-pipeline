@@ -285,8 +285,9 @@ def test_channel_and_workspace_parity_for_assets_manim_and_genai(tmp_path, monke
     assert "flujo_acme.py" in manim_inv["scripts"]
 
     # 2. Manim render resuelve script y escribe video aislado por channel + workspace_root
-    def fake_run(cmd, check=True, env=None):
+    def fake_run(cmd, check=True, env=None, cwd=None):
         media_idx = cmd.index("--media_dir") + 1
+        assert cwd == cmd[media_idx]
         out_idx = cmd.index("--output_file") + 1
         out_file = Path(cmd[media_idx]) / "videos" / "1080p60" / cmd[out_idx]
         out_file.parent.mkdir(parents=True, exist_ok=True)
