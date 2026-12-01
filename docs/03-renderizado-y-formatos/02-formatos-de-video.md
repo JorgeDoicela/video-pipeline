@@ -66,8 +66,8 @@ flowchart LR
     <div id="root" data-composition-id="main" data-style="dark_violet" data-start="0" data-duration="15" data-width="1920" data-height="1080">
       <video id="bg-video" src="cut.mp4" data-start="0" data-duration="15" muted></video>
       <div id="card" class="lower-third">
-        <h3 style="margin:0 0 6px 0; font-size: 28px;">Base de Datos Distribuida</h3>
-        <p style="margin:0; font-size: 18px; color: #94a3b8;">Consistencia eventual y particionamiento</p>
+        <h3 style="margin:0 0 6px 0; font-size: 32px;">Base de Datos Distribuida</h3>
+        <p style="margin:0; font-size: 28px; color: #94a3b8;">Consistencia eventual y particionamiento</p>
       </div>
       <div class="kinetic-caption">
         <span id="w1" class="word">Bienvenidos</span>
@@ -80,10 +80,10 @@ flowchart LR
       // Sincronizacion de lower-third (segundo 2.5 al 6.0)
       tl.to("#card", { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 2.5);
       tl.to("#card", { opacity: 0, y: 20, duration: 0.3, ease: "power2.in" }, 6.0);
-      // Sincronizacion palabra por palabra con timestamps de Whisper
-      tl.to("#w1", { className: "word active", duration: 0.05 }, 1.1);
-      tl.to("#w2", { className: "word active", duration: 0.05 }, 1.4);
-      tl.to("#w3", { className: "word active", duration: 0.05 }, 1.7);
+      // Sincronizacion palabra por palabra con timestamps de Whisper (GSAP 3 determinista)
+      tl.set("#w1", { className: "word active" }, 1.1);
+      tl.set("#w2", { className: "word active" }, 1.4);
+      tl.set("#w3", { className: "word active" }, 1.7);
       window.__timelines = { main: tl };
       tl.seek(0);
     </script>

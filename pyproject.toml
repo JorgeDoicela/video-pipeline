@@ -60,6 +60,9 @@ ignore = [
     "E501", # Line too long (manejado por el formateador)
 ]
 
+[tool.ruff.lint.per-file-ignores]
+"examples/manim/*.py" = ["F403", "F405"]
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"

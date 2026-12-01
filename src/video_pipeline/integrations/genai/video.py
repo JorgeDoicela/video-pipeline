@@ -260,7 +260,7 @@ def generate_genai_video(
     try:
         interaction = client.interactions.create(**create_kwargs)
     except Exception as exc:
-        raise RuntimeError(f"Error de Gemini API generando video: {sanitize_error(exc)}") from exc
+        raise RuntimeError(f"Error de Gemini API generando video: {sanitize_error(exc)}") from None
 
     out_vid = getattr(interaction, "output_video", None)
     if not out_vid or not getattr(out_vid, "uri", None):
@@ -282,7 +282,7 @@ def generate_genai_video(
     except Exception as exc:
         raise RuntimeError(
             f"Error descargando video generado desde Gemini API: {sanitize_error(exc)}"
-        ) from exc
+        ) from None
 
     interaction_id = getattr(interaction, "id", None)
     print(f"[GenAI:Video] Video descargado -> {dest}")

@@ -75,11 +75,15 @@ def handle_scaffold(args: argparse.Namespace) -> None:
 
 def handle_check(args: argparse.Namespace) -> None:
     p_dir = resolve_project_dir(args.project).resolve()
+    if not p_dir.is_dir():
+        raise FileNotFoundError(f"El directorio del proyecto '{p_dir}' no existe.")
     run_command([resolve_pnpm(), "exec", "hyperframes", "check", str(p_dir)], cwd=REPO_ROOT)
 
 
 def handle_render(args: argparse.Namespace) -> None:
     p_dir = resolve_project_dir(args.project).resolve()
+    if not p_dir.is_dir():
+        raise FileNotFoundError(f"El directorio del proyecto '{p_dir}' no existe.")
     out = (
         str(Path(args.output).resolve()) if args.output else str(p_dir / f"video_{p_dir.name}.mp4")
     )
@@ -91,11 +95,15 @@ def handle_render(args: argparse.Namespace) -> None:
     pkg_file = p_dir / "package.json"
     if pkg_file.exists():
         try:
-            pkg_meta = json.loads(pkg_file.read_text(encoding="utf-8"))
+            loaded = json.loads(pkg_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                pkg_meta = loaded
         except (OSError, json.JSONDecodeError):
             pkg_meta = {}
-    v_proj = pkg_meta.get("videoProject", {})
-    v_design = pkg_meta.get("videoDesign", {})
+    raw_proj = pkg_meta.get("videoProject")
+    raw_design = pkg_meta.get("videoDesign")
+    v_proj = raw_proj if isinstance(raw_proj, dict) else {}
+    v_design = raw_design if isinstance(raw_design, dict) else {}
     record_history_event(
         infer_workspace_root_from_project(p_dir, v_proj.get("channel")),
         action="render",

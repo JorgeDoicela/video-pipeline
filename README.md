@@ -144,7 +144,7 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
 | **SFX y Camas Semilla** | `uv run video-pipeline sfx [--force]` | Verifica o regenera los 15 efectos WAV y 3 camas musicales procedurales en `assets/`. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
 | **Renderizado MP4** | `uv run video-pipeline render <slug> [-o <out.mp4>]` | Compila la escena web a video MP4 utilizando aceleracion GPU y registra el evento en `catalog.jsonl`. |
-| **Suite de Tests** | `uv run --extra dev pytest tests` | Ejecuta las 144 pruebas automatizadas (unitarias 1:1 por dominio, gobernanza arquitectónica, contrato de plantillas y golden baselines). |
+| **Suite de Tests** | `uv run --extra dev pytest tests` | Ejecuta las 154 pruebas automatizadas (unitarias 1:1 por dominio, CLI, seguridad/portabilidad, gobernanza arquitectónica, contrato de plantillas y golden baselines). |
 | **Auditoria Python** | `uv run --extra dev ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
@@ -176,7 +176,7 @@ video-pipeline/
 │   ├── integrations/      # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ (presets/ con 7 módulos) y genai/ (Gemini API opcional)
 │   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10) y packager.py (capas alfa ProRes/WebM)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean)
-├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 144 tests)
+├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 154 tests)
 │   ├── integration/       # Gobernanza arquitectónica (test_architecture.py), contrato de 7 plantillas (test_templates_contract.py) y baseline golden (test_refactor_baseline.py)
 │   └── unit/              # Pruebas unitarias 1:1 por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code
@@ -234,5 +234,5 @@ Consulta el catalogo maestro:
 
 ## 7. Seguridad y Licencia
 
-* **Gestion de Secretos:** El núcleo local no requiere claves privadas ni tokens de pago. Las integraciones opcionales (`GEMINI_API_KEY`, `FREESOUND_API_KEY`, `VIDEO_PIPELINE_WORKSPACE`, `VIDEO_PIPELINE_ROOT`) se configuran exclusivamente mediante variables de entorno o `.env` local (ignorado por Git; plantilla en [`.env.example`](.env.example)).
+* **Gestion de Secretos:** El núcleo local no requiere claves privadas ni tokens de pago. Las integraciones y rutas opcionales (`GEMINI_API_KEY`, `FREESOUND_API_KEY`, `VIDEO_PIPELINE_WORKSPACE`, `VIDEO_PIPELINE_ROOT`, `BLENDER_BIN`) se configuran exclusivamente mediante variables de entorno o `.env` local (ignorado por Git; plantilla en [`.env.example`](.env.example)).
 * **Licencia:** El entorno se compone de herramientas de codigo abierto bajo licencia [MIT](LICENSE).

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
-import sys
 
 from video_pipeline.cli.commands._common import add_target_workspace_arguments
 from video_pipeline.integrations.genai import (
@@ -22,7 +20,6 @@ from video_pipeline.integrations.genai import (
     generate_genai_music,
     generate_genai_tts,
     generate_genai_video,
-    sanitize_error,
 )
 
 
@@ -140,109 +137,99 @@ def dispatch_genai_action(
             parser.print_help()
         return
 
-    try:
-        if action == "doctor":
-            info = check_genai_environment()
-            if getattr(args, "json", False):
-                print(json.dumps(info, indent=2, ensure_ascii=False))
-            else:
-                print("\n=== DIAGNÓSTICO GOOGLE GEMINI API (OPCIONAL) ===")
-                for key, val in info.items():
-                    print(f"  - {key:<22} : {val}")
-                print()
-            return
-
-        if action == "models":
-            if getattr(args, "json", False):
-                print(json.dumps(GENAI_MODEL_CATALOG, indent=2, ensure_ascii=False))
-                return
-            print("\n=== MODELOS GEMINI SOPORTADOS (BAJO DEMANDA) ===")
-            for kind, meta in GENAI_MODEL_CATALOG.items():
-                print(f"  - {kind:<6} : {meta['default']} | {meta['notes']}")
+    if action == "doctor":
+        info = check_genai_environment()
+        if getattr(args, "json", False):
+            print(json.dumps(info, indent=2, ensure_ascii=False))
+        else:
+            print("\n=== DIAGNÓSTICO GOOGLE GEMINI API (OPCIONAL) ===")
+            for key, val in info.items():
+                print(f"  - {key:<22} : {val}")
             print()
-            return
+        return
 
-        if action == "image":
-            generate_genai_image(
-                args.prompt,
-                reference_images=args.inputs,
-                model=args.model,
-                aspect_ratio=args.aspect_ratio,
-                image_size=args.size,
-                mime_type=args.mime,
-                previous_interaction_id=args.previous_interaction_id,
-                project=args.project,
-                channel=getattr(args, "channel", None),
-                workspace_root=getattr(args, "output_dir", None),
-                output_path=args.output,
-                slug=args.slug,
-            )
+    if action == "models":
+        if getattr(args, "json", False):
+            print(json.dumps(GENAI_MODEL_CATALOG, indent=2, ensure_ascii=False))
             return
+        print("\n=== MODELOS GEMINI SOPORTADOS (BAJO DEMANDA) ===")
+        for kind, meta in GENAI_MODEL_CATALOG.items():
+            print(f"  - {kind:<6} : {meta['default']} | {meta['notes']}")
+        print()
+        return
 
-        if action == "video":
-            generate_genai_video(
-                args.prompt,
-                model=args.model,
-                aspect_ratio=args.aspect_ratio,
-                duration=args.duration,
-                resolution=args.resolution,
-                first_frame=args.first_frame,
-                last_frame=args.last_frame,
-                reference_images=args.ref_images,
-                video_input=args.video_input,
-                extend_video=args.extend_video,
-                video_references=args.video_refs,
-                task=args.task,
-                strip_audio=args.strip_audio,
-                previous_interaction_id=args.previous_interaction_id,
-                timeout=args.timeout,
-                project=args.project,
-                channel=getattr(args, "channel", None),
-                workspace_root=getattr(args, "output_dir", None),
-                output_path=args.output,
-                slug=args.slug,
-            )
-            return
+    if action == "image":
+        generate_genai_image(
+            args.prompt,
+            reference_images=args.inputs,
+            model=args.model,
+            aspect_ratio=args.aspect_ratio,
+            image_size=args.size,
+            mime_type=args.mime,
+            previous_interaction_id=args.previous_interaction_id,
+            project=args.project,
+            channel=getattr(args, "channel", None),
+            workspace_root=getattr(args, "output_dir", None),
+            output_path=args.output,
+            slug=args.slug,
+        )
+        return
 
-        if action == "tts":
-            generate_genai_tts(
-                args.text,
-                turns_file=args.turns_json,
-                voice=args.voice,
-                style=args.style,
-                speakers=args.speakers,
-                model=args.model,
-                normalize_wav=not args.no_normalize,
-                project=args.project,
-                channel=getattr(args, "channel", None),
-                workspace_root=getattr(args, "output_dir", None),
-                output_path=args.output,
-                slug=args.slug,
-            )
-            return
+    if action == "video":
+        generate_genai_video(
+            args.prompt,
+            model=args.model,
+            aspect_ratio=args.aspect_ratio,
+            duration=args.duration,
+            resolution=args.resolution,
+            first_frame=args.first_frame,
+            last_frame=args.last_frame,
+            reference_images=args.ref_images,
+            video_input=args.video_input,
+            extend_video=args.extend_video,
+            video_references=args.video_refs,
+            task=args.task,
+            strip_audio=args.strip_audio,
+            previous_interaction_id=args.previous_interaction_id,
+            timeout=args.timeout,
+            project=args.project,
+            channel=getattr(args, "channel", None),
+            workspace_root=getattr(args, "output_dir", None),
+            output_path=args.output,
+            slug=args.slug,
+        )
+        return
 
-        if action == "music":
-            generate_genai_music(
-                args.prompt,
-                reference_images=args.inputs,
-                model=args.model,
-                normalize_wav=not args.no_normalize,
-                project=args.project,
-                channel=getattr(args, "channel", None),
-                workspace_root=getattr(args, "output_dir", None),
-                output_path=args.output,
-                slug=args.slug,
-            )
-            return
-    except (
-        FileNotFoundError,
-        ValueError,
-        RuntimeError,
-        TimeoutError,
-        subprocess.CalledProcessError,
-    ) as exc:
-        print(f"Error: {sanitize_error(exc)}", file=sys.stderr)
-        sys.exit(1)
+    if action == "tts":
+        generate_genai_tts(
+            args.text,
+            turns_file=args.turns_json,
+            voice=args.voice,
+            style=args.style,
+            speakers=args.speakers,
+            model=args.model,
+            normalize_wav=not args.no_normalize,
+            project=args.project,
+            channel=getattr(args, "channel", None),
+            workspace_root=getattr(args, "output_dir", None),
+            output_path=args.output,
+            slug=args.slug,
+        )
+        return
+
+    if action == "music":
+        generate_genai_music(
+            args.prompt,
+            reference_images=args.inputs,
+            model=args.model,
+            normalize_wav=not args.no_normalize,
+            project=args.project,
+            channel=getattr(args, "channel", None),
+            workspace_root=getattr(args, "output_dir", None),
+            output_path=args.output,
+            slug=args.slug,
+        )
+        return
 
 
 def register(subparsers: argparse._SubParsersAction) -> None:

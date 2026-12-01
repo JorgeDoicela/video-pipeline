@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from dataclasses import asdict
 
 from video_pipeline.audio.transcribe import parse_replacements
@@ -120,57 +119,53 @@ def register_profiles_subparsers(
 def dispatch_profiles_action(args: argparse.Namespace, action_attr: str = "profile_action") -> None:
     action = getattr(args, action_attr, None)
     ws_arg = getattr(args, "output_dir", None)
-    try:
-        if not action or action == "list":
-            print_profiles_table(
-                list_profiles(workspace_root=ws_arg), as_json=getattr(args, "json", False)
-            )
-            return
-        if action == "show":
-            profile = load_profile(args.profile, workspace_root=ws_arg)
-            print(json.dumps(asdict(profile), indent=2, ensure_ascii=False))
-            return
-        if action == "init":
-            parsed_overrides = parse_set_overrides(args.overrides)
-            parsed_replacements = parse_replacements(getattr(args, "replacements", None))
-            slug = sanitize_slug(args.slug, label="slug de perfil")
-            ch_path = sanitize_channel_path(args.channel)
-            profile = ChannelProfile(
-                slug=slug,
-                name=(args.name or slug).strip(),
-                description=args.description.strip(),
-                channel=ch_path.as_posix() if ch_path else "",
-                template=args.template,
-                design=args.design,
-                style=args.style,
-                layout=args.layout,
-                motion=args.motion,
-                caption_style=args.caption_style,
-                overrides=parsed_overrides,
-                brand=args.brand.strip(),
-                category=args.category.strip(),
-                music=args.music,
-                music_volume=args.music_volume,
-                ambient_bed=args.ambient_bed,
-                voice_polish=args.voice_polish,
-                words_per_group=args.words_per_group,
-                whisper_model=getattr(args, "whisper_model", "base"),
-                language=getattr(args, "language", "es"),
-                whisper_prompt=getattr(args, "whisper_prompt", None),
-                whisper_hotwords=getattr(args, "whisper_hotwords", None),
-                replacements=parsed_replacements,
-                output_root=args.output_root,
-            )
-            saved = save_profile(
-                profile,
-                force=args.force,
-                workspace_root=ws_arg or args.output_root,
-                global_repo=getattr(args, "global_repo", False),
-            )
-            print(f"[Profiles] Perfil '{profile.slug}' guardado en: {saved}")
-    except (FileNotFoundError, FileExistsError, ValueError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    if not action or action == "list":
+        print_profiles_table(
+            list_profiles(workspace_root=ws_arg), as_json=getattr(args, "json", False)
+        )
+        return
+    if action == "show":
+        profile = load_profile(args.profile, workspace_root=ws_arg)
+        print(json.dumps(asdict(profile), indent=2, ensure_ascii=False))
+        return
+    if action == "init":
+        parsed_overrides = parse_set_overrides(args.overrides)
+        parsed_replacements = parse_replacements(getattr(args, "replacements", None))
+        slug = sanitize_slug(args.slug, label="slug de perfil")
+        ch_path = sanitize_channel_path(args.channel)
+        profile = ChannelProfile(
+            slug=slug,
+            name=(args.name or slug).strip(),
+            description=args.description.strip(),
+            channel=ch_path.as_posix() if ch_path else "",
+            template=args.template,
+            design=args.design,
+            style=args.style,
+            layout=args.layout,
+            motion=args.motion,
+            caption_style=args.caption_style,
+            overrides=parsed_overrides,
+            brand=args.brand.strip(),
+            category=args.category.strip(),
+            music=args.music,
+            music_volume=args.music_volume,
+            ambient_bed=args.ambient_bed,
+            voice_polish=args.voice_polish,
+            words_per_group=args.words_per_group,
+            whisper_model=getattr(args, "whisper_model", "base"),
+            language=getattr(args, "language", "es"),
+            whisper_prompt=getattr(args, "whisper_prompt", None),
+            whisper_hotwords=getattr(args, "whisper_hotwords", None),
+            replacements=parsed_replacements,
+            output_root=args.output_root,
+        )
+        saved = save_profile(
+            profile,
+            force=args.force,
+            workspace_root=ws_arg or args.output_root,
+            global_repo=getattr(args, "global_repo", False),
+        )
+        print(f"[Profiles] Perfil '{profile.slug}' guardado en: {saved}")
 
 
 def handle_history(args: argparse.Namespace) -> None:

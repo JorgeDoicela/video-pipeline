@@ -3,11 +3,44 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from video_pipeline.domain.paths import sanitize_channel_path
+
 CATALOG_FILENAME = "catalog.jsonl"
+
+
+@contextmanager
+def _locked_append_file(path: Path):
+    """Abre un archivo en modo append con lock inter-proceso portable (fcntl / msvcrt)."""
+    with open(path, "a+", encoding="utf-8") as fh:
+        if os.name == "nt":
+            import msvcrt
+
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+            fh.seek(0, os.SEEK_END)
+            try:
+                yield fh
+                fh.flush()
+            finally:
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            fh.seek(0, os.SEEK_END)
+            try:
+                yield fh
+                fh.flush()
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
 
 
 def record_history_event(
@@ -54,7 +87,7 @@ def record_history_event(
         "project_dir": rel_dir,
         "output_video": str(output_video) if output_video else "",
     }
-    with open(catalog_path, "a", encoding="utf-8") as fh:
+    with _locked_append_file(catalog_path) as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return catalog_path
 
@@ -70,20 +103,32 @@ def load_history(
     if not catalog_path.exists():
         return []
 
+    norm_channel: str | None = None
+    if channel:
+        ch_rel = sanitize_channel_path(channel)
+        norm_channel = ch_rel.as_posix() if ch_rel else channel.strip()
+
     records: list[dict[str, Any]] = []
-    for line in catalog_path.read_text(encoding="utf-8").splitlines():
-        raw = line.strip()
-        if not raw:
-            continue
-        try:
-            item = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
-        if channel and item.get("channel") != channel:
-            continue
-        if profile and item.get("profile") != profile:
-            continue
-        records.append(item)
+    with open(catalog_path, encoding="utf-8") as fh:
+        for line_no, line in enumerate(fh, start=1):
+            raw = line.strip()
+            if not raw:
+                continue
+            try:
+                item = json.loads(raw)
+            except json.JSONDecodeError:
+                print(
+                    f"[History] Advertencia: línea corrupta #{line_no} omitida en '{catalog_path}'.",
+                    file=sys.stderr,
+                )
+                continue
+            if not isinstance(item, dict):
+                continue
+            if norm_channel and item.get("channel") != norm_channel:
+                continue
+            if profile and item.get("profile") != profile:
+                continue
+            records.append(item)
 
     records.reverse()
     if limit is not None and limit > 0:

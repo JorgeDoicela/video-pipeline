@@ -71,15 +71,18 @@ def export_nle_package(
     # 1. Obtener o renderizar videos fuente (compuesto único o capas bg + overlay alfa)
     master_bg_video: Path
     master_overlay_video: Path | None = None
+    exported_clips: list[ExportedClip] = []
+    tmp_bg_html: Path | None = None
+    tmp_ov_html: Path | None = None
 
-    if split_layers:
-        pnpm_bin = _resolve_pnpm_bin()
-        orig_html = html_path.read_text(encoding="utf-8")
-        tmp_bg_html = project_dir / "_nle_bg.html"
-        tmp_ov_html = project_dir / "_nle_overlay.html"
-        master_bg_video = export_dir / "_master_bg.mp4"
-        master_overlay_video = export_dir / f"_master_overlay.{alpha_format}"
-        try:
+    try:
+        if split_layers:
+            pnpm_bin = _resolve_pnpm_bin()
+            orig_html = html_path.read_text(encoding="utf-8")
+            tmp_bg_html = project_dir / "_nle_bg.html"
+            tmp_ov_html = project_dir / "_nle_overlay.html"
+            master_bg_video = export_dir / "_master_bg.mp4"
+            master_overlay_video = export_dir / f"_master_overlay.{alpha_format}"
             tmp_bg_html.write_text(build_layer_html(orig_html, "bg"), encoding="utf-8")
             tmp_ov_html.write_text(build_layer_html(orig_html, "overlay"), encoding="utf-8")
             print("[NLE] Renderizando capa 1/2: Fondo y 3D limpio...")
@@ -122,35 +125,29 @@ def export_nle_package(
                 check=True,
                 cwd=str(REPO_ROOT),
             )
-        finally:
-            for tmp_file in (tmp_bg_html, tmp_ov_html):
-                if tmp_file.exists():
-                    tmp_file.unlink()
-    else:
-        default_mp4 = project_dir / f"video_{project_dir.name}.mp4"
-        if rerender or not default_mp4.is_file():
-            pnpm_bin = _resolve_pnpm_bin()
-            print(f"[NLE] Renderizando video base -> {default_mp4.name}...")
-            subprocess.run(
-                [
-                    pnpm_bin,
-                    "exec",
-                    "hyperframes",
-                    "render",
-                    str(project_dir.resolve()),
-                    "-f",
-                    str(fps),
-                    "-o",
-                    str(default_mp4.resolve()),
-                ],
-                check=True,
-                cwd=str(REPO_ROOT),
-            )
-        master_bg_video = default_mp4
+        else:
+            default_mp4 = project_dir / f"video_{project_dir.name}.mp4"
+            if rerender or not default_mp4.is_file():
+                pnpm_bin = _resolve_pnpm_bin()
+                print(f"[NLE] Renderizando video base -> {default_mp4.name}...")
+                subprocess.run(
+                    [
+                        pnpm_bin,
+                        "exec",
+                        "hyperframes",
+                        "render",
+                        str(project_dir.resolve()),
+                        "-f",
+                        str(fps),
+                        "-o",
+                        str(default_mp4.resolve()),
+                    ],
+                    check=True,
+                    cwd=str(REPO_ROOT),
+                )
+            master_bg_video = default_mp4
 
-    # 2. Segmentar clips de video por escena/acto (sin audio incrustado)
-    exported_clips: list[ExportedClip] = []
-    try:
+        # 2. Segmentar clips de video por escena/acto (sin audio incrustado)
         for seg in segments:
             s_fr, dur_fr = _compute_segment_frames(seg, fps)
             suffix = "_bg" if split_layers else ""
@@ -168,10 +165,16 @@ def export_nle_package(
                 ExportedClip(segment=seg, video_path=clip_out, overlay_path=ov_out)
             )
     finally:
-        # Limpiar siempre masters temporales en modo split_layers, incluso si falla FFmpeg
+        # Limpiar siempre HTMLs y masters temporales en modo split_layers, incluso si falla capa 2 o FFmpeg
+        for tmp_html in (tmp_bg_html, tmp_ov_html):
+            if tmp_html is not None and tmp_html.exists():
+                tmp_html.unlink()
         if split_layers:
-            for tmp_master in (master_bg_video, master_overlay_video):
-                if tmp_master is not None and tmp_master.exists():
+            for tmp_master in (
+                export_dir / "_master_bg.mp4",
+                export_dir / f"_master_overlay.{alpha_format}",
+            ):
+                if tmp_master.exists():
                     tmp_master.unlink()
 
     # 3. Exportar stems de audio WAV independientes

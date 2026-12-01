@@ -26,6 +26,7 @@ def _render_image_cutout(
     src_attr = html.escape(src_raw, quote=True)
 
     title = html.escape(str(props.get("title", "")), quote=False)
+    title_attr = html.escape(str(props.get("title", "")), quote=True)
     subtitle = html.escape(str(props.get("subtitle", "")), quote=False)
     max_width = int(props.get("max_width", 720))
     float_motion = bool(props.get("float_motion", True))
@@ -37,7 +38,7 @@ def _render_image_cutout(
     <div id="{scene_id}_cutout_wrap" class="ng-cutout-wrap">
       <div id="{scene_id}_cutout_stage" class="ng-cutout-stage">
         <img id="{scene_id}_cutout_img" class="ng-cutout-img" src="{src_attr}"
-          style="max-width: {max_width}px;" alt="{title}" data-layout-ignore />
+          style="max-width: {max_width}px;" alt="{title_attr}" data-layout-ignore />
       </div>
       {title_html}
       {sub_html}
@@ -110,7 +111,7 @@ def _render_scene_3d(
             "height": height,
         },
         ensure_ascii=False,
-    )
+    ).replace("</", "<\\/")
 
     loader_import = (
         'import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";\n' if model_raw else ""

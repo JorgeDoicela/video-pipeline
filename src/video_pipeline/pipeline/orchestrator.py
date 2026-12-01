@@ -103,7 +103,9 @@ def produce_pipeline(
     channel: str | None = None,
     output_dir: str | Path | None = None,
     dated: bool = False,
-):
+    device: str = "cpu",
+    allow_check_warnings: bool = False,
+) -> Path:
     """Ejecuta la tubería de producción completa de extremo a extremo."""
     start_time = time.time()
     input_path = Path(input_media).resolve()
@@ -200,6 +202,13 @@ def produce_pipeline(
         print(f"  Overrides    (N3)  : {merged_overrides}")
     print("=" * 65 + "\n")
 
+    # Respaldar storyboard en memoria antes de create_project(force=True) para no perderlo si vivía en el proyecto
+    preserved_storyboard_bytes: bytes | None = None
+    if storyboard_path:
+        src_sb_pre = Path(storyboard_path).resolve()
+        if src_sb_pre.is_file():
+            preserved_storyboard_bytes = src_sb_pre.read_bytes()
+
     # 1. Scaffolding del Proyecto con el Diseño Macro y Variantes Seleccionadas
     print("--> [Paso 1/5] Inicializando estructura y arquitectura de diseño del proyecto...")
     project_dir = create_project(
@@ -232,7 +241,12 @@ def produce_pipeline(
         cut_video_path = project_dir / ("cut.wav" if is_audio_only else "cut.mp4")
         print("\n--> [Paso 2/5] Analizando pausas y recortando silencios...")
         total_dur = get_media_duration(str(input_path))
-        silences = detect_silence(str(input_path), noise_db=noise_db, min_duration=min_silence)
+        silences = detect_silence(
+            str(input_path),
+            noise_db=noise_db,
+            min_duration=min_silence,
+            total_duration=total_dur,
+        )
         keep_intervals = compute_keep_intervals(total_dur, silences)
         cut_and_concat(str(input_path), str(cut_video_path), keep_intervals)
 
@@ -242,13 +256,13 @@ def produce_pipeline(
 
     # 3. Transcripción con Whisper (Timestamps palabra por palabra)
     transcript_path = project_dir / "transcript.json"
-    print("\n--> [Paso 3/5] Transcribiendo audio con faster-whisper (int8)...")
+    print(f"\n--> [Paso 3/5] Transcribiendo audio con faster-whisper (device={device})...")
     transcribe(
         audio_path=str(cut_video_path),
         output_path=str(transcript_path),
         model_size=effective_whisper_model,
         language=effective_language,
-        device="cpu",
+        device=device,
         initial_prompt=effective_prompt,
         hotwords=effective_hotwords,
         replacements=merged_replacements or None,
@@ -260,7 +274,10 @@ def produce_pipeline(
     if storyboard_path:
         src_sb = Path(storyboard_path).resolve()
         dest_sb = (project_dir / "storyboard.json").resolve()
-        if src_sb.is_file() and src_sb != dest_sb:
+        if preserved_storyboard_bytes is not None:
+            dest_sb.write_bytes(preserved_storyboard_bytes)
+            effective_sb_path = dest_sb
+        elif src_sb.is_file() and src_sb != dest_sb:
             shutil.copy2(src_sb, dest_sb)
             effective_sb_path = dest_sb
         else:
@@ -303,10 +320,14 @@ def produce_pipeline(
 
     # 4b. Compilación de Storyboard Multi-Escena + Mezcla de Voz y SFX (si aplica)
     if effective_sb_path is None and auto_storyboard:
+        from video_pipeline.export.segments import read_composition_meta
+
+        comp_w, comp_h, _ = read_composition_meta(project_dir / "index.html")
+        detected_aspect = "16:9" if comp_w >= comp_h else "9:16"
         generated_sb = build_storyboard_from_transcript(
             transcript_data,
             title=title or project_name,
-            aspect_ratio="16:9" if "16_9" in effective_template else "9:16",
+            aspect_ratio=detected_aspect,
         )
         effective_sb_path = project_dir / "storyboard.json"
         effective_sb_path.write_text(
@@ -369,13 +390,19 @@ def produce_pipeline(
     # 5. Auditoría de Estándares HyperFrames (WCAG AA, Motion, Layout)
     print("\n--> [Paso 5/5] Auditando estándares con hyperframes check...")
     pnpm_bin = resolve_pnpm()
+    history_status = "ok"
     try:
         run_command(
             [pnpm_bin, "exec", "hyperframes", "check", str(project_dir.resolve())],
             cwd=REPO_ROOT,
         )
     except subprocess.CalledProcessError:
-        print("\nAdvertencia: El linter de HyperFrames reportó observaciones en el proyecto.")
+        if not allow_check_warnings:
+            raise
+        history_status = "warning"
+        print(
+            "\nAdvertencia: El linter de HyperFrames reportó observaciones (--allow-check-warnings activo)."
+        )
 
     # 6. Renderizado de Producción (Opcional)
     final_output = (project_dir / f"video_{project_dir.name}.mp4").resolve()
@@ -410,6 +437,7 @@ def produce_pipeline(
         motion=resolved_motion,
         duration=cut_dur if cut_dur > 0 else None,
         output_video=final_output if auto_render else None,
+        status=history_status,
     )
 
     elapsed = time.time() - start_time
@@ -438,3 +466,4 @@ def produce_pipeline(
         print("Comando para renderizar MP4:")
         print(f"  pnpm exec hyperframes render {project_dir} -o {final_output}")
     print("=" * 65 + "\n")
+    return project_dir

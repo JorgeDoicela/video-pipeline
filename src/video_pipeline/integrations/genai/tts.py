@@ -147,7 +147,7 @@ def generate_genai_tts(
         speech_config = [{"voice": voice}]
 
     require_gemini_api_key()
-    genai, _, errors = _client.load_genai_sdk()
+    genai, _, _ = _client.load_genai_sdk()
     client = genai.Client(http_options={"api_version": "v1beta"})
 
     try:
@@ -158,7 +158,7 @@ def generate_genai_tts(
             generation_config={"speech_config": speech_config},
         )
     except Exception as exc:
-        raise RuntimeError(f"Error de Gemini API generando TTS: {sanitize_error(exc)}") from exc
+        raise RuntimeError(f"Error de Gemini API generando TTS: {sanitize_error(exc)}") from None
 
     out_audio = getattr(interaction, "output_audio", None)
     if not out_audio or not getattr(out_audio, "data", None):

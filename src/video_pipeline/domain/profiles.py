@@ -181,8 +181,9 @@ def resolve_profile_path(
     )
     available: list[str] = []
     for base in search_dirs:
-        candidate = base / f"{slug}.json"
-        if candidate.is_file():
+        base_resolved = base.resolve()
+        candidate = (base_resolved / f"{slug}.json").resolve()
+        if candidate.is_relative_to(base_resolved) and candidate.is_file():
             return candidate
         if base.exists():
             for p in sorted(base.glob("*.json")):
@@ -248,19 +249,22 @@ def save_profile(
     workspace externo activo (o en profiles/<slug>.json del repo solo si no hay workspace
     externo o se especifica global_repo=True).
     """
+    validated = _validate_profile_payload(asdict(profile), fallback_slug=profile.slug)
+    payload = asdict(validated)
     base = resolve_profile_write_dir(
         profiles_dir=profiles_dir,
         workspace_root=workspace_root,
         global_repo=global_repo,
     )
     base.mkdir(parents=True, exist_ok=True)
-    target = base / f"{profile.slug}.json"
+    base_resolved = base.resolve()
+    target = (base_resolved / f"{validated.slug}.json").resolve()
+    if not target.is_relative_to(base_resolved):
+        raise ValueError(f"Slug de perfil inválido '{validated.slug}' (path traversal bloqueado).")
     if target.exists() and not force:
         raise FileExistsError(
-            f"El perfil '{profile.slug}' ya existe en {target}. Usa --force para sobrescribir."
+            f"El perfil '{validated.slug}' ya existe en {target}. Usa --force para sobrescribir."
         )
-    payload = asdict(profile)
-    _validate_profile_payload(payload, fallback_slug=profile.slug)
     target.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return target
 

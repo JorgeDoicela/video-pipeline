@@ -84,7 +84,7 @@ def generate_genai_image(
     try:
         interaction = client.interactions.create(**create_kwargs)
     except Exception as exc:
-        raise RuntimeError(f"Error de Gemini API generando imagen: {sanitize_error(exc)}") from exc
+        raise RuntimeError(f"Error de Gemini API generando imagen: {sanitize_error(exc)}") from None
 
     out_img = getattr(interaction, "output_image", None)
     if not out_img or not getattr(out_img, "data", None):

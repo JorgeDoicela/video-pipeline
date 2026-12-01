@@ -186,6 +186,18 @@ def test_infinite_canvas_svg_draw_and_scene_3d_deterministic(tmp_path: Path, mon
     three_build.mkdir(parents=True)
     (three_build / "three.module.js").write_text("// stub three.module.js\n", encoding="utf-8")
     (three_build / "three.core.js").write_text("// stub three.core.js\n", encoding="utf-8")
+    mp_dir = (
+        fake_repo
+        / "node_modules"
+        / "hyperframes"
+        / "dist"
+        / "vendor"
+        / "npm"
+        / "gsap@3.15.0"
+        / "dist"
+    )
+    mp_dir.mkdir(parents=True)
+    (mp_dir / "MotionPathPlugin.min.js").write_text("// stub MotionPathPlugin\n", encoding="utf-8")
     monkeypatch.setattr("video_pipeline.scenes.asset_sync.REPO_ROOT", fake_repo)
 
     sb = StoryboardSpec(
@@ -271,6 +283,7 @@ def test_infinite_canvas_svg_draw_and_scene_3d_deterministic(tmp_path: Path, mon
     assert ".ng-3d-canvas" in injected
     assert (proj_dir / "assets" / "vendor" / "three.module.js").exists()
     assert (proj_dir / "assets" / "vendor" / "three.core.js").exists()
+    assert (proj_dir / "assets" / "vendor" / "MotionPathPlugin.min.js").exists()
 
     # Fail-fast si falta node_modules/three en lugar de omitir silenciosamente
     empty_repo = tmp_path / "empty_repo"
@@ -336,6 +349,13 @@ def test_video_clip_hybrid_component_modes_and_asset_sync(tmp_path: Path):
     html_file = proj_dir / "index.html"
     html_file.write_text(src_html.read_text(encoding="utf-8"), encoding="utf-8")
 
+    # Sin demo.mp4 en cascada debe fallar explícitamente (cero fallback silencioso a cut.mp4)
+    with pytest.raises(FileNotFoundError, match="demo.mp4"):
+        inject_storyboard_into_html(html_file, sb)
+
+    # Con demo.mp4 presente en el proyecto o cascada, la sincronización culmina con éxito
+    (proj_dir / "assets" / "videos").mkdir(parents=True, exist_ok=True)
+    (proj_dir / "assets" / "videos" / "demo.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
     inject_storyboard_into_html(html_file, sb)
     assert (proj_dir / "cut.mp4").exists()
     assert (proj_dir / "assets" / "videos" / "demo.mp4").exists()

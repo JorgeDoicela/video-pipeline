@@ -17,7 +17,10 @@ class SortingBarsScene(Scene):
         apply_pipeline_background(self, p)
 
         header = build_scene_header(
-            "Ordenamiento Paso a Paso", "Algoritmo · Comparación e Intercambio", p, vertical=vertical
+            "Ordenamiento Paso a Paso",
+            "Algoritmo · Comparación e Intercambio",
+            p,
+            vertical=vertical,
         )
 
         values = [6, 2, 8, 4, 7, 3]
@@ -51,7 +54,9 @@ class SortingBarsScene(Scene):
             bars.append(VGroup(rect, num))
 
         self.play(FadeIn(header, shift=DOWN * 0.2), run_time=0.5)
-        self.play(LaggedStart(*[FadeIn(b, shift=UP * 0.25) for b in bars], lag_ratio=0.1), run_time=0.8)
+        self.play(
+            LaggedStart(*[FadeIn(b, shift=UP * 0.25) for b in bars], lag_ratio=0.1), run_time=0.8
+        )
 
         # Bubble Sort real animado (ordenando los elementos en vivo)
         arr = list(values)
@@ -78,16 +83,16 @@ class SortingBarsScene(Scene):
                     run_time=0.12,
                 )
             self.play(
-                bars[end][0].animate.set_stroke(p["accent_secondary"], width=3.5).set_fill(
-                    p["accent_secondary"], opacity=0.22
-                ),
+                bars[end][0]
+                .animate.set_stroke(p["accent_secondary"], width=3.5)
+                .set_fill(p["accent_secondary"], opacity=0.22),
                 run_time=0.18,
             )
 
         self.play(
-            bars[0][0].animate.set_stroke(p["accent_secondary"], width=3.5).set_fill(
-                p["accent_secondary"], opacity=0.22
-            ),
+            bars[0][0]
+            .animate.set_stroke(p["accent_secondary"], width=3.5)
+            .set_fill(p["accent_secondary"], opacity=0.22),
             run_time=0.25,
         )
         self.wait(0.8)

@@ -59,7 +59,8 @@ def _render_canvas_fx(
         effect = "particles"
     title = html.escape(str(props.get("title", "")), quote=False)
     subtitle = html.escape(str(props.get("subtitle", "")), quote=False)
-    accent_hex = html.escape(str(props.get("color", "#38bdf8")), quote=False)
+    accent_raw = str(props.get("color", "#38bdf8")).strip() or "#38bdf8"
+    accent_js = json.dumps(accent_raw, ensure_ascii=False).replace("</", "<\\/")
 
     title_html = f'<div class="ng-canvas-title">{title}</div>' if title else ""
     sub_html = f'<div class="ng-spot-sub">{subtitle}</div>' if subtitle else ""
@@ -79,7 +80,7 @@ def _render_canvas_fx(
         f'  const ctx = cvs.getContext("2d");\n'
         f"  const W = cvs.width, H = cvs.height;\n"
         f'  const mode = "{effect}";\n'
-        f'  const col = "{accent_hex}";\n'
+        f"  const col = {accent_js};\n"
         f"  const proxy = {{ p: 0 }};\n"
         f"  const draw = (p) => {{\n"
         f"    ctx.clearRect(0, 0, W, H);\n"
@@ -476,10 +477,13 @@ def _render_svg_draw(
     title_html = f'<div class="ng-draw-title">{title}</div>' if title else ""
     sub_html = f'<div class="ng-spot-sub">{subtitle}</div>' if subtitle else ""
 
+    aria_label = html.escape(
+        str(props.get("title", "")).strip() or "Diagrama vectorial", quote=True
+    )
     markup = f"""
     <div id="{scene_id}_draw_wrap" class="ng-draw-wrap">
       {title_html}
-      <svg id="{scene_id}_draw_svg" class="ng-draw-svg" viewBox="{view_box}" role="img" aria-label="{title or "Diagrama vectorial"}">
+      <svg id="{scene_id}_draw_svg" class="ng-draw-svg" viewBox="{view_box}" role="img" aria-label="{aria_label}">
         {"".join(svg_elems)}
         {head_svg}
       </svg>

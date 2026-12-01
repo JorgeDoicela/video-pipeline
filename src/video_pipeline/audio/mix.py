@@ -7,6 +7,7 @@ Posiciona cada efecto de sonido en el milisegundo exacto de su evento GSAP con l
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,12 +92,14 @@ def build_sfx_mix_command(
         cmd.extend(["-stream_loop", "-1", "-i", str(music_path)])
         m_idx = next_input_idx
         next_input_idx += 1
-        fade_out_st = max(0.0, total_duration - 0.5)
+        fade_in_d = min(0.35, total_duration / 2.0)
+        fade_out_d = min(0.5, total_duration / 2.0)
+        fade_out_st = max(0.0, total_duration - fade_out_d)
         if voice_path is not None:
             filter_parts.append(
                 f"[{m_idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                f"atrim=0:{total_duration:.3f},afade=t=in:st=0:d=0.35,"
-                f"afade=t=out:st={fade_out_st:.3f}:d=0.5,volume={music_volume:.2f}[music_raw]"
+                f"atrim=0:{total_duration:.3f},afade=t=in:st=0:d={fade_in_d:g},"
+                f"afade=t=out:st={fade_out_st:.3f}:d={fade_out_d:g},volume={music_volume:.2f}[music_raw]"
             )
             filter_parts.append(
                 "[music_raw][sc]sidechaincompress="
@@ -105,8 +108,8 @@ def build_sfx_mix_command(
         else:
             filter_parts.append(
                 f"[{m_idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
-                f"atrim=0:{total_duration:.3f},afade=t=in:st=0:d=0.35,"
-                f"afade=t=out:st={fade_out_st:.3f}:d=0.5,volume={music_volume:.2f}[music_bed]"
+                f"atrim=0:{total_duration:.3f},afade=t=in:st=0:d={fade_in_d:g},"
+                f"afade=t=out:st={fade_out_st:.3f}:d={fade_out_d:g},volume={music_volume:.2f}[music_bed]"
             )
         mix_labels.append("[music_bed]")
 
@@ -177,17 +180,20 @@ def mix_storyboard_audio(
 
     resolved_events: list[tuple[Path, float, float]] = []
     for ev in events:
-        if ev.sfx not in sfx_map:
+        sfx_key = ev.sfx.strip().lower()
+        if sfx_key not in sfx_map:
             print(
                 f"[AudioMix] Advertencia: SFX '{ev.sfx}' no reconocido, omitido.", file=sys.stderr
             )
             continue
-        resolved_events.append((sfx_map[ev.sfx], ev.time_sec, ev.volume))
+        resolved_events.append((sfx_map[sfx_key], ev.time_sec, ev.volume))
 
     effective_music = resolve_music_source(music_path, project_dir=project_dir)
     if effective_music is None and ambient_bed and "drone" in sfx_map:
         effective_music = sfx_map["drone"]
 
+    if Path(output_name).name != output_name or output_name in {".", ".."}:
+        raise ValueError(f"Nombre de salida inválido para mezcla de audio: '{output_name}'.")
     output_wav = project_dir / output_name
     ffmpeg_bin = resolve_ffmpeg()
     cmd = build_sfx_mix_command(
@@ -200,7 +206,24 @@ def mix_storyboard_audio(
         music_volume=music_volume,
         voice_polish=voice_polish,
     )
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    with tempfile.TemporaryDirectory(prefix="vp_mix_") as tmp_dir:
+        fc_idx = cmd.index("-filter_complex")
+        filter_graph = cmd[fc_idx + 1]
+        if len(filter_graph) > 4000:
+            script_path = Path(tmp_dir) / "filter_complex.txt"
+            script_path.write_text(filter_graph, encoding="utf-8")
+            cmd[fc_idx] = "-filter_complex_script"
+            cmd[fc_idx + 1] = str(script_path)
+        try:
+            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as exc:
+            err_tail = (
+                (exc.stderr or b"").decode("utf-8", errors="replace").strip().splitlines()[-8:]
+            )
+            detail = "\n".join(err_tail) if err_tail else str(exc)
+            raise RuntimeError(
+                f"Error de FFmpeg al mezclar audio ({output_wav.name}):\n{detail}"
+            ) from exc
     bed_info = f" + cama ({effective_music.name})" if effective_music else ""
     polish_info = " + voice-polish" if (voice_polish and voice_path is not None) else ""
     print(

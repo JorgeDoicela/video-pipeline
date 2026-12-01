@@ -68,9 +68,11 @@ def _sanitize_slug(raw: str) -> str:
 def read_composition_meta(html_path: Path) -> tuple[int, int, float]:
     """Extrae (width, height, duration) desde el nodo raíz data-composition-id de index.html."""
     content = html_path.read_text(encoding="utf-8")
-    w_m = re.search(r'data-width="(\d+)"', content)
-    h_m = re.search(r'data-height="(\d+)"', content)
-    d_m = re.search(r'data-duration="([0-9.]+)"', content)
+    root_match = re.search(r'<div\b[^>]*\bdata-composition-id="main"[^>]*>', content)
+    scope = root_match.group(0) if root_match else content
+    w_m = re.search(r'data-width="(\d+)"', scope)
+    h_m = re.search(r'data-height="(\d+)"', scope)
+    d_m = re.search(r'data-duration="([0-9.]+)"', scope)
     width = int(w_m.group(1)) if w_m else 1920
     height = int(h_m.group(1)) if h_m else 1080
     duration = float(d_m.group(1)) if d_m else 10.0

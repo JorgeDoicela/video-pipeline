@@ -64,7 +64,7 @@ Iconos SVG monocromáticos con `viewBox="0 0 24 24"`, diseñados con `stroke="cu
 | **Docker** | `docker.svg` | Contenedores, imágenes y empaquetado OCI. |
 | **Kubernetes** | `kubernetes.svg` | Orquestación de clústeres, pods y servicios K8s. |
 | **Kafka** | `kafka.svg` | Event streaming, tópicos distribuidos, colas pub/sub. |
-| **Redis** | `redis.svg` | Caché en memoria, almacenes clave-valor ultrarrápidos. |
+| **Redis** | `redis.svg` | Caché en memoria, almacenes clave-valor de baja latencia. |
 | **Git** | `git.svg` | Control de versiones, branches, pipelines de CI/CD. |
 | **CPU** | `cpu.svg` | Procesamiento por hardware, métricas de carga, núcleos. |
 | **Terminal** | `terminal.svg` | Comandos CLI, shell de Linux, logs de sistema. |

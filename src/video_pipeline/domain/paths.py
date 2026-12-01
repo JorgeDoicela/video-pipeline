@@ -5,12 +5,34 @@ from __future__ import annotations
 import json
 import os
 import re
+import unicodedata
 from datetime import date
 from pathlib import Path
 
 from video_pipeline.domain.runtime import REPO_ROOT, resolve_project_dir
 
 WORKSPACE_ENV_VAR = "VIDEO_PIPELINE_WORKSPACE"
+VALID_ASSET_KINDS = frozenset(
+    {"icons", "maps", "images", "audio", "music", "models", "videos", "manim"}
+)
+_WINDOWS_RESERVED_NAMES = frozenset(
+    {
+        "con",
+        "prn",
+        "aux",
+        "nul",
+        *(f"com{i}" for i in range(1, 10)),
+        *(f"lpt{i}" for i in range(1, 10)),
+    }
+)
+
+
+def _validate_asset_kind(kind: str) -> str:
+    clean = kind.strip().lower()
+    if clean not in VALID_ASSET_KINDS:
+        valid = ", ".join(sorted(VALID_ASSET_KINDS))
+        raise ValueError(f"Tipo de asset inválido '{kind}'. Permitidos: {valid}.")
+    return clean
 
 
 def sanitize_slug(
@@ -21,8 +43,10 @@ def sanitize_slug(
     max_length: int | None = None,
     fallback: str | None = None,
 ) -> str:
-    """Convierte un nombre arbitrario en un slug seguro para directorios y archivos."""
-    slug = re.sub(r"[^a-zA-Z0-9_\-]+", sep, raw.strip().lower())
+    """Convierte un nombre arbitrario en un slug seguro para directorios y archivos (incl. Windows)."""
+    decomposed = unicodedata.normalize("NFKD", raw.strip().lower())
+    ascii_raw = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    slug = re.sub(r"[^a-zA-Z0-9_\-]+", sep, ascii_raw)
     slug = re.sub(rf"{re.escape(sep)}+", sep, slug).strip(sep)
     if max_length is not None and max_length > 0:
         slug = slug[:max_length].strip(sep)
@@ -30,6 +54,8 @@ def sanitize_slug(
         if fallback is not None:
             return fallback
         raise ValueError(f"El {label} '{raw}' no contiene caracteres alfanuméricos válidos.")
+    if slug in _WINDOWS_RESERVED_NAMES:
+        slug = f"_{slug}"
     return slug
 
 
@@ -112,14 +138,19 @@ def infer_workspace_root_from_project(project_dir: Path, channel: str | None = N
     """
     Infiere el directorio raíz del workspace al que pertenece un proyecto existente
     a partir de su ruta y su canal declarado (ej. '<ws>/clientes/acme/<slug>' -> '<ws>').
+    Verifica que la jerarquía padre coincida con los segmentos del canal antes de ascender.
     """
     resolved = project_dir.resolve()
     channel_rel = sanitize_channel_path(channel)
-    depth = len(channel_rel.parts) if channel_rel else 0
+    if not channel_rel:
+        return resolved.parent
+    depth = len(channel_rel.parts)
     parent = resolved.parent
-    for _ in range(depth):
-        parent = parent.parent
-    return parent
+    if len(parent.parts) >= depth and tuple(parent.parts[-depth:]) == channel_rel.parts:
+        for _ in range(depth):
+            parent = parent.parent
+        return parent
+    return resolved.parent
 
 
 def infer_project_ancestors(
@@ -213,6 +244,7 @@ def resolve_asset_search_dirs(
       3. <workspace_root>/assets/<kind> (explícito, inferido o VIDEO_PIPELINE_WORKSPACE)
       4. <REPO_ROOT>/assets/<kind> (librería semilla del motor)
     """
+    kind = _validate_asset_kind(kind)
     root_base = base_dir or REPO_ROOT
     candidates: list[Path] = []
 
@@ -260,7 +292,16 @@ def find_asset_in_cascade(
     base_dir: Path | None = None,
 ) -> Path | None:
     """Busca el primer archivo existente en la cascada de assets (proyecto -> canal -> workspace -> repo)."""
+    kind = _validate_asset_kind(kind)
     names = (filenames,) if isinstance(filenames, str) else filenames
+    safe_names: list[str] = []
+    for raw_name in names:
+        p = Path(raw_name)
+        if p.is_absolute() or ".." in p.parts or len(p.parts) != 1:
+            continue
+        safe_names.append(p.name)
+    if not safe_names:
+        return None
     for directory in resolve_asset_search_dirs(
         kind,
         project_dir=project_dir,
@@ -268,9 +309,10 @@ def find_asset_in_cascade(
         workspace_root=workspace_root,
         base_dir=base_dir,
     ):
-        for name in names:
-            candidate = directory / name
-            if candidate.is_file():
+        dir_resolved = directory.resolve()
+        for name in safe_names:
+            candidate = (dir_resolved / name).resolve()
+            if candidate.is_relative_to(dir_resolved) and candidate.is_file():
                 return candidate
     return None
 
@@ -291,6 +333,7 @@ def resolve_asset_write_dir(
       4. Si VIDEO_PIPELINE_WORKSPACE está configurado -> <workspace>/assets/<kind>
       5. Fallback local -> <REPO_ROOT>/assets/<kind>
     """
+    kind = _validate_asset_kind(kind)
     root_base = base_dir or REPO_ROOT
     if project is not None:
         return resolve_project_dir(project, base_dir=root_base) / "assets" / kind

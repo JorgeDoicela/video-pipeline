@@ -14,6 +14,8 @@ from video_pipeline.design.facade import (
     CAPTION_STYLES,
     DEFAULT_DESIGN,
     DESIGN_SYSTEMS,
+    LAYOUT_VARIANTS,
+    MOTION_PROFILES,
     THEMES,
     apply_style_to_project,
 )
@@ -34,14 +36,29 @@ def sanitize_project_name(name: str) -> str:
 
 
 def update_composition_duration(html_path: Path, duration: float) -> None:
-    """Actualiza data-duration en el nodo raíz y en etiquetas <video>/<audio> sincronizadas."""
+    """Actualiza data-duration en el nodo raíz data-composition-id='main' y en <video>/<audio> base."""
     if not html_path.exists():
         return
     formatted_dur = f"{round(duration, 2):g}"
     content = html_path.read_text(encoding="utf-8")
+
+    def _replace_dur_in_tag(match: re.Match[str]) -> str:
+        return re.sub(
+            r'data-duration="[0-9.]+"',
+            f'data-duration="{formatted_dur}"',
+            match.group(0),
+            count=1,
+        )
+
     content = re.sub(
-        r'data-duration="[0-9.]+"',
-        f'data-duration="{formatted_dur}"',
+        r'<div\b[^>]*\bdata-composition-id="main"[^>]*>',
+        _replace_dur_in_tag,
+        content,
+        count=1,
+    )
+    content = re.sub(
+        r'<(?:video|audio)\b[^>]*\bdata-duration="[0-9.]+"[^>]*>',
+        _replace_dur_in_tag,
         content,
     )
     html_path.write_text(content, encoding="utf-8")
@@ -116,6 +133,17 @@ def create_project(
     if effective_style is not None and effective_style not in THEMES:
         raise ValueError(
             f"El estilo '{effective_style}' no existe. Estilos disponibles: {', '.join(THEMES.keys())}."
+        )
+
+    if effective_layout is not None and effective_layout not in LAYOUT_VARIANTS:
+        raise ValueError(
+            f"El layout '{effective_layout}' no existe. Opciones: {', '.join(LAYOUT_VARIANTS.keys())}."
+        )
+
+    if effective_motion is not None and effective_motion not in MOTION_PROFILES:
+        raise ValueError(
+            f"El perfil de movimiento '{effective_motion}' no existe. "
+            f"Opciones: {', '.join(MOTION_PROFILES.keys())}."
         )
 
     if effective_caption_style is not None and effective_caption_style not in CAPTION_STYLES:

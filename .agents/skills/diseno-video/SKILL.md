@@ -256,10 +256,10 @@ Para producir, estilizar, validar y renderizar proyectos:
    ```
    No se permiten errores de contraste, overlap, layout ni recursos multimedia huérfanos.
 
-4. **Verificación de la Suite de Pruebas y Linter (138 tests, incluyendo gobernanza y contrato de las 7 plantillas):**
+4. **Verificación de la Suite de Pruebas y Linter (incluyendo gobernanza, CLI y contrato de las 7 plantillas):**
    ```bash
-   uv run --extra dev ruff check src tests
-   uv run --extra dev ruff format --check src tests
+   uv run --extra dev ruff check src tests examples
+   uv run --extra dev ruff format --check src tests examples
    uv run --extra dev pytest tests
    ```
 

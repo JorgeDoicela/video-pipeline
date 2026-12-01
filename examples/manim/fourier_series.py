@@ -104,10 +104,7 @@ class FourierSeriesScene(Scene):
                         wave_start_x,
                         wave_y_base
                         + sum(
-                            base_r
-                            * (4.0 / (n * math.pi))
-                            * 0.55
-                            * math.sin(n * phase.get_value())
+                            base_r * (4.0 / (n * math.pi)) * 0.55 * math.sin(n * phase.get_value())
                             for n in harmonics
                         ),
                         0.0,

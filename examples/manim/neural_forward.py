@@ -97,5 +97,7 @@ class NeuralForwardScene(Scene):
             self.play(*pulses, run_time=0.85)
             self.play(*target_glow, run_time=0.35)
 
-        self.play(Indicate(layers[-1][0], color=p["accent_warning"], scale_factor=1.35), run_time=0.7)
+        self.play(
+            Indicate(layers[-1][0], color=p["accent_warning"], scale_factor=1.35), run_time=0.7
+        )
         self.wait(0.8)

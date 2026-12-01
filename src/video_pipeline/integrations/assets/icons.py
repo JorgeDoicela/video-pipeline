@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import urllib.error
 import urllib.parse
 from pathlib import Path
@@ -137,17 +136,47 @@ def ensure_base_icons(icons_dir: Path | None = None, force: bool = False) -> dic
 
 def normalize_iconify_svg(raw_svg: str) -> str:
     """
-    Limpia y estandariza un SVG de Iconify para cumplir con las restricciones visuales:
-      - Cero cápsulas o fondos envolventes.
-      - Dimensiones desacopladas (eliminando width/height fijos en <svg> y conservando viewBox).
+    Limpia y estandariza un SVG de Iconify para cumplir con las restricciones visuales y de seguridad:
+      - Elimina nodos ejecutables (<script>, <foreignObject>) y atributos de evento on*.
+      - Dimensiones desacopladas (eliminando width/height fijos únicamente en la raíz <svg> y conservando viewBox).
       - Color adaptativo heredado del token de acento o currentColor.
     """
+    import xml.etree.ElementTree as ET
+
     svg = raw_svg.strip()
     if "<svg" not in svg.lower():
         raise ValueError("El contenido descargado no es un documento SVG válido.")
-    svg = re.sub(r'\swidth="[^"]*"', "", svg, count=1)
-    svg = re.sub(r'\sheight="[^"]*"', "", svg, count=1)
-    return svg + "\n"
+    try:
+        ET.register_namespace("", "http://www.w3.org/2000/svg")
+        root = ET.fromstring(svg)
+    except ET.ParseError as exc:
+        raise ValueError(
+            f"El documento SVG descargado tiene sintaxis XML inválida: {exc}"
+        ) from None
+
+    root_tag = root.tag.rsplit("}", 1)[-1].lower()
+    if root_tag != "svg":
+        raise ValueError("El elemento raíz del contenido descargado no es <svg>.")
+
+    root.attrib.pop("width", None)
+    root.attrib.pop("height", None)
+
+    forbidden_tags = {"script", "foreignobject"}
+
+    def _sanitize_tree(node: ET.Element) -> None:
+        for attr_name in list(node.attrib):
+            local_attr = attr_name.rsplit("}", 1)[-1].lower()
+            if local_attr.startswith("on"):
+                del node.attrib[attr_name]
+        for child in list(node):
+            child_tag = child.tag.rsplit("}", 1)[-1].lower()
+            if child_tag in forbidden_tags:
+                node.remove(child)
+            else:
+                _sanitize_tree(child)
+
+    _sanitize_tree(root)
+    return ET.tostring(root, encoding="unicode") + "\n"
 
 
 def fetch_icon(

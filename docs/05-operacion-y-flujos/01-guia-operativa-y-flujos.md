@@ -314,7 +314,7 @@ $env:VIDEO_PIPELINE_WORKSPACE = "..\video-studio"
 export VIDEO_PIPELINE_WORKSPACE="../video-studio"
 ```
 
-Todos los subcomandos (`produce`, `scaffold`, `style`, `storyboard`, `check`, `render`, `history`, `profiles`, `assets`, `genai`, `manim`) respetan el workspace externo sin escribir archivos dentro del repositorio motor:
+Todos los subcomandos respetan el workspace externo sin escribir archivos dentro del repositorio motor: los comandos de creación/gestión (`produce`, `scaffold`, `history`, `profiles`, `assets`, `manim`, `genai`) aceptan explícitamente `--output-dir` además de `VIDEO_PIPELINE_WORKSPACE`, mientras que los comandos que operan sobre un proyecto existente (`style`, `storyboard`, `check`, `render`, `export-nle`) resuelven automáticamente el proyecto contra `VIDEO_PIPELINE_WORKSPACE` o la ruta directa recibida:
 
 * **Perfiles aislados:** cuando `VIDEO_PIPELINE_WORKSPACE` (o `--output-dir`) está activo, `profiles init` escribe en `<workspace>/profiles/<slug>.json`, y `profiles list/show` y `--profile` resuelven en cascada (`<workspace>/profiles/` > `profiles/` semilla del motor).
 * **Cascada de assets multi-negocio:** al compilar storyboards, mezclar audio o renderizar Manim, los recursos (`icons/`, `maps/`, `images/`, `audio/`, `music/`, `models/`, `videos/`, `manim/`) se resuelven en orden estricto:

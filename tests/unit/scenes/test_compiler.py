@@ -86,7 +86,7 @@ def test_load_storyboard_and_extract_sfx(tmp_path: Path):
 def test_inject_storyboard_is_idempotent_and_respects_clean_aesthetics(tmp_path: Path):
     base_html = """<!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><title>Test</title></head>
+<head><meta charset="utf-8"><title>Test</title><style></style></head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1080" data-height="1920">
 <!-- @scenes:start -->

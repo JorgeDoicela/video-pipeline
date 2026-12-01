@@ -78,6 +78,8 @@ def group_words(
     words_per_group palabras), cortando ante pausas superiores a pause_threshold y respetando
     cierres naturales de frase (puntuación fuerte o coma tras >= 2 palabras).
     """
+    if words_per_group < 1:
+        raise ValueError(f"words_per_group debe ser >= 1 (recibido: {words_per_group}).")
     if not words:
         return []
 
@@ -121,28 +123,35 @@ def group_words(
     return groups
 
 
-def export_srt(groups: list[list[dict]], output_path: Path):
+def _sanitize_subtitle_text(text: str) -> str:
+    """Evita secuencias '-->' que corrompen bloques de tiempo en archivos SRT/VTT."""
+    return text.replace("-->", "->")
+
+
+def export_srt(groups: list[list[dict]], output_path: Path) -> None:
     """Genera archivo de subtítulos estándar SRT."""
     lines = []
     for idx, group in enumerate(groups, start=1):
         start_ts = format_timestamp_srt(group[0]["start"])
         end_ts = format_timestamp_srt(group[-1]["end"])
-        text = " ".join(w["word"] for w in group)
+        text = _sanitize_subtitle_text(" ".join(w["word"] for w in group))
         lines.append(f"{idx}\n{start_ts} --> {end_ts}\n{text}\n")
 
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"[Captions] Subtítulos SRT exportados a: {output_path.resolve()}")
 
 
-def export_vtt(groups: list[list[dict]], output_path: Path):
+def export_vtt(groups: list[list[dict]], output_path: Path) -> None:
     """Genera archivo de subtítulos estándar WebVTT."""
     lines = ["WEBVTT\n"]
     for idx, group in enumerate(groups, start=1):
         start_ts = format_timestamp_vtt(group[0]["start"])
         end_ts = format_timestamp_vtt(group[-1]["end"])
-        text = " ".join(w["word"] for w in group)
+        text = _sanitize_subtitle_text(" ".join(w["word"] for w in group))
         lines.append(f"{idx}\n{start_ts} --> {end_ts}\n{text}\n")
 
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"[Captions] Subtítulos WebVTT exportados a: {output_path.resolve()}")
 
@@ -201,20 +210,22 @@ def generate_html_and_gsap(
             f'tl.set("#{group_id}", {{ display: "inline-block", opacity: 1 }}, {g_start:.3f});'
         )
 
-        # GSAP Timeline: Se iluminan las palabras individualmente
+        # GSAP Timeline: Se iluminan las palabras individualmente (GSAP 3: tl.set determinista)
         for w_idx, w in enumerate(group):
             word_id = f"cw_{g_idx}_{w_idx}"
             w_start = w["start"]
             active_cls = f"{word_classes[w_idx]} active"
             gsap_lines.append(
-                f'tl.to("#{word_id}", {{ className: "{active_cls}", duration: 0.04 }}, {w_start:.3f});'
+                f'tl.set("#{word_id}", {{ className: "{active_cls}" }}, {w_start:.3f});'
             )
 
         # GSAP Timeline: Desaparece la frase exactamente antes o al iniciar el siguiente bloque
         # para impedir que dos grupos coexistan en pantalla y provoquen saltos de línea dobles.
         next_start = groups[g_idx + 1][0]["start"] if g_idx + 1 < len(groups) else None
-        hide_time = min(g_end + 0.15, next_start) if next_start is not None else (g_end + 0.15)
-        hide_time = max(g_start + 0.02, hide_time)
+        if next_start is not None:
+            hide_time = min(max(g_start + 0.02, g_end + 0.15), next_start)
+        else:
+            hide_time = max(g_start + 0.02, g_end + 0.15)
         gsap_lines.append(
             f'tl.set("#{group_id}", {{ opacity: 0, display: "none" }}, {hide_time:.3f});'
         )
@@ -255,7 +266,7 @@ def inject_into_html(
     html_snippet: str,
     gsap_snippet: str,
     caption_style: str | None = None,
-):
+) -> None:
     """
     Inyecta de forma idempotente el contenedor HTML y las llamadas GSAP dentro del index.html.
     """
@@ -271,14 +282,16 @@ def inject_into_html(
         content = upsert_marked_css_block(content, "caption-style", cap_css)
 
     # 1. Reemplazar contenedor de subtítulos existente de manera determinista
+    html_injected = False
     if "<!-- @captions:start -->" in content and "<!-- @captions:end -->" in content:
-        content = re.sub(
+        content, n_html = re.subn(
             r"<!-- @captions:start -->.*?<!-- @captions:end -->",
             lambda _: html_snippet,
             content,
             flags=re.DOTALL,
             count=1,
         )
+        html_injected = n_html > 0
     elif '<div id="caption-zone">' in content:
         content, replaced = _replace_balanced_div(
             content,
@@ -286,13 +299,15 @@ def inject_into_html(
             f'<div id="caption-zone">\n      {html_snippet}\n    </div>',
         )
         if not replaced:
-            content = re.sub(
+            content, n_html = re.subn(
                 r'(<div id="caption-zone">\s*).*?(\s*</div>)',
                 lambda m: f"{m.group(1)}{html_snippet}{m.group(2)}",
                 content,
                 flags=re.DOTALL,
                 count=1,
             )
+            replaced = n_html > 0
+        html_injected = replaced
     elif '<div class="caption-bar">' in content or '<div id="captions-container"' in content:
         content, replaced = _replace_balanced_div(
             content,
@@ -300,43 +315,59 @@ def inject_into_html(
             f"<!-- Subtítulos Cinéticos -->\n      {html_snippet}",
         )
         if not replaced:
-            content = re.sub(
+            content, n_html = re.subn(
                 r'(<!-- Subtítulos Cinéticos -->\s*)?<div (?:id="captions-container"|class="caption-bar")[^>]*>.*?</div>',
                 lambda _: f"<!-- Subtítulos Cinéticos -->\n      {html_snippet}",
                 content,
                 flags=re.DOTALL,
                 count=1,
             )
+            replaced = n_html > 0
+        html_injected = replaced
     else:
-        # Insertar justo antes del cierre del contenedor #root
-        content = re.sub(
-            r"(</div>\s*<script>)",
+        # Insertar justo antes del cierre del contenedor #root (soporta <script> y <script type="module">)
+        content, n_html = re.subn(
+            r"(</div>\s*<script\b[^>]*>)",
             lambda m: f"      {html_snippet}\n    {m.group(1)}",
             content,
             count=1,
         )
+        html_injected = n_html > 0
+
+    if not html_injected:
+        raise ValueError(
+            f"No se encontró un punto de inserción válido para los subtítulos HTML en '{html_path}'."
+        )
 
     # 2. Inyectar o reemplazar el bloque de timeline GSAP
+    gsap_injected = False
     if "// @captions-gsap:start" in content and "// @captions-gsap:end" in content:
-        content = re.sub(
+        content, n_gsap = re.subn(
             r"// @captions-gsap:start.*?// @captions-gsap:end",
             lambda _: gsap_snippet,
             content,
             flags=re.DOTALL,
             count=1,
         )
+        gsap_injected = n_gsap > 0
     elif "window.__timelines" in content:
         # Limpiar líneas de demostración estáticas (#w1..#w6) si existían en la plantilla
         content = re.sub(
-            r'\s*tl\.to\("#w[0-9]+",\s*\{[^}]*\},\s*[0-9.]+\);',
+            r'\s*tl\.(?:to|set)\("#w[0-9]+",\s*\{[^}]*\},\s*[0-9.]+\);',
             "",
             content,
         )
-        content = re.sub(
-            r"(window\.__timelines\s*=\s*window\.__timelines\s*\|\|\s*\{\};)",
+        content, n_gsap = re.subn(
+            r"(window\.__timelines\s*=\s*window\.__timelines\s*\|\|\s*\{\};|window\.__timelines\[[\"']main[\"']\]\s*=)",
             lambda m: f"{gsap_snippet}\n\n      {m.group(1)}",
             content,
             count=1,
+        )
+        gsap_injected = n_gsap > 0
+
+    if not gsap_injected:
+        raise ValueError(
+            f"No se encontró el bloque 'window.__timelines' para inyectar subtítulos GSAP en '{html_path}'."
         )
 
     # 3. Asegurar visibilidad del bloque de subtítulos si #root tenía data-has-captions="false"
@@ -355,7 +386,6 @@ def clear_captions_in_html(html_path: Path) -> None:
     if not html_path.exists():
         return
 
-    content = html_path.read_text(encoding="utf-8")
     empty_html = (
         "<!-- @captions:start -->\n"
         '<div id="captions-container" class="caption-bar"></div>\n'
@@ -363,23 +393,8 @@ def clear_captions_in_html(html_path: Path) -> None:
     )
     empty_gsap = "// @captions-gsap:start\n// Sin habla detectada en la pista de audio\n// @captions-gsap:end"
 
-    if "<!-- @captions:start -->" in content and "<!-- @captions:end -->" in content:
-        content = re.sub(
-            r"<!-- @captions:start -->.*?<!-- @captions:end -->",
-            lambda _: empty_html,
-            content,
-            flags=re.DOTALL,
-            count=1,
-        )
-    if "// @captions-gsap:start" in content and "// @captions-gsap:end" in content:
-        content = re.sub(
-            r"// @captions-gsap:start.*?// @captions-gsap:end",
-            lambda _: empty_gsap,
-            content,
-            flags=re.DOTALL,
-            count=1,
-        )
+    inject_into_html(html_path, empty_html, empty_gsap)
+    content = html_path.read_text(encoding="utf-8")
     if 'data-has-captions="true"' in content:
         content = content.replace('data-has-captions="true"', 'data-has-captions="false"', 1)
-
-    html_path.write_text(content, encoding="utf-8")
+        html_path.write_text(content, encoding="utf-8")

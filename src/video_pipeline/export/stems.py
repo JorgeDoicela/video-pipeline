@@ -154,7 +154,9 @@ def _export_audio_stems(
         # 3. Stem de SFX posicionados
         events: list[SfxEvent] = extract_sfx_events(sb, include_sub_events=True)
         resolved_ev = [
-            (sfx_map[ev.sfx], ev.time_sec, ev.volume) for ev in events if ev.sfx in sfx_map
+            (sfx_map[ev.sfx.strip().lower()], ev.time_sec, ev.volume)
+            for ev in events
+            if ev.sfx.strip().lower() in sfx_map
         ]
         if resolved_ev:
             sfx_out = stems_dir / "stem_sfx.wav"

@@ -164,12 +164,13 @@ def transcribe(
     if not input_file.exists():
         raise FileNotFoundError(f"El archivo de entrada '{audio_path}' no existe.")
 
+    compute_type = "float16" if device.lower().startswith("cuda") else "int8"
     print(
-        f"[Whisper] Cargando modelo '{model_size}' en dispositivo '{device}' (compute_type=int8)..."
+        f"[Whisper] Cargando modelo '{model_size}' en dispositivo '{device}' (compute_type={compute_type})..."
     )
     from faster_whisper import WhisperModel
 
-    model = WhisperModel(model_size, device=device, compute_type="int8")
+    model = WhisperModel(model_size, device=device, compute_type=compute_type)
 
     print(f"[Whisper] Transcribiendo archivo: {input_file.name} (idioma={language})...")
     transcribe_kwargs: dict[str, Any] = {
@@ -217,6 +218,7 @@ def transcribe(
     if replacements:
         apply_vocabulary_replacements(data, replacements)
 
+    word_count = sum(len(seg.get("words", [])) for seg in data["segments"])
     out_file = Path(output_path)
     out_file.parent.mkdir(parents=True, exist_ok=True)
     with open(out_file, "w", encoding="utf-8") as f:

@@ -201,7 +201,7 @@ def test_storyboard_and_audio_resolve_client_assets_from_external_workspace(tmp_
     inject_storyboard_into_html(proj / "index.html", sb)
 
     html_out = (proj / "index.html").read_text(encoding="utf-8")
-    assert '<circle cx="12" cy="12" r="9"/>' in html_out
+    assert 'cx="12" cy="12" r="9"' in html_out
     assert 'id="acme-region"' in html_out
     assert (proj / "assets" / "images" / "producto_acme.png").is_file()
     assert not (REPO_ROOT / "assets" / "images" / "producto_acme.png").exists()

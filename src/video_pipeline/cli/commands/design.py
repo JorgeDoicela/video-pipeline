@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 
 from video_pipeline.design.facade import (
     CAPTION_STYLES,
@@ -62,27 +61,23 @@ def add_design_arguments(
 
 
 def handle_style(args: argparse.Namespace) -> None:
-    try:
-        if args.list or not args.project:
-            print_catalog(as_json=args.json)
-        elif args.inspect:
-            state = inspect_project_design(args.project)
-            print(json.dumps(state, indent=2, ensure_ascii=False))
-        else:
-            parsed_overrides = parse_set_overrides(args.overrides)
-            apply_style_to_project(
-                project_or_html=args.project,
-                theme_slug=args.style,
-                caption_style_slug=args.caption_style,
-                design_slug=args.design,
-                layout_slug=args.layout,
-                motion_slug=args.motion,
-                overrides=parsed_overrides,
-                reset_overrides=args.reset_overrides,
-            )
-    except (FileNotFoundError, ValueError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    if args.list or not args.project:
+        print_catalog(as_json=args.json)
+    elif args.inspect:
+        state = inspect_project_design(args.project)
+        print(json.dumps(state, indent=2, ensure_ascii=False))
+    else:
+        parsed_overrides = parse_set_overrides(args.overrides)
+        apply_style_to_project(
+            project_or_html=args.project,
+            theme_slug=args.style,
+            caption_style_slug=args.caption_style,
+            design_slug=args.design,
+            layout_slug=args.layout,
+            motion_slug=args.motion,
+            overrides=parsed_overrides,
+            reset_overrides=args.reset_overrides,
+        )
 
 
 def register(subparsers: argparse._SubParsersAction) -> None:

@@ -1,9 +1,11 @@
 {
   "name": "template-talking-head-9-16",
-  "version": "1.0.0",
   "private": true,
-  "dependencies": {
-    "hyperframes": "0.9.18"
+  "type": "module",
+  "scripts": {
+    "dev": "hyperframes preview",
+    "render": "hyperframes render",
+    "check": "hyperframes check"
   },
   "videoStyle": "dark_violet",
   "captionStyle": "minimal_clean",

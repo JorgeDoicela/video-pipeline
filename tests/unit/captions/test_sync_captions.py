@@ -103,7 +103,7 @@ def test_generate_html_and_gsap_styles():
     assert '<span id="cw_0_1" class="word">Containers</span>' in html_code
 
     assert 'tl.set("#cg_0", { display: "inline-block", opacity: 1 }, 0.500);' in gsap_code
-    assert 'tl.to("#cw_0_0", { className: "word active", duration: 0.04 }, 0.500);' in gsap_code
+    assert 'tl.set("#cw_0_0", { className: "word active" }, 0.500);' in gsap_code
     assert 'tl.set("#cg_0", { opacity: 0, display: "none" }, 1.550);' in gsap_code
     assert "scale:" not in gsap_code
 

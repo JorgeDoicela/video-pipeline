@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -102,85 +101,79 @@ def dispatch_manim_action(
             parser.print_help()
         return
 
-    try:
-        if action == "doctor":
-            info = check_manim_environment()
-            if getattr(args, "json", False):
-                print(json.dumps(info, indent=2, ensure_ascii=False))
-            else:
-                print("\n=== DIAGNÓSTICO MANIM COMMUNITY ===")
-                for key, val in info.items():
-                    print(f"  - {key:<18} : {val}")
-                print()
-            if not info["manim_available"]:
-                sys.exit(1)
-            return
-
-        if action == "list":
-            inv = list_manim_assets(
-                project=getattr(args, "project", None),
-                channel=getattr(args, "channel", None),
-                workspace_root=getattr(args, "output_dir", None),
-            )
-            if getattr(args, "json", False):
-                print(json.dumps(inv, indent=2, ensure_ascii=False))
-                return
-            print("\n=== INVENTARIO MANIM ===")
-            print(f"  Scripts (manim)         : {', '.join(inv['scripts']) or '(ninguno)'}")
-            print(f"  Clips   (assets/videos/): {', '.join(inv['videos']) or '(ninguno)'}")
+    if action == "doctor":
+        info = check_manim_environment()
+        if getattr(args, "json", False):
+            print(json.dumps(info, indent=2, ensure_ascii=False))
+        else:
+            print("\n=== DIAGNÓSTICO MANIM COMMUNITY ===")
+            for key, val in info.items():
+                print(f"  - {key:<18} : {val}")
             print()
-            return
+        if not info["manim_available"]:
+            sys.exit(1)
+        return
 
-        if action == "presets":
-            if getattr(args, "json", False):
-                print(json.dumps(MANIM_PRESETS, indent=2, ensure_ascii=False))
-                return
-            print("\n=== PRESETS PROFESIONALES DE MANIM ===")
-            for name, desc in MANIM_PRESETS.items():
-                print(f"  - {name:<18} : {desc}")
-            print()
+    if action == "list":
+        inv = list_manim_assets(
+            project=getattr(args, "project", None),
+            channel=getattr(args, "channel", None),
+            workspace_root=getattr(args, "output_dir", None),
+        )
+        if getattr(args, "json", False):
+            print(json.dumps(inv, indent=2, ensure_ascii=False))
             return
+        print("\n=== INVENTARIO MANIM ===")
+        print(f"  Scripts (manim)         : {', '.join(inv['scripts']) or '(ninguno)'}")
+        print(f"  Clips   (assets/videos/): {', '.join(inv['videos']) or '(ninguno)'}")
+        print()
+        return
 
-        if action == "seed":
-            seeded = seed_manim_library(force=args.force)
-            print(
-                f"[Manim] Catálogo semilla listo ({len(seeded)} escena(s)) en {MANIM_SCRIPTS_DIR}"
-            )
+    if action == "presets":
+        if getattr(args, "json", False):
+            print(json.dumps(MANIM_PRESETS, indent=2, ensure_ascii=False))
             return
+        print("\n=== PRESETS PROFESIONALES DE MANIM ===")
+        for name, desc in MANIM_PRESETS.items():
+            print(f"  - {name:<18} : {desc}")
+        print()
+        return
 
-        if action == "new":
-            scaffold_manim_scene(
-                slug=args.slug,
-                preset=args.preset,
-                theme_slug=args.style,
-                output_path=Path(args.output) if args.output else None,
-                project=getattr(args, "project", None),
-                channel=getattr(args, "channel", None),
-                workspace_root=getattr(args, "output_dir", None),
-                force=args.force,
-            )
-            return
+    if action == "seed":
+        seeded = seed_manim_library(force=args.force)
+        print(f"[Manim] Catálogo semilla listo ({len(seeded)} escena(s)) en {MANIM_SCRIPTS_DIR}")
+        return
 
-        if action == "render":
-            parsed_ov = parse_set_overrides(args.overrides)
-            render_manim_scene(
-                script_path=args.script,
-                scene_class=args.scene_class,
-                slug=args.slug,
-                aspect=args.aspect,
-                quality=args.quality,
-                fps=args.fps,
-                theme_slug=args.style,
-                overrides=parsed_ov or None,
-                transparent=args.transparent,
-                project=args.project,
-                channel=getattr(args, "channel", None),
-                workspace_root=getattr(args, "output_dir", None),
-            )
-            return
-    except (FileNotFoundError, FileExistsError, ValueError, subprocess.CalledProcessError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    if action == "new":
+        scaffold_manim_scene(
+            slug=args.slug,
+            preset=args.preset,
+            theme_slug=args.style,
+            output_path=Path(args.output) if args.output else None,
+            project=getattr(args, "project", None),
+            channel=getattr(args, "channel", None),
+            workspace_root=getattr(args, "output_dir", None),
+            force=args.force,
+        )
+        return
+
+    if action == "render":
+        parsed_ov = parse_set_overrides(args.overrides)
+        render_manim_scene(
+            script_path=args.script,
+            scene_class=args.scene_class,
+            slug=args.slug,
+            aspect=args.aspect,
+            quality=args.quality,
+            fps=args.fps,
+            theme_slug=args.style,
+            overrides=parsed_ov or None,
+            transparent=args.transparent,
+            project=args.project,
+            channel=getattr(args, "channel", None),
+            workspace_root=getattr(args, "output_dir", None),
+        )
+        return
 
 
 def register(subparsers: argparse._SubParsersAction) -> None:

@@ -34,7 +34,7 @@ def generate_genai_music(
     """Genera música original con Lyria 3.5 y la exporta en assets/music/."""
     clean_model = validate_model_name(model, "music")
     require_gemini_api_key()
-    genai, _, errors = _client.load_genai_sdk()
+    genai, _, _ = _client.load_genai_sdk()
 
     refs = list(reference_images or [])
     input_payload: str | list[dict[str, str]]
@@ -52,7 +52,7 @@ def generate_genai_music(
             input=input_payload,
         )
     except Exception as exc:
-        raise RuntimeError(f"Error de Gemini API generando música: {sanitize_error(exc)}") from exc
+        raise RuntimeError(f"Error de Gemini API generando música: {sanitize_error(exc)}") from None
 
     out_audio = getattr(interaction, "output_audio", None)
     if not out_audio or not getattr(out_audio, "data", None):

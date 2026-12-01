@@ -46,6 +46,25 @@ def test_template_complies_with_hyperframes_and_clean_aesthetics(template_name: 
     assert not re.search(r"\bborder-left\s*:", html), (
         f"{template_name}: contiene border-left: asimétrico prohibido"
     )
+    assert "requestAnimationFrame" not in html, (
+        f"{template_name}: contiene requestAnimationFrame prohibido en HyperFrames"
+    )
+    assert "letterSpacing" not in html, (
+        f"{template_name}: contiene letterSpacing en GSAP (reflow prohibido)"
+    )
+
+    # Todo <video>/<audio> con data-start debe declarar id único y data-duration
+    seen_media_ids: set[str] = set()
+    for media_tag in re.findall(r"<(?:video|audio)\b[^>]*data-start=[^>]*>", html):
+        id_match = re.search(r'\bid="([^"]+)"', media_tag)
+        assert id_match, f"{template_name}: etiqueta media sin id único: {media_tag}"
+        assert id_match.group(1) not in seen_media_ids, (
+            f"{template_name}: id de media duplicado '{id_match.group(1)}'"
+        )
+        seen_media_ids.add(id_match.group(1))
+        assert "data-duration=" in media_tag, (
+            f"{template_name}: etiqueta media sin data-duration: {media_tag}"
+        )
 
     # Todos los archivos multimedia locales referenciados deben existir en disco
     for src in re.findall(r'<(?:video|audio|img|source)[^>]+src="([^"]+)"', html):
@@ -53,9 +72,29 @@ def test_template_complies_with_hyperframes_and_clean_aesthetics(template_name: 
             continue
         assert (tpl_dir / src).is_file(), f"{template_name}: falta media local '{src}'"
 
-    # package.json debe ser JSON válido
+    # package.json debe cumplir el esquema homologado en todas las plantillas
     pkg = json.loads(pkg_file.read_text(encoding="utf-8"))
     assert isinstance(pkg, dict) and pkg.get("name")
+    assert pkg.get("private") is True
+    assert pkg.get("type") == "module", f"{template_name}: package.json debe tener type='module'"
+    assert "dependencies" not in pkg, (
+        f"{template_name}: package.json no debe declarar dependencies locales"
+    )
+    scripts = pkg.get("scripts")
+    assert isinstance(scripts, dict) and {"dev", "render", "check"}.issubset(scripts.keys()), (
+        f"{template_name}: package.json debe incluir scripts dev/render/check"
+    )
+    assert isinstance(pkg.get("videoDesign"), dict), (
+        f"{template_name}: package.json debe incluir bloque videoDesign"
+    )
+
+    # Si la plantilla incluye storyboard.json, debe cargar sin errores de esquema
+    sb_file = tpl_dir / "storyboard.json"
+    if sb_file.is_file():
+        from video_pipeline.scenes import load_storyboard
+
+        sb = load_storyboard(sb_file)
+        assert len(sb.scenes) > 0
 
 
 @pytest.mark.parametrize("template_name", sorted(AVAILABLE_TEMPLATES.keys()))

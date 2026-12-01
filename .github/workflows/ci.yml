@@ -1,5 +1,12 @@
 name: CI Pipeline
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
@@ -8,12 +15,20 @@ on:
 
 jobs:
   python-quality:
-    name: Python Lint, Format and Tests (${{ matrix.os }})
+    name: Python ${{ matrix.python-version }} Lint, Format, Tests & Wheel (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.12"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,10 +36,12 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
 
       - name: Install dependencies
         run: |
@@ -32,13 +49,19 @@ jobs:
           uv pip install -e ".[dev]"
 
       - name: Check code formatting (Ruff)
-        run: uv run --no-sync ruff format --check src tests
+        run: uv run --no-sync ruff format --check src tests examples
 
       - name: Lint codebase (Ruff)
-        run: uv run --no-sync ruff check src tests
+        run: uv run --no-sync ruff check src tests examples
 
-      - name: Run unit tests (pytest)
+      - name: Run unit and integration tests (pytest)
         run: uv run --no-sync pytest tests
+
+      - name: Verify wheel packaging and CSS package-data
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          uv build --wheel --out-dir dist-check
+          uv run --no-sync python -c "import zipfile, glob; z = zipfile.ZipFile(glob.glob('dist-check/*.whl')[0]); css = [n for n in z.namelist() if n.endswith('.css')]; assert len(css) == 26, f'Expected 26 CSS files, got {len(css)}'"
 
   template-quality:
     name: HyperFrames Templates Lint & Standards
@@ -47,15 +70,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
           version: 10
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

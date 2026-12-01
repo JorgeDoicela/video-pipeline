@@ -48,6 +48,8 @@ def handle_produce(args: argparse.Namespace) -> None:
         channel=args.channel,
         output_dir=args.output_dir,
         dated=args.dated,
+        device=args.device,
+        allow_check_warnings=args.allow_check_warnings,
     )
 
 
@@ -155,6 +157,17 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         type=int,
         default=None,
         help="Máximo de palabras por bloque de subtítulo de 1-2 líneas balanceadas (defecto: storyboard o 6)",
+    )
+    p_produce.add_argument(
+        "--device",
+        default="cpu",
+        choices=["cpu", "cuda"],
+        help="Dispositivo de inferencia para Whisper (cpu o cuda; defecto: cpu)",
+    )
+    p_produce.add_argument(
+        "--allow-check-warnings",
+        action="store_true",
+        help="Continuar hacia --auto-render aunque 'hyperframes check' devuelva errores/advertencias",
     )
     p_produce.add_argument(
         "--auto-render", action="store_true", help="Compilar MP4 automáticamente al concluir"

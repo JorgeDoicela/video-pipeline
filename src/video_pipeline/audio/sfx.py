@@ -4,8 +4,10 @@ Crea activos de audio limpios sin dependencias externas para transiciones de GSA
 """
 
 import math
+import os
 import random
 import struct
+import tempfile
 import wave
 from pathlib import Path
 
@@ -15,22 +17,33 @@ SAMPLE_RATE = 48000
 
 
 def write_wav(path: Path, samples: list[float]):
-    """Escribe una lista de floats en [-1.0, 1.0] a un archivo WAV PCM 16-bit estéreo."""
+    """Escribe una lista de floats en [-1.0, 1.0] a un archivo WAV PCM 16-bit estéreo de forma atómica."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(path), "w") as wav_file:
-        wav_file.setnchannels(2)  # Stereo
-        wav_file.setsampwidth(2)  # 16 bits
-        wav_file.setframerate(SAMPLE_RATE)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=f".{path.stem}_", suffix=".tmp.wav", delete=False
+        ) as tmp_fh:
+            tmp_path = Path(tmp_fh.name)
+        with wave.open(str(tmp_path), "w") as wav_file:
+            wav_file.setnchannels(2)  # Stereo
+            wav_file.setsampwidth(2)  # 16 bits
+            wav_file.setframerate(SAMPLE_RATE)
 
-        raw_bytes = bytearray()
-        for s in samples:
-            # Clamping
-            clamped = max(-1.0, min(1.0, s))
-            val = int(clamped * 32767.0)
-            frame = struct.pack("<hh", val, val)
-            raw_bytes.extend(frame)
+            raw_bytes = bytearray()
+            for s in samples:
+                # Clamping
+                clamped = max(-1.0, min(1.0, s))
+                val = int(clamped * 32767.0)
+                frame = struct.pack("<hh", val, val)
+                raw_bytes.extend(frame)
 
-        wav_file.writeframes(raw_bytes)
+            wav_file.writeframes(raw_bytes)
+        os.replace(tmp_path, path)
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
     print(f"[SFX] Generado: {path.name} ({len(samples) / SAMPLE_RATE:.2f}s)")
 
 
@@ -101,14 +114,14 @@ def generate_whoosh(path: Path):
     duration = 0.38
     num_samples = int(SAMPLE_RATE * duration)
     samples = []
-    random.seed(42)
+    rng = random.Random(42)
 
     # Ruido filtrado y moldeado con envolvente Gaussiana
     for i in range(num_samples):
         t = i / SAMPLE_RATE
         # Campana centrada en 0.18s
         env = math.exp(-pow((t - 0.18) / 0.085, 2))
-        noise = random.uniform(-1.0, 1.0)
+        noise = rng.uniform(-1.0, 1.0)
         # Tono armónico barriendo
         sweep_freq = 280.0 + 900.0 * math.sin(math.pi * (t / duration))
         sweep = math.sin(2.0 * math.pi * sweep_freq * t) * 0.4

@@ -52,7 +52,9 @@ class MatrixTransformScene(Scene):
         )
         i_hat = Arrow(ORIGIN, RIGHT, buff=0, color=p["accent_secondary"], stroke_width=6)
         j_hat = Arrow(ORIGIN, UP, buff=0, color=p["accent_tertiary"], stroke_width=6)
-        v_vec = Arrow(ORIGIN, RIGHT * 1.0 + UP * 1.5, buff=0, color=p["accent_primary"], stroke_width=6)
+        v_vec = Arrow(
+            ORIGIN, RIGHT * 1.0 + UP * 1.5, buff=0, color=p["accent_primary"], stroke_width=6
+        )
 
         transform_group = VGroup(grid, unit_sq, i_hat, j_hat, v_vec)
         if vertical:
@@ -83,7 +85,9 @@ class MatrixTransformScene(Scene):
             FadeIn(header, shift=DOWN * 0.2),
             run_time=0.9,
         )
-        self.play(FadeIn(unit_sq), GrowArrow(i_hat), GrowArrow(j_hat), GrowArrow(v_vec), run_time=0.9)
+        self.play(
+            FadeIn(unit_sq), GrowArrow(i_hat), GrowArrow(j_hat), GrowArrow(v_vec), run_time=0.9
+        )
         self.wait(0.4)
         self.play(ApplyMatrix(matrix, transform_group), run_time=2.2, rate_func=smooth)
         self.play(FadeIn(det_mask), FadeIn(det_label, shift=UP * 0.15), run_time=0.5)

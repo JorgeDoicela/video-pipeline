@@ -17,6 +17,7 @@ from video_pipeline.scenes.asset_sync import (
     _sync_local_3d_assets,
     _sync_local_image_assets,
     _sync_local_video_assets,
+    _sync_motion_path_plugin,
 )
 from video_pipeline.scenes.components import COMPONENT_REGISTRY
 from video_pipeline.scenes.components._common import (
@@ -46,6 +47,7 @@ def load_storyboard(path: Path) -> StoryboardSpec:
 
     scenes: list[SceneSpec] = []
     max_end = 0.0
+    seen_ids: set[str] = set()
     for idx, item in enumerate(raw_scenes, start=1):
         comp = str(item.get("component", "")).strip()
         if comp not in COMPONENT_REGISTRY:
@@ -66,9 +68,16 @@ def load_storyboard(path: Path) -> StoryboardSpec:
         if sc_atmos and str(sc_atmos) not in VALID_ATMOSPHERES:
             sc_atmos = None
 
+        scene_id = _safe_id(str(item.get("id", f"scene_{idx}")))
+        if scene_id in seen_ids:
+            raise ValueError(
+                f"ID de escena duplicado '{scene_id}' en la escena {idx} de '{path.name}'."
+            )
+        seen_ids.add(scene_id)
+
         scenes.append(
             SceneSpec(
-                id=_safe_id(str(item.get("id", f"scene_{idx}"))),
+                id=scene_id,
                 start=start,
                 end=end,
                 headline=str(item.get("headline", "")),
@@ -136,7 +145,7 @@ def align_storyboard_to_transcript(
             if norm:
                 words.append((norm, float(w.get("start", 0.0))))
 
-    adjusted: list[SceneSpec] = [SceneSpec(**s.__dict__) for s in storyboard.scenes]
+    adjusted: list[SceneSpec] = [replace(s) for s in storyboard.scenes]
 
     last_t = 0.0
     for idx, scene in enumerate(adjusted):
@@ -148,11 +157,9 @@ def align_storyboard_to_transcript(
                 matched_t = round(matched_t, 3)
                 if idx > 0:
                     prev = adjusted[idx - 1]
-                    adjusted[idx - 1] = SceneSpec(
-                        **{**prev.__dict__, "end": max(prev.start + 0.3, matched_t)}
-                    )
+                    adjusted[idx - 1] = replace(prev, end=max(prev.start + 0.3, matched_t))
                 new_end = max(matched_t + 0.5, scene.end)
-                adjusted[idx] = SceneSpec(**{**scene.__dict__, "start": matched_t, "end": new_end})
+                adjusted[idx] = replace(scene, start=matched_t, end=new_end)
                 last_t = matched_t
                 continue
         last_t = max(last_t, scene.start)
@@ -165,7 +172,7 @@ def align_storyboard_to_transcript(
     if adjusted:
         last_scene = adjusted[-1]
         if final_dur > last_scene.start + 0.2:
-            adjusted[-1] = SceneSpec(**{**last_scene.__dict__, "end": round(final_dur, 3)})
+            adjusted[-1] = replace(last_scene, end=round(final_dur, 3))
 
     return replace(
         storyboard,
@@ -357,6 +364,8 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
     _sync_local_image_assets(html_path.parent, storyboard)
     _sync_local_3d_assets(html_path.parent, storyboard)
     _sync_local_video_assets(html_path.parent, storyboard)
+    used_components = {s.component for s in storyboard.scenes}
+    _sync_motion_path_plugin(html_path.parent, used_components)
     scenes_html, scenes_gsap = build_storyboard_html_and_gsap(
         storyboard, project_dir=html_path.parent
     )

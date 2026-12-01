@@ -236,6 +236,10 @@ def generate_design_structural_css(
 
     lines.extend(f"      {rule}" for rule in design.structural_css)
 
+    if lower_side not in {"left", "right"}:
+        raise ValueError(
+            f"Valor inválido para lower_third_side: '{lower_side}'. Permitidos: 'left', 'right'."
+        )
     if lower_side == "right":
         lines.extend(
             [
@@ -313,8 +317,10 @@ def upsert_marked_css_block(content: str, marker_name: str, css_block: str) -> s
             r"\s*:root\s*\{[^}]*\}", lambda _: "\n" + css_block, content, count=1, flags=re.DOTALL
         )
     if "</style>" in content:
-        return content.replace("</style>", f"{css_block}\n    </style>", 1)
-    return content
+        return content.replace("</style>", f"\n{css_block}\n    </style>", 1)
+    raise ValueError(
+        f"No se encontró el marcador '/* @{marker_name}:start */' ni una etiqueta '</style>' donde inyectar CSS."
+    )
 
 
 def apply_style_to_html(
@@ -376,21 +382,28 @@ def apply_style_to_html(
         attrs["data-caption-style"] = caption_style_slug
 
     if 'data-composition-id="main"' in content:
-        for attr_name, attr_val in attrs.items():
-            if f"{attr_name}=" in content:
-                content = re.sub(
-                    rf'{attr_name}="[^"]*"',
-                    f'{attr_name}="{attr_val}"',
-                    content,
-                    count=1,
-                )
-            else:
-                content = re.sub(
-                    r'(data-composition-id="main")',
-                    rf'\g<1>\n      {attr_name}="{attr_val}"',
-                    content,
-                    count=1,
-                )
+
+        def _update_root_attrs(match: re.Match[str]) -> str:
+            tag = match.group(0)
+            for attr_name, attr_val in attrs.items():
+                attr_pat = rf'\b{re.escape(attr_name)}="[^"]*"'
+                if re.search(attr_pat, tag):
+                    tag = re.sub(attr_pat, f'{attr_name}="{attr_val}"', tag, count=1)
+                else:
+                    tag = re.sub(
+                        r'(data-composition-id="main")',
+                        rf'\g<1>\n      {attr_name}="{attr_val}"',
+                        tag,
+                        count=1,
+                    )
+            return tag
+
+        content = re.sub(
+            r'<div\b[^>]*\bdata-composition-id="main"[^>]*>',
+            _update_root_attrs,
+            content,
+            count=1,
+        )
 
     html_path.write_text(content, encoding="utf-8")
 
@@ -454,10 +467,16 @@ def apply_style_to_project(
     saved_state: dict = {}
     if pkg_file.exists():
         try:
-            pkg_data = json.loads(pkg_file.read_text(encoding="utf-8"))
-            saved_state = pkg_data.get("videoDesign", {})
-        except (OSError, json.JSONDecodeError):
-            pkg_data = {}
+            loaded = json.loads(pkg_file.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(
+                f"El archivo '{pkg_file}' contiene JSON inválido y no puede sobrescribirse de forma segura: {exc}"
+            ) from exc
+        if not isinstance(loaded, dict):
+            raise ValueError(f"El archivo '{pkg_file}' debe contener un objeto JSON en su raíz.")
+        pkg_data = loaded
+        raw_saved = pkg_data.get("videoDesign", {})
+        saved_state = raw_saved if isinstance(raw_saved, dict) else {}
 
     design_changed = design_slug is not None and design_slug != saved_state.get("design")
     resolved_design_slug = design_slug or saved_state.get("design", DEFAULT_DESIGN)

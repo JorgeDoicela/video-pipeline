@@ -100,6 +100,14 @@ def ensure_local_venv() -> None:
     venv_dir = REPO_ROOT / ".venv"
     venv_py = venv_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     if venv_py.exists() and Path(sys.prefix).resolve() != venv_dir.resolve():
+        if os.name == "nt":
+            import subprocess
+
+            proc = subprocess.run(
+                [str(venv_py), "-m", "video_pipeline.cli.app", *sys.argv[1:]],
+                check=False,
+            )
+            raise SystemExit(proc.returncode)
         os.execv(str(venv_py), [str(venv_py), *sys.argv])
 
 
@@ -108,6 +116,18 @@ def normalize_token(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text.lower())
     ascii_only = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
     return re.sub(r"[^a-z0-9]", "", ascii_only)
+
+
+def _safe_child_path(base: Path, relative_ref: str | Path) -> Path | None:
+    """Resuelve base / relative_ref garantizando que permanezca dentro de base (sin path traversal)."""
+    ref = Path(relative_ref)
+    if ref.is_absolute():
+        return None
+    base_resolved = base.resolve()
+    candidate = (base_resolved / ref).resolve()
+    if not candidate.is_relative_to(base_resolved):
+        return None
+    return candidate
 
 
 def resolve_project_dir(project_or_path: str | Path, base_dir: Path | None = None) -> Path:
@@ -121,8 +141,8 @@ def resolve_project_dir(project_or_path: str | Path, base_dir: Path | None = Non
     root = base_dir or REPO_ROOT
     target = Path(project_or_path)
     if not target.exists():
-        candidate = root / "projects" / str(project_or_path)
-        if candidate.exists():
+        candidate = _safe_child_path(root / "projects", project_or_path)
+        if candidate is not None and candidate.exists():
             target = candidate
         else:
             env_ws = os.environ.get("VIDEO_PIPELINE_WORKSPACE")
@@ -130,7 +150,7 @@ def resolve_project_dir(project_or_path: str | Path, base_dir: Path | None = Non
                 ws_root = Path(env_ws).expanduser()
                 if not ws_root.is_absolute():
                     ws_root = (root / ws_root).resolve()
-                ws_candidate = ws_root / str(project_or_path)
-                if ws_candidate.exists():
+                ws_candidate = _safe_child_path(ws_root, project_or_path)
+                if ws_candidate is not None and ws_candidate.exists():
                     target = ws_candidate
     return target.parent if target.is_file() else target

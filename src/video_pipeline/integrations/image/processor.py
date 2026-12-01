@@ -22,6 +22,7 @@ import shutil
 import tempfile
 import urllib.error
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -244,15 +245,23 @@ def ensure_onnx_rembg_model(model_dir: Path | None = None) -> Path:
         return model_path
 
     print(f"[ImageTools] Descargando modelo ONNX de estudio ({ISNET_MODEL_FILENAME})...")
+    from video_pipeline.integrations.assets._http import _SafeRedirectHandler, _validate_http_url
+
+    _validate_http_url(ISNET_MODEL_URL)
     req = urllib.request.Request(ISNET_MODEL_URL, headers={"User-Agent": USER_AGENT})
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
     tmp_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
             dir=target_dir, prefix=".isnet_", suffix=".tmp", delete=False
         ) as tmp_fh:
             tmp_path = Path(tmp_fh.name)
-            with urllib.request.urlopen(req, timeout=120.0) as resp:  # noqa: S310
+            with opener.open(req, timeout=120.0) as resp:  # noqa: S310
                 shutil.copyfileobj(resp, tmp_fh, length=1024 * 1024)
+        if tmp_path.stat().st_size <= 100_000:
+            raise RuntimeError(
+                f"Descarga incompleta del modelo ONNX ({tmp_path.stat().st_size} bytes)."
+            )
         os.replace(tmp_path, model_path)
     except urllib.error.URLError as exc:
         if tmp_path is not None and tmp_path.exists():
@@ -268,6 +277,14 @@ def ensure_onnx_rembg_model(model_dir: Path | None = None) -> Path:
     return model_path
 
 
+@lru_cache(maxsize=2)
+def _get_onnx_session(model_path_str: str):
+    """Carga y cachea la sesión ONNX Runtime por ruta de modelo (evita recargar 176 MB en lote)."""
+    import onnxruntime as ort
+
+    return ort.InferenceSession(model_path_str, providers=["CPUExecutionProvider"])
+
+
 def remove_background_onnx(
     img: Image.Image,
     model_path: Path | None = None,
@@ -276,8 +293,6 @@ def remove_background_onnx(
     Elimina el fondo de retratos, objetos o fotografías ejecutando el modelo de estudio
     DIS IS-Net (1024x1024) directamente sobre ONNX Runtime en local (cero llamadas a la nube).
     """
-    import onnxruntime as ort
-
     resolved_model = (
         model_path if (model_path and model_path.exists()) else ensure_onnx_rembg_model()
     )
@@ -293,7 +308,7 @@ def remove_background_onnx(
     norm = arr - 0.5
     tensor = np.transpose(norm, (2, 0, 1))[np.newaxis, :, :, :].astype(np.float32)
 
-    sess = ort.InferenceSession(str(resolved_model), providers=["CPUExecutionProvider"])
+    sess = _get_onnx_session(str(resolved_model.resolve()))
     input_name = sess.get_inputs()[0].name
     outputs = sess.run(None, {input_name: tensor})
     pred = np.squeeze(outputs[0])

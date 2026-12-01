@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import subprocess
-import sys
 
 from video_pipeline.export import export_nle_package
 
@@ -38,19 +36,15 @@ def register_nle_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def handle_export_nle(args: argparse.Namespace) -> None:
-    try:
-        export_nle_package(
-            args.project,
-            output_dir=args.output,
-            cuts=args.cuts,
-            split_layers=args.split_layers,
-            alpha_format=args.alpha_format,
-            fps=args.fps,
-            rerender=args.rerender,
-        )
-    except (FileNotFoundError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    export_nle_package(
+        args.project,
+        output_dir=args.output,
+        cuts=args.cuts,
+        split_layers=args.split_layers,
+        alpha_format=args.alpha_format,
+        fps=args.fps,
+        rerender=args.rerender,
+    )
 
 
 def register(subparsers: argparse._SubParsersAction) -> None:

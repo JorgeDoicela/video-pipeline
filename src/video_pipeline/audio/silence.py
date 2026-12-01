@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -22,9 +23,18 @@ def _resolve_media_bin(binary_name: str) -> str:
     return resolved
 
 
-def detect_silence(input_file: str, noise_db: float = -30.0, min_duration: float = 0.5):
+_FLOAT_PAT = r"[-+]?[0-9]*\.?[0-9]+(?:[eE][-+]?[0-9]+)?"
+
+
+def detect_silence(
+    input_file: str,
+    noise_db: float = -30.0,
+    min_duration: float = 0.5,
+    total_duration: float | None = None,
+) -> list[tuple[float, float]]:
     """
-    Ejecuta ffmpeg con el filtro silencedetect y extrae los intervalos de silencio.
+    Ejecuta ffmpeg con el filtro silencedetect y extrae los intervalos de silencio
+    mediante máquina de estados secuencial (maneja silencios finales abiertos y valores negativos).
     """
     cmd = [
         _resolve_media_bin("ffmpeg"),
@@ -39,25 +49,28 @@ def detect_silence(input_file: str, noise_db: float = -30.0, min_duration: float
     ]
 
     print(f"[FFmpeg] Detectando silencios (ruido < {noise_db}dB, duracion > {min_duration}s)...")
-    res = subprocess.run(cmd, check=True, stderr=subprocess.PIPE, text=True)
+    res = subprocess.run(
+        cmd, check=True, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace"
+    )
 
-    silence_starts = []
-    silence_ends = []
+    intervals: list[tuple[float, float]] = []
+    open_start: float | None = None
 
     for line in res.stderr.splitlines():
-        start_match = re.search(r"silence_start:\s*([0-9.]+)", line)
+        start_match = re.search(rf"silence_start:\s*({_FLOAT_PAT})", line)
         if start_match:
-            silence_starts.append(float(start_match.group(1)))
+            open_start = max(0.0, float(start_match.group(1)))
+            continue
 
-        end_match = re.search(r"silence_end:\s*([0-9.]+)", line)
-        if end_match:
-            silence_ends.append(float(end_match.group(1)))
+        end_match = re.search(rf"silence_end:\s*({_FLOAT_PAT})", line)
+        if end_match and open_start is not None:
+            end_val = float(end_match.group(1))
+            if end_val > open_start:
+                intervals.append((open_start, end_val))
+            open_start = None
 
-    # Emparejar silencios
-    intervals = []
-    for s, e in zip(silence_starts, silence_ends, strict=False):
-        if e > s:
-            intervals.append((s, e))
+    if open_start is not None and total_duration is not None and total_duration > open_start:
+        intervals.append((open_start, total_duration))
 
     return intervals
 
@@ -73,8 +86,16 @@ def get_media_duration(input_file: str) -> float:
         "default=noprint_wrappers=1:nokey=1",
         input_file,
     ]
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, check=True)
-    return float(res.stdout.strip())
+    res = subprocess.run(
+        cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", check=True
+    )
+    raw = res.stdout.strip()
+    try:
+        return float(raw)
+    except ValueError as exc:
+        raise ValueError(
+            f"No se pudo determinar la duración numérica de '{input_file}' (ffprobe devolvió: '{raw}')."
+        ) from exc
 
 
 def has_video_stream(input_file: str) -> bool:
@@ -91,7 +112,9 @@ def has_video_stream(input_file: str) -> bool:
         "default=noprint_wrappers=1:nokey=1",
         input_file,
     ]
-    res = subprocess.run(cmd, stdout=subprocess.PIPE, text=True, check=True)
+    res = subprocess.run(
+        cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", check=True
+    )
     return bool(res.stdout.strip())
 
 
@@ -189,40 +212,43 @@ def cut_and_concat(
     video_present = has_video_stream(input_file) if include_video is None else include_video
     concat_filter = build_concat_filter(keep_intervals, include_video=video_present)
 
-    cmd = [
-        _resolve_media_bin("ffmpeg"),
-        "-hide_banner",
-        "-y",
-        "-i",
-        input_file,
-        "-filter_complex",
-        concat_filter,
-    ]
-    if video_present:
-        cmd.extend(
-            [
-                "-map",
-                "[outv]",
-                "-map",
-                "[outa]",
-                "-c:v",
-                "libx264",
-                "-pix_fmt",
-                "yuv420p",
-                "-preset",
-                "fast",
-                "-crf",
-                "18",
-            ]
-        )
-    else:
-        cmd.extend(["-map", "[outa]"])
+    with tempfile.TemporaryDirectory(prefix="vp_cut_") as tmp_dir:
+        script_path = Path(tmp_dir) / "concat_filter.txt"
+        script_path.write_text(concat_filter, encoding="utf-8")
+        cmd = [
+            _resolve_media_bin("ffmpeg"),
+            "-hide_banner",
+            "-y",
+            "-i",
+            input_file,
+            "-filter_complex_script",
+            str(script_path),
+        ]
+        if video_present:
+            cmd.extend(
+                [
+                    "-map",
+                    "[outv]",
+                    "-map",
+                    "[outa]",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-preset",
+                    "fast",
+                    "-crf",
+                    "18",
+                ]
+            )
+        else:
+            cmd.extend(["-map", "[outa]"])
 
-    if out_path.suffix.lower() == ".wav":
-        cmd.extend(["-c:a", "pcm_s16le", str(out_path)])
-    else:
-        cmd.extend(["-c:a", "aac", "-b:a", "192k", str(out_path)])
+        if out_path.suffix.lower() == ".wav":
+            cmd.extend(["-c:a", "pcm_s16le", str(out_path)])
+        else:
+            cmd.extend(["-c:a", "aac", "-b:a", "192k", str(out_path)])
 
-    print(f"[FFmpeg] Ensamblando medio sin silencios ({len(keep_intervals)} tomas útiles)...")
-    subprocess.run(cmd, check=True)
+        print(f"[FFmpeg] Ensamblando medio sin silencios ({len(keep_intervals)} tomas útiles)...")
+        subprocess.run(cmd, check=True)
     print(f"[FFmpeg] Medio exportado con éxito a: {out_path.resolve()}")

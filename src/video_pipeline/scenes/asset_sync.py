@@ -122,11 +122,60 @@ def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool
     return True
 
 
+def _find_local_motion_path_plugin(repo_root: Path) -> Path | None:
+    """Localiza MotionPathPlugin.min.js dentro de node_modules local (HyperFrames o GSAP)."""
+    direct_candidates = [
+        repo_root / "node_modules" / "gsap" / "dist" / "MotionPathPlugin.min.js",
+        repo_root
+        / "node_modules"
+        / "hyperframes"
+        / "dist"
+        / "vendor"
+        / "npm"
+        / "gsap@3.15.0"
+        / "dist"
+        / "MotionPathPlugin.min.js",
+    ]
+    for candidate in direct_candidates:
+        if candidate.is_file():
+            return candidate
+    vendor_npm = repo_root / "node_modules" / "hyperframes" / "dist" / "vendor" / "npm"
+    if vendor_npm.is_dir():
+        for match in sorted(vendor_npm.glob("gsap*/dist/MotionPathPlugin.min.js")):
+            if match.is_file():
+                return match
+    return None
+
+
+def _sync_motion_path_plugin(project_dir: Path, used_components: set[str]) -> bool:
+    """Copia MotionPathPlugin.min.js a <project_dir>/assets/vendor/ para renderizado 100% offline."""
+    import shutil
+
+    if not (used_components & {"infinite_canvas", "svg_draw"}):
+        return False
+
+    vendor_dir = project_dir / "assets" / "vendor"
+    dst = vendor_dir / "MotionPathPlugin.min.js"
+    src = _find_local_motion_path_plugin(REPO_ROOT)
+    if src is not None:
+        vendor_dir.mkdir(parents=True, exist_ok=True)
+        if not dst.exists() or src.resolve() != dst.resolve():
+            shutil.copy2(src, dst)
+        return True
+    if dst.exists():
+        return True
+    raise FileNotFoundError(
+        "No se encontró MotionPathPlugin.min.js en node_modules local. "
+        "Ejecuta 'pnpm install' en la raíz del repositorio antes de compilar escenas "
+        "'infinite_canvas' o 'svg_draw'."
+    )
+
+
 def _ensure_runtime_scripts(content: str, used_components: set[str]) -> str:
-    """Inyecta de forma idempotente MotionPathPlugin y el importmap local de Three.js cuando son requeridos."""
+    """Inyecta de forma idempotente MotionPathPlugin local y el importmap local de Three.js cuando son requeridos."""
     if (used_components & {"infinite_canvas", "svg_draw"}) and "MotionPathPlugin" not in content:
         gsap_tag = r'(<script\s+src="[^"]*gsap(?:\.min)?\.js"[^>]*></script>)'
-        mp_tag = '\n    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/MotionPathPlugin.min.js"></script>'
+        mp_tag = '\n    <script src="./assets/vendor/MotionPathPlugin.min.js"></script>'
         if re.search(gsap_tag, content):
             content = re.sub(gsap_tag, lambda m: m.group(1) + mp_tag, content, count=1)
 
@@ -259,6 +308,11 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
             dest_dir.mkdir(parents=True, exist_ok=True)
             if not dest_file.exists() or src_candidate.resolve() != dest_file.resolve():
                 shutil.copy2(src_candidate, dest_file)
-        elif not dest_file.exists() and fallback_cut.exists():
-            dest_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(fallback_cut, dest_file)
+        elif not dest_file.exists():
+            searched = ", ".join(
+                str(d) for d in resolve_asset_search_dirs("videos", project_dir=project_dir)
+            )
+            raise FileNotFoundError(
+                f"No se encontró el clip de vídeo '{filename}' para la escena '{scene.id}' "
+                f"en ninguna ruta de búsqueda ({searched})."
+            )
