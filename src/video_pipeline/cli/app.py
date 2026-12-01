@@ -9,6 +9,12 @@ import sys
 from pathlib import Path
 
 from video_pipeline.audio.mix import mix_storyboard_audio
+from video_pipeline.audio.sfx import (
+    MUSIC_GENERATORS,
+    SFX_GENERATORS,
+    ensure_music_assets,
+    ensure_sfx_assets,
+)
 from video_pipeline.audio.silence import (
     compute_keep_intervals,
     cut_and_concat,
@@ -328,7 +334,7 @@ def main():
     )
     register_profiles_subparsers(p_profiles, dest="profile_action")
 
-    # Subcomando: history
+    # Subcomando: sfx
     p_sfx = subparsers.add_parser(
         "sfx",
         help="Regenerar los 15 efectos de sonido WAV y 3 camas musicales semilla en assets/",
@@ -337,6 +343,7 @@ def main():
         "-f", "--force", action="store_true", help="Sobrescribir archivos existentes"
     )
 
+    # Subcomando: history
     p_hist = subparsers.add_parser(
         "history",
         help="Consultar el historial de videos producidos y renderizados (catalog.jsonl)",
@@ -547,6 +554,13 @@ def main():
             sys.exit(1)
     elif args.subcommand == "profiles":
         dispatch_profiles_action(args, action_attr="profile_action")
+    elif args.subcommand == "sfx":
+        ensure_sfx_assets(force=args.force)
+        ensure_music_assets(force=args.force)
+        mode = "regenerados" if args.force else "verificados"
+        print(
+            f"[SFX] {len(SFX_GENERATORS)} efectos WAV y {len(MUSIC_GENERATORS)} camas musicales semilla {mode}."
+        )
     elif args.subcommand == "history":
         ws_root = resolve_workspace_root(output_dir=args.output_dir)
         records = load_history(

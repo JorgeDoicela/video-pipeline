@@ -380,17 +380,18 @@ MUSIC_GENERATORS = {
 }
 
 
-def ensure_sfx_assets(audio_dir: Path | None = None) -> dict[str, Path]:
+def ensure_sfx_assets(audio_dir: Path | None = None, *, force: bool = False) -> dict[str, Path]:
     """
     Garantiza que los 15 efectos WAV base existan en disco y autodescubre además
     cualquier archivo .wav personalizado ubicado en assets/audio/ sin sobrescribirlo.
+    Si force=True, regenera los 15 efectos semilla manteniendo los personalizados intactos.
     """
     target_dir = audio_dir or (REPO_ROOT / "assets" / "audio")
     target_dir.mkdir(parents=True, exist_ok=True)
     paths: dict[str, Path] = {}
     for slug, generator in SFX_GENERATORS.items():
         wav_path = target_dir / f"{slug}.wav"
-        if not wav_path.exists():
+        if force or not wav_path.exists():
             generator(wav_path)
         paths[slug] = wav_path
     for custom_wav in sorted(target_dir.glob("*.wav")):
@@ -398,17 +399,18 @@ def ensure_sfx_assets(audio_dir: Path | None = None) -> dict[str, Path]:
     return paths
 
 
-def ensure_music_assets(music_dir: Path | None = None) -> dict[str, Path]:
+def ensure_music_assets(music_dir: Path | None = None, *, force: bool = False) -> dict[str, Path]:
     """
     Garantiza que las bases musicales procedurales existan en assets/music/ y
     autodescubre además cualquier pista .wav personalizada sin sobrescribirla.
+    Si force=True, regenera las 3 camas semilla manteniendo las personalizadas intactas.
     """
     target_dir = music_dir or (REPO_ROOT / "assets" / "music")
     target_dir.mkdir(parents=True, exist_ok=True)
     paths: dict[str, Path] = {}
     for slug, generator in MUSIC_GENERATORS.items():
         wav_path = target_dir / f"{slug}.wav"
-        if not wav_path.exists():
+        if force or not wav_path.exists():
             generator(wav_path)
         paths[slug] = wav_path
     for custom_wav in sorted(target_dir.glob("*.wav")):

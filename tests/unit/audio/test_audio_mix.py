@@ -172,3 +172,34 @@ def test_build_sfx_mix_command_with_voice_polish(tmp_path: Path):
     assert "highpass=f=80" in fc_only
     assert "loudnorm=I=-14:TP=-1.5:LRA=11" in fc_only
     assert "sidechaincompress" not in fc_only
+
+
+def test_ensure_sfx_and_music_force_regenerates_seeds_only(tmp_path: Path):
+    sfx_dir = tmp_path / "audio"
+    music_dir = tmp_path / "music"
+    sfx_dir.mkdir()
+    music_dir.mkdir()
+
+    # Semillas corruptas/truncadas + personalizados
+    seed_sfx = sfx_dir / "whoosh.wav"
+    seed_sfx.write_bytes(b"TRUNCATED")
+    custom_sfx = sfx_dir / "custom_hit.wav"
+    custom_sfx.write_bytes(b"CUSTOM_SFX_DATA")
+
+    seed_music = music_dir / "tech_minimal.wav"
+    seed_music.write_bytes(b"TRUNCATED")
+    custom_music = music_dir / "custom_bed.wav"
+    custom_music.write_bytes(b"CUSTOM_MUSIC_DATA")
+
+    # Sin force no sobrescribe semillas existentes
+    ensure_sfx_assets(sfx_dir, force=False)
+    assert seed_sfx.read_bytes() == b"TRUNCATED"
+
+    # Con force=True regenera semillas pero preserva personalizados
+    ensure_sfx_assets(sfx_dir, force=True)
+    assert seed_sfx.stat().st_size > 1000
+    assert custom_sfx.read_bytes() == b"CUSTOM_SFX_DATA"
+
+    ensure_music_assets(music_dir, force=True)
+    assert seed_music.stat().st_size > 10000
+    assert custom_music.read_bytes() == b"CUSTOM_MUSIC_DATA"

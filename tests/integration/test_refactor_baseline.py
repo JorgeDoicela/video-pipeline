@@ -1,7 +1,7 @@
 """Tests de caracterización (golden y contrato CLI) — Línea base de refactorización.
 
 Estos tests congelan el comportamiento observable (HTML, CSS, GSAP, FCPXML, registro
-de componentes, cascada de workspace y contrato de los 16 subcomandos CLI) antes de
+de componentes, cascada de workspace y contrato de los 17 subcomandos CLI) antes de
 iniciar la reorganización arquitectónica, garantizando cero pérdida de funcionalidad.
 """
 
@@ -36,6 +36,7 @@ EXPECTED_CLI_COMMANDS = (
     "genai",
     "export-nle",
     "profiles",
+    "sfx",
     "history",
 )
 
@@ -99,7 +100,7 @@ GOLDEN_STYLE_HASHES = {
     "editorial:paper_warm": "e6de517895e8a4955a87e15aff912c1889038323b0ef8342f03bcaa134753f11",
 }
 
-GOLDEN_FCPXML_HASH = "b0e25a49f35f1994440daf80c43cd32ebf5cea8a821e7df4877fbfe8f27afe5c"
+GOLDEN_FCPXML_HASH = "00605eb0406490b0fef3c8a03745f0553201fdedf445858d89c86e55c133323c"
 
 
 def _sha256(content: str) -> str:
@@ -168,7 +169,11 @@ def test_fcpxml_generation_golden() -> None:
         clips=[clip],
         stems=[stem],
     )
-    assert _sha256(xml) == GOLDEN_FCPXML_HASH
+    cwd_uri = Path.cwd().resolve().as_uri().rstrip("/")
+    assert f"{cwd_uri}/clips/01_intro.mp4" in xml
+    assert f"{cwd_uri}/stems/voice.wav" in xml
+    normalized_xml = xml.replace(cwd_uri, "file:///WORKSPACE")
+    assert _sha256(normalized_xml) == GOLDEN_FCPXML_HASH
 
 
 def test_workspace_asset_cascade_folder_name_agnostic(tmp_path: Path) -> None:
@@ -206,3 +211,19 @@ def test_cli_subcommands_contract() -> None:
     )
     for cmd in EXPECTED_CLI_COMMANDS:
         assert cmd in proc.stdout, f"Falta subcomando CLI en --help: {cmd}"
+
+
+def test_cli_sfx_subcommand_dispatches(monkeypatch: pytest.MonkeyPatch) -> None:
+    from video_pipeline.cli import app
+
+    calls: list[tuple[str, bool]] = []
+    monkeypatch.setattr(app, "ensure_local_venv", lambda: None)
+    monkeypatch.setattr(
+        app, "ensure_sfx_assets", lambda *, force=False: calls.append(("sfx", force)) or {}
+    )
+    monkeypatch.setattr(
+        app, "ensure_music_assets", lambda *, force=False: calls.append(("music", force)) or {}
+    )
+    monkeypatch.setattr(sys, "argv", ["video-pipeline", "sfx", "--force"])
+    app.main()
+    assert calls == [("sfx", True), ("music", True)]

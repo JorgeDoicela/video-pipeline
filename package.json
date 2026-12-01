@@ -25,9 +25,9 @@
     "sfx": "uv run video-pipeline sfx",
     "icons": "uv run video-pipeline assets seed-icons",
     "models": "uv run video-pipeline assets seed-models",
-    "test:py": "uv run pytest tests",
-    "lint:py": "uv run ruff check src tests",
-    "format:py": "uv run ruff format src tests"
+    "test:py": "uv run --extra dev pytest tests",
+    "lint:py": "uv run --extra dev ruff check src tests",
+    "format:py": "uv run --extra dev ruff format src tests"
   },
   "dependencies": {
     "hyperframes": "0.9.18",
