@@ -7,6 +7,8 @@ import json
 import sys
 from dataclasses import asdict
 
+from video_pipeline.audio.transcribe import parse_replacements
+from video_pipeline.cli.commands._common import WHISPER_MODELS
 from video_pipeline.design.facade import (
     CAPTION_STYLES,
     DEFAULT_DESIGN,
@@ -16,7 +18,12 @@ from video_pipeline.design.facade import (
     THEMES,
     parse_set_overrides,
 )
-from video_pipeline.domain.paths import sanitize_channel_path, sanitize_slug
+from video_pipeline.domain.history import load_history, print_history_table
+from video_pipeline.domain.paths import (
+    resolve_workspace_root,
+    sanitize_channel_path,
+    sanitize_slug,
+)
 from video_pipeline.domain.profiles import (
     VALID_TEMPLATES,
     ChannelProfile,
@@ -78,6 +85,24 @@ def register_profiles_subparsers(
     p_init.add_argument("--ambient-bed", action="store_true")
     p_init.add_argument("--voice-polish", action="store_true")
     p_init.add_argument("--words-per-group", type=int, default=None)
+    p_init.add_argument(
+        "--whisper-model",
+        default="base",
+        choices=list(WHISPER_MODELS),
+        help="Modelo Whisper por defecto para este perfil",
+    )
+    p_init.add_argument("--language", default="es", help="Idioma por defecto de transcripción")
+    p_init.add_argument("--whisper-prompt", default=None, help="Vocabulario inicial de Whisper")
+    p_init.add_argument(
+        "--whisper-hotwords", default=None, help="Palabras clave prioritarias de Whisper"
+    )
+    p_init.add_argument(
+        "--replace",
+        dest="replacements",
+        action="append",
+        metavar="ERRONEO=CORRECTO",
+        help="Correcciones fonéticas por defecto del perfil",
+    )
     p_init.add_argument("--output-root", help="Directorio/repo externo donde guardar este canal")
     p_init.add_argument(
         "--output-dir",
@@ -107,6 +132,7 @@ def dispatch_profiles_action(args: argparse.Namespace, action_attr: str = "profi
             return
         if action == "init":
             parsed_overrides = parse_set_overrides(args.overrides)
+            parsed_replacements = parse_replacements(getattr(args, "replacements", None))
             slug = sanitize_slug(args.slug, label="slug de perfil")
             ch_path = sanitize_channel_path(args.channel)
             profile = ChannelProfile(
@@ -128,6 +154,11 @@ def dispatch_profiles_action(args: argparse.Namespace, action_attr: str = "profi
                 ambient_bed=args.ambient_bed,
                 voice_polish=args.voice_polish,
                 words_per_group=args.words_per_group,
+                whisper_model=getattr(args, "whisper_model", "base"),
+                language=getattr(args, "language", "es"),
+                whisper_prompt=getattr(args, "whisper_prompt", None),
+                whisper_hotwords=getattr(args, "whisper_hotwords", None),
+                replacements=parsed_replacements,
                 output_root=args.output_root,
             )
             saved = save_profile(
@@ -143,9 +174,6 @@ def dispatch_profiles_action(args: argparse.Namespace, action_attr: str = "profi
 
 
 def handle_history(args: argparse.Namespace) -> None:
-    from video_pipeline.domain.history import load_history, print_history_table
-    from video_pipeline.domain.paths import resolve_workspace_root
-
     ws_root = resolve_workspace_root(output_dir=args.output_dir)
     records = load_history(
         ws_root,

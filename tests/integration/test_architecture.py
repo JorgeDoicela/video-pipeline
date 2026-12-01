@@ -32,6 +32,27 @@ def test_no_argparse_outside_cli() -> None:
     assert not offenders, f"Módulos fuera de cli/ importando argparse: {offenders}"
 
 
+def test_no_sys_exit_outside_cli() -> None:
+    offenders: list[str] = []
+    for py_file in _iter_pkg_python_files():
+        rel = py_file.relative_to(SRC_PKG).as_posix()
+        if rel.startswith("cli/"):
+            continue
+        tree = ast.parse(py_file.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "sys"
+                and node.func.attr == "exit"
+            ):
+                offenders.append(f"{rel}:{node.lineno}")
+    assert not offenders, (
+        f"Módulos de librería fuera de cli/ invocando sys.exit() (usa excepciones tipadas): {offenders}"
+    )
+
+
 def test_no_legacy_core_imports() -> None:
     offenders: list[str] = []
     for root in (SRC_PKG, REPO_ROOT / "tests"):

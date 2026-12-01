@@ -25,15 +25,16 @@ from video_pipeline.domain.paths import (
 from video_pipeline.domain.runtime import REPO_ROOT
 
 PROFILES_DIR = REPO_ROOT / "profiles"
-VALID_TEMPLATES: tuple[str, ...] = (
-    "explainer_scenes_9_16",
-    "explainer_scenes_16_9",
-    "short_quote_9_16",
-    "short_tech_9_16",
-    "talking_head_9_16",
-    "editorial_16_9",
-    "talking_head_16_9",
-)
+AVAILABLE_TEMPLATES: dict[str, str] = {
+    "explainer_scenes_9_16": "Formato vertical 9:16 (1080x1920) multi-escena estilo Vox/Explainer con SVG animados, UI mockups y SFX",
+    "explainer_scenes_16_9": "Formato horizontal 16:9 (1920x1080) multi-escena faceless para ensayos, tutoriales y explicativos",
+    "short_quote_9_16": "Formato vertical 9:16 (1080x1920) para citas, versículos, reflexiones y narrativa breve",
+    "short_tech_9_16": "Formato vertical 9:16 (1080x1920) para tips técnicos y código en TikTok/Reels/Shorts",
+    "talking_head_9_16": "Video vertical 9:16 (1080x1920) con presentador y subtítulos en zona segura",
+    "editorial_16_9": "Formato horizontal 16:9 (1920x1080) para narrativa histórica, bíblica, ensayos y puntos clave",
+    "talking_head_16_9": "Video horizontal 16:9 (1920x1080) con presentador, lower-third animado y subtítulos cinéticos",
+}
+VALID_TEMPLATES: tuple[str, ...] = tuple(AVAILABLE_TEMPLATES.keys())
 
 
 @dataclass(frozen=True)

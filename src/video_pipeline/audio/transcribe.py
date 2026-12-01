@@ -5,7 +5,6 @@ Utiliza faster-whisper (CTranslate2) para ejecución eficiente en CPU/GPU.
 
 import json
 import re
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -163,8 +162,7 @@ def transcribe(
 ):
     input_file = Path(audio_path)
     if not input_file.exists():
-        print(f"Error: El archivo de entrada '{audio_path}' no existe.", file=sys.stderr)
-        sys.exit(1)
+        raise FileNotFoundError(f"El archivo de entrada '{audio_path}' no existe.")
 
     print(
         f"[Whisper] Cargando modelo '{model_size}' en dispositivo '{device}' (compute_type=int8)..."

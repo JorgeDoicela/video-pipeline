@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from video_pipeline.cli.commands._common import add_target_workspace_arguments
 from video_pipeline.design.facade import DEFAULT_THEME, THEMES, parse_set_overrides
 from video_pipeline.integrations.manim import (
     ASPECT_RESOLUTIONS,
@@ -24,16 +25,13 @@ from video_pipeline.integrations.manim import (
 def register_manim_subparsers(parser: argparse.ArgumentParser, dest: str = "manim_action") -> None:
     sub = parser.add_subparsers(dest=dest, help="Operaciones del motor Manim integrado")
 
-    sub.add_parser("doctor", help="Verificar instalación de Manim, FFmpeg y LaTeX opcional")
+    p_doc = sub.add_parser("doctor", help="Verificar instalación de Manim, FFmpeg y LaTeX opcional")
+    p_doc.add_argument("--json", action="store_true", help="Imprimir diagnóstico en JSON")
 
     p_list = sub.add_parser(
         "list", help="Listar scripts Manim y clips disponibles en la cascada activa"
     )
-    p_list.add_argument("-p", "--project", help="Incluir assets de un proyecto específico")
-    p_list.add_argument(
-        "--channel", help="Incluir assets de un canal o cliente (<workspace>/<canal>/assets/)"
-    )
-    p_list.add_argument("--output-dir", help="Workspace externo a incluir en la búsqueda")
+    add_target_workspace_arguments(p_list, "manim", mode="read")
     p_list.add_argument("--json", action="store_true", help="Exportar inventario en JSON")
 
     p_presets = sub.add_parser(
@@ -57,11 +55,7 @@ def register_manim_subparsers(parser: argparse.ArgumentParser, dest: str = "mani
         help="Plantilla inicial de escena Manim",
     )
     p_new.add_argument("-s", "--style", default=DEFAULT_THEME, choices=list(THEMES))
-    p_new.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/manim/)")
-    p_new.add_argument(
-        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/manim/)"
-    )
-    p_new.add_argument("--output-dir", help="Workspace externo destino (<workspace>/assets/manim/)")
+    add_target_workspace_arguments(p_new, "manim")
     p_new.add_argument("-o", "--output", help="Ruta alternativa para guardar el archivo .py")
     p_new.add_argument("-f", "--force", action="store_true", help="Sobrescribir si ya existe")
 
@@ -94,19 +88,7 @@ def register_manim_subparsers(parser: argparse.ArgumentParser, dest: str = "mani
         action="store_true",
         help="Exportar con canal alfa transparente (.webm) para superponer en HyperFrames",
     )
-    p_ren.add_argument(
-        "-p",
-        "--project",
-        help="Proyecto destino donde copiar el clip (<proyecto>/assets/videos/)",
-    )
-    p_ren.add_argument(
-        "--channel",
-        help="Canal o cliente destino (<workspace>/<canal>/assets/videos/)",
-    )
-    p_ren.add_argument(
-        "--output-dir",
-        help="Workspace externo destino (<workspace>/assets/videos/)",
-    )
+    add_target_workspace_arguments(p_ren, "videos")
 
 
 def dispatch_manim_action(
@@ -123,7 +105,13 @@ def dispatch_manim_action(
     try:
         if action == "doctor":
             info = check_manim_environment()
-            print(json.dumps(info, indent=2, ensure_ascii=False))
+            if getattr(args, "json", False):
+                print(json.dumps(info, indent=2, ensure_ascii=False))
+            else:
+                print("\n=== DIAGNÓSTICO MANIM COMMUNITY ===")
+                for key, val in info.items():
+                    print(f"  - {key:<18} : {val}")
+                print()
             if not info["manim_available"]:
                 sys.exit(1)
             return

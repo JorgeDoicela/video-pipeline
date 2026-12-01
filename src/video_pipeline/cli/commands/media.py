@@ -27,6 +27,7 @@ from video_pipeline.captions.sync import (
     inject_into_html,
     load_transcript,
 )
+from video_pipeline.cli.commands._common import WHISPER_MODELS
 from video_pipeline.design.facade import CAPTION_STYLES, DEFAULT_CAPTION_STYLE
 
 
@@ -53,7 +54,7 @@ def register_transcribe_arguments(parser: argparse.ArgumentParser) -> None:
         "-m",
         "--model",
         default="base",
-        choices=["tiny", "base", "small", "medium", "large-v3"],
+        choices=list(WHISPER_MODELS),
         help="Tamaño del modelo Whisper",
     )
     parser.add_argument("-l", "--language", default="es", help="Código de idioma (es, en, auto)")

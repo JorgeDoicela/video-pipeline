@@ -13,11 +13,22 @@ from video_pipeline.domain.runtime import REPO_ROOT, resolve_project_dir
 WORKSPACE_ENV_VAR = "VIDEO_PIPELINE_WORKSPACE"
 
 
-def sanitize_slug(raw: str, label: str = "identificador") -> str:
+def sanitize_slug(
+    raw: str,
+    label: str = "identificador",
+    *,
+    sep: str = "-",
+    max_length: int | None = None,
+    fallback: str | None = None,
+) -> str:
     """Convierte un nombre arbitrario en un slug seguro para directorios y archivos."""
-    slug = re.sub(r"[^a-zA-Z0-9_\-]+", "-", raw.strip().lower())
-    slug = re.sub(r"-+", "-", slug).strip("-")
+    slug = re.sub(r"[^a-zA-Z0-9_\-]+", sep, raw.strip().lower())
+    slug = re.sub(rf"{re.escape(sep)}+", sep, slug).strip(sep)
+    if max_length is not None and max_length > 0:
+        slug = slug[:max_length].strip(sep)
     if not slug:
+        if fallback is not None:
+            return fallback
         raise ValueError(f"El {label} '{raw}' no contiene caracteres alfanuméricos válidos.")
     return slug
 

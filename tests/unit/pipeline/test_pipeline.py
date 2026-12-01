@@ -142,3 +142,91 @@ def test_pipeline_subcommand_style_missing_project_exits_cleanly():
     assert res.returncode == 1
     assert "Error:" in res.stderr
     assert "Traceback" not in res.stderr
+
+
+def test_pipeline_cli_global_error_boundary_exits_cleanly():
+    res = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "video_pipeline",
+            "image",
+            "crop",
+            "-i",
+            "no_existe_xyz.png",
+            "-o",
+            "out_xyz.png",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 1
+    assert "Error:" in res.stderr
+    assert "Traceback" not in res.stderr
+
+
+def test_produce_merges_profile_brand_and_category_on_frozen_storyboard(tmp_path, monkeypatch):
+    import json
+
+    from video_pipeline.pipeline import orchestrator
+
+    audio_in = tmp_path / "voz.wav"
+    audio_in.write_bytes(b"RIFF_FAKE")
+    sb_in = tmp_path / "guion.json"
+    sb_in.write_text(
+        json.dumps(
+            {
+                "title": "Demo Frozen",
+                "duration": 3.0,
+                "aspect_ratio": "9:16",
+                "scenes": [
+                    {
+                        "id": "s1",
+                        "start": 0.0,
+                        "end": 3.0,
+                        "headline": "Hola",
+                        "component": "quote_focus",
+                        "sfx": "none",
+                        "props": {"quote": "Hola", "author": "Test"},
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    captured_sb = {}
+
+    monkeypatch.setattr(orchestrator, "get_media_duration", lambda _: 3.0)
+    monkeypatch.setattr(
+        orchestrator,
+        "transcribe",
+        lambda audio_path, output_path, **kw: (
+            __import__("pathlib")
+            .Path(output_path)
+            .write_text('{"duration": 3.0, "segments": []}', encoding="utf-8")
+        ),
+    )
+
+    real_inject = orchestrator.inject_storyboard_into_html
+
+    def spy_inject(html_path, sb):
+        captured_sb["category"] = sb.category
+        captured_sb["brand"] = sb.brand
+        return real_inject(html_path, sb)
+
+    monkeypatch.setattr(orchestrator, "inject_storyboard_into_html", spy_inject)
+    monkeypatch.setattr(orchestrator, "mix_storyboard_audio", lambda **kw: tmp_path / "mix.wav")
+    monkeypatch.setattr(orchestrator, "resolve_pnpm", lambda: "pnpm")
+    monkeypatch.setattr(orchestrator, "run_command", lambda *a, **kw: None)
+
+    orchestrator.produce_pipeline(
+        input_media=str(audio_in),
+        project_name="test-frozen-profile",
+        profile="tech_short",
+        storyboard_path=str(sb_in),
+        output_dir=tmp_path / "ws",
+        skip_cut_silence=True,
+        skip_sfx=True,
+    )
+    assert captured_sb["category"] == "TECNOLOGIA"

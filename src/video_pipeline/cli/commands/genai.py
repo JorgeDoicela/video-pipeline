@@ -7,6 +7,7 @@ import json
 import subprocess
 import sys
 
+from video_pipeline.cli.commands._common import add_target_workspace_arguments
 from video_pipeline.integrations.genai import (
     DEFAULT_IMAGE_MODEL,
     DEFAULT_MUSIC_MODEL,
@@ -52,13 +53,7 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
         "--mime", default=None, choices=["image/jpeg"], help="Forzar JPEG (omitir para PNG nativo)"
     )
     p_img.add_argument("--previous-interaction-id", help="Continuar edición desde un turno previo")
-    p_img.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/images/)")
-    p_img.add_argument(
-        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/images/)"
-    )
-    p_img.add_argument(
-        "--output-dir", help="Workspace externo destino (<workspace>/assets/images/)"
-    )
+    add_target_workspace_arguments(p_img, "images")
     p_img.add_argument("--slug", help="Nombre base del archivo")
     p_img.add_argument("-o", "--output", help="Ruta explícita de salida")
 
@@ -94,13 +89,7 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
     )
     p_vid.add_argument("--previous-interaction-id", help="Continuar turno previo sin re-subir")
     p_vid.add_argument("--timeout", type=int, default=600, help="Timeout HTTP/polling en segundos")
-    p_vid.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/videos/)")
-    p_vid.add_argument(
-        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/videos/)"
-    )
-    p_vid.add_argument(
-        "--output-dir", help="Workspace externo destino (<workspace>/assets/videos/)"
-    )
+    add_target_workspace_arguments(p_vid, "videos")
     p_vid.add_argument("--slug", help="Nombre base del archivo MP4")
     p_vid.add_argument("-o", "--output", help="Ruta explícita de salida")
 
@@ -120,11 +109,7 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
     p_tts.add_argument(
         "--no-normalize", action="store_true", help="Guardar WAV crudo sin convertir a 48kHz"
     )
-    p_tts.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/audio/)")
-    p_tts.add_argument(
-        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/audio/)"
-    )
-    p_tts.add_argument("--output-dir", help="Workspace externo destino (<workspace>/assets/audio/)")
+    add_target_workspace_arguments(p_tts, "audio")
     p_tts.add_argument("--slug", help="Nombre base del archivo WAV")
     p_tts.add_argument("-o", "--output", help="Ruta explícita de salida")
 
@@ -139,11 +124,7 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
         action="store_true",
         help="Mantener MP3/formato crudo sin pasar a WAV 48kHz",
     )
-    p_mus.add_argument("-p", "--project", help="Proyecto destino (<proyecto>/assets/music/)")
-    p_mus.add_argument(
-        "--channel", help="Canal o cliente destino (<workspace>/<canal>/assets/music/)"
-    )
-    p_mus.add_argument("--output-dir", help="Workspace externo destino (<workspace>/assets/music/)")
+    add_target_workspace_arguments(p_mus, "music")
     p_mus.add_argument("--slug", help="Nombre base de la pista")
     p_mus.add_argument("-o", "--output", help="Ruta explícita de salida")
 
@@ -162,7 +143,13 @@ def dispatch_genai_action(
     try:
         if action == "doctor":
             info = check_genai_environment()
-            print(json.dumps(info, indent=2, ensure_ascii=False))
+            if getattr(args, "json", False):
+                print(json.dumps(info, indent=2, ensure_ascii=False))
+            else:
+                print("\n=== DIAGNÓSTICO GOOGLE GEMINI API (OPCIONAL) ===")
+                for key, val in info.items():
+                    print(f"  - {key:<22} : {val}")
+                print()
             return
 
         if action == "models":

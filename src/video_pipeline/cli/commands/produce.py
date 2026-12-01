@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 
 from video_pipeline.audio.transcribe import parse_replacements
+from video_pipeline.cli.commands._common import WHISPER_MODELS
 from video_pipeline.cli.commands.design import add_design_arguments
 from video_pipeline.design.facade import parse_set_overrides
 from video_pipeline.pipeline.orchestrator import produce_pipeline
@@ -83,7 +84,10 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     add_design_arguments(p_produce, default_design=None)
     p_produce.add_argument("--title", help="Título principal para inyectar en la composición")
     p_produce.add_argument(
-        "--model", default=None, help="Modelo de Whisper (tiny, base, small, medium)"
+        "--model",
+        default=None,
+        choices=list(WHISPER_MODELS),
+        help=f"Modelo de Whisper ({', '.join(WHISPER_MODELS)})",
     )
     p_produce.add_argument("--language", default=None, help="Idioma para transcripción")
     p_produce.add_argument(

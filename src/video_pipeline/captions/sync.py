@@ -7,7 +7,6 @@ en elementos HTML y código de animación GSAP determinista, además de exportar
 import html
 import json
 import re
-import sys
 from pathlib import Path
 
 from video_pipeline.design.facade import (
@@ -21,8 +20,7 @@ from video_pipeline.domain.runtime import normalize_token
 
 def load_transcript(json_path: Path) -> dict:
     if not json_path.exists():
-        print(f"Error: El archivo de transcripción '{json_path}' no existe.", file=sys.stderr)
-        sys.exit(1)
+        raise FileNotFoundError(f"El archivo de transcripción '{json_path}' no existe.")
     with open(json_path, encoding="utf-8-sig") as f:
         return json.load(f)
 
@@ -262,8 +260,7 @@ def inject_into_html(
     Inyecta de forma idempotente el contenedor HTML y las llamadas GSAP dentro del index.html.
     """
     if not html_path.exists():
-        print(f"Error: No se encontró el archivo HTML destino '{html_path}'.", file=sys.stderr)
-        sys.exit(1)
+        raise FileNotFoundError(f"No se encontró el archivo HTML destino '{html_path}'.")
 
     content = html_path.read_text(encoding="utf-8")
 

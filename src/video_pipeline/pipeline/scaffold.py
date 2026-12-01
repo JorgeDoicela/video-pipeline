@@ -22,28 +22,15 @@ from video_pipeline.domain.paths import (
     format_project_slug,
     resolve_workspace_root,
     sanitize_channel_path,
+    sanitize_slug,
 )
-from video_pipeline.domain.profiles import load_profile
+from video_pipeline.domain.profiles import AVAILABLE_TEMPLATES, load_profile
 from video_pipeline.domain.runtime import REPO_ROOT
-
-AVAILABLE_TEMPLATES = {
-    "explainer_scenes_9_16": "Formato vertical 9:16 (1080x1920) multi-escena estilo Vox/Explainer con SVG animados, UI mockups y SFX",
-    "explainer_scenes_16_9": "Formato horizontal 16:9 (1920x1080) multi-escena faceless para ensayos, tutoriales y explicativos",
-    "short_quote_9_16": "Formato vertical 9:16 (1080x1920) para citas, versículos, reflexiones y narrativa breve",
-    "short_tech_9_16": "Formato vertical 9:16 (1080x1920) para tips técnicos y código en TikTok/Reels/Shorts",
-    "talking_head_9_16": "Video vertical 9:16 (1080x1920) con presentador y subtítulos en zona segura",
-    "editorial_16_9": "Formato horizontal 16:9 (1920x1080) para narrativa histórica, bíblica, ensayos y puntos clave",
-    "talking_head_16_9": "Video horizontal 16:9 (1920x1080) con presentador, lower-third animado y subtítulos cinéticos",
-}
 
 
 def sanitize_project_name(name: str) -> str:
     """Convierte el nombre en un slug válido para directorios y package.json."""
-    slug = re.sub(r"[^a-zA-Z0-9_\-]+", "-", name.strip().lower())
-    slug = re.sub(r"-+", "-", slug).strip("-")
-    if not slug:
-        raise ValueError("El nombre del proyecto no contiene caracteres alfanuméricos válidos.")
-    return slug
+    return sanitize_slug(name, label="nombre del proyecto")
 
 
 def update_composition_duration(html_path: Path, duration: float) -> None:
@@ -115,35 +102,27 @@ def create_project(
 
     template_path = templates_dir / effective_template
     if not template_path.exists():
-        print(
-            f"Error: La plantilla '{effective_template}' no existe en {templates_dir}",
-            file=sys.stderr,
+        available = ", ".join(AVAILABLE_TEMPLATES.keys())
+        raise FileNotFoundError(
+            f"La plantilla '{effective_template}' no existe en {templates_dir}. "
+            f"Plantillas disponibles: {available}."
         )
-        print("Plantillas disponibles:", file=sys.stderr)
-        for t_name, t_desc in AVAILABLE_TEMPLATES.items():
-            print(f"  - {t_name}: {t_desc}", file=sys.stderr)
-        sys.exit(1)
 
     if effective_design not in DESIGN_SYSTEMS:
-        print(
-            f"Error: El diseño macro '{effective_design}' no existe. Opciones: {', '.join(DESIGN_SYSTEMS.keys())}",
-            file=sys.stderr,
+        raise ValueError(
+            f"El diseño macro '{effective_design}' no existe. Opciones: {', '.join(DESIGN_SYSTEMS.keys())}."
         )
-        sys.exit(1)
 
     if effective_style is not None and effective_style not in THEMES:
-        print(
-            f"Error: El estilo '{effective_style}' no existe. Estilos disponibles: {', '.join(THEMES.keys())}",
-            file=sys.stderr,
+        raise ValueError(
+            f"El estilo '{effective_style}' no existe. Estilos disponibles: {', '.join(THEMES.keys())}."
         )
-        sys.exit(1)
 
     if effective_caption_style is not None and effective_caption_style not in CAPTION_STYLES:
-        print(
-            f"Error: El estilo de subtítulos '{effective_caption_style}' no existe. Opciones: {', '.join(CAPTION_STYLES.keys())}",
-            file=sys.stderr,
+        raise ValueError(
+            f"El estilo de subtítulos '{effective_caption_style}' no existe. "
+            f"Opciones: {', '.join(CAPTION_STYLES.keys())}."
         )
-        sys.exit(1)
 
     project_slug = format_project_slug(name, dated=dated)
     target_parent = workspace_root / channel_rel if channel_rel else workspace_root
@@ -152,11 +131,9 @@ def create_project(
 
     if target_path.exists():
         if not force:
-            print(
-                f"Error: El proyecto '{project_slug}' ya existe en {target_path}. Use --force para sobrescribir.",
-                file=sys.stderr,
+            raise FileExistsError(
+                f"El proyecto '{project_slug}' ya existe en {target_path}. Use --force para sobrescribir."
             )
-            sys.exit(1)
         print(f"[Scaffold] Sobrescribiendo directorio existente: {target_path}")
         shutil.rmtree(target_path)
 

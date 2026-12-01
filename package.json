@@ -12,6 +12,7 @@
     "produce": "uv run video-pipeline produce",
     "create": "uv run video-pipeline scaffold",
     "styles": "uv run video-pipeline style",
+    "storyboard": "uv run video-pipeline storyboard",
     "profiles": "uv run video-pipeline profiles",
     "history": "uv run video-pipeline history",
     "captions": "uv run video-pipeline captions",
