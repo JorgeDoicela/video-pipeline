@@ -25,7 +25,7 @@ Queda terminantemente prohibido implementar o reintroducir cualquiera de los sig
 
 ## 2. Catálogo de Diseño Autorizado (Matriz 3x3x3)
 
-Toda composición debe ensamblarse utilizando los bloques canónicos del catálogo centralizado en `core/styles.py`:
+Toda composición debe ensamblarse utilizando los bloques canónicos del catálogo centralizado en `src/video_pipeline/design/`:
 
 ### Nivel 1: Diseños Macro
 * `cinematic`: Superficie oscura profunda con curvas amplias (`--radius-lg: 28px`), desenfoque backdrop suave y bordes simétricos limpios.
@@ -73,12 +73,12 @@ Cualquier template o proyecto HTML debe acatar rigurosamente las reglas del moto
    * Cuando utilices `yoyo: true, repeat: 1` en una animación secundaria, **no incluyas `opacity: 0`** en el `fromVars` de ese mismo `fromTo`, pues al hacer *yoyo* el elemento volverá a `opacity: 0`. Separa la entrada de opacidad en un tween previo o anima únicamente posición/escala en el ciclo `yoyo`.
 5. **Reglas de Renderizado 3D Determinista (`Three.js` + Blender `.glb`) y Cámara 2D / Trazos SVG:**
    * En `scene_3d`, nunca utilices `requestAnimationFrame`. Todo render WebGL (`renderer.render(scene, camera)`) debe invocarse dentro del `onUpdate` de un tween sobre `window.__timelines["main"]`, inicializando `THREE.WebGLRenderer` con `preserveDrawingBuffer: true`.
-   * Los modelos orgánicos creados en **Blender** deben exportarse como `glTF Binary (.glb)` (`+Y Up`, transformaciones aplicadas), registrarse en `assets/models/` mediante `uv run python core/pipeline.py assets model <slug> --file <ruta.glb>` y consumirse con `"component": "scene_3d"`.
+   * Los modelos orgánicos creados en **Blender** deben exportarse como `glTF Binary (.glb)` (`+Y Up`, transformaciones aplicadas), registrarse en `assets/models/` mediante `uv run video-pipeline assets model <slug> --file <ruta.glb>` y consumirse con `"component": "scene_3d"`.
    * Para recorridos conceptuales sin cortes bruscos utiliza `infinite_canvas` (cámara 2D `x`, `y`, `scale` + conectores Bezier + `zoom_out_end`), y para diagramas que se dibujan mientras habla el narrador utiliza `svg_draw` (`stroke-dashoffset` + `MotionPathPlugin`).
 
 ---
 
-## 4. Arquitectura Multi-Escena Faceless (`core/scenes.py` y `core/audio_mix.py`)
+## 4. Arquitectura Multi-Escena Faceless (`src/video_pipeline/scenes/` y `src/video_pipeline/audio/mix.py`)
 
 Para videos explicativos donde solo habla la voz del narrador (`explainer_scenes_9_16` y `explainer_scenes_16_9`), el diseño visual y sonoro se gobierna mediante `storyboard.json`:
 
@@ -124,49 +124,49 @@ Para videos explicativos donde solo habla la voz del narrador (`explainer_scenes
 26. `svg_draw`: trazos SVG vectoriales progresivos sincronizados con timestamps relativos (`at`, `duration`, `dashed`, `label`), etiquetas cronometradas (`labels`), tachado animado (`strike_through`) y punta luminosa (`writing_head: true`) conducida por `MotionPathPlugin`.
 27. `scene_3d`: motor WebGL 3D 100% determinista sobre Three.js (`onUpdate` de GSAP, cero `requestAnimationFrame`, `preserveDrawingBuffer: true`) con 9 primitivos procedurales (`cross`, `altar`, `scales`, `gavel`, `bars`, `columns`, `cube`, `torus`, `sphere`), carga de modelos `.glb`/`.gltf` compilados con **Blender** (`assets/models/`, incluidos 6 modelos semilla: `shield_3d.glb`, `gear_3d.glb`, `crown_3d.glb`, `open_book_3d.glb`, `lock_3d.glb`, `globe_3d.glb`), modos `edges` | `wireframe` | `solid`, grilla de puntos 3D (`dot_grid`) y órbita de cámara (`camera_orbit`).
 28. `video_clip`: componente híbrido para alternar o incrustar clips de video reales (presentador a cámara `cut.mp4`, screencast o B-roll en `assets/videos/`) dentro de un storyboard multi-escena con `layout_mode: "card" | "full" | "pip"`, cumpliendo el contrato `data-start` y `data-duration` de HyperFrames.
-29. `manim_clip`: componente de primera clase para animaciones matemáticas, algorítmicas y geométricas renderizadas con **Manim Community** (`core/manim_tools.py`). Acepta un clip pre-renderizado (`src`) o un script (`script` relativo al proyecto, repo o `assets/manim/` + `scene_class` opcional) compilado automáticamente bajo demanda con el tema y overrides del proyecto (`package.json`), caché inteligente (invalida si cambia el `.py` o `package.json`), modos `card | full | pip` y soporte `transparent: true` (`.webm` con canal alfa).
-30. `custom_scene`: **primitiva abierta de máxima flexibilidad** que recibe `html` (con marcador `{scene_id}`) y `gsap` (con `{scene_id}` y `{start}`) para construir metáforas visuales SVG/GSAP hechas a la medida exacta de cualquier frase del guion sin modificar `core/`.
+29. `manim_clip`: componente de primera clase para animaciones matemáticas, algorítmicas y geométricas renderizadas con **Manim Community** (`src/video_pipeline/integrations/manim/`). Acepta un clip pre-renderizado (`src`) o un script (`script` relativo al proyecto, repo o `examples/manim/` + `scene_class` opcional) compilado automáticamente bajo demanda con el tema y overrides del proyecto (`package.json`), caché inteligente (invalida si cambia el `.py` o `package.json`), modos `card | full | pip` y soporte `transparent: true` (`.webm` con canal alfa).
+30. `custom_scene`: **primitiva abierta de máxima flexibilidad** que recibe `html` (con marcador `{scene_id}`) y `gsap` (con `{scene_id}` y `{start}`) para construir metáforas visuales SVG/GSAP hechas a la medida exacta de cualquier frase del guion sin modificar `src/video_pipeline/`.
 
-### 4.2.1. Estándar Obligatorio para Escenas Manim (`core/manim_tools.py`)
+### 4.2.1. Estándar Obligatorio para Escenas Manim (`src/video_pipeline/integrations/manim/`)
 Toda escena Manim creada para el pipeline debe seguir estas 3 reglas:
-* **Paleta sincronizada:** Importar siempre `get_pipeline_palette`, `apply_pipeline_background` e `is_vertical_aspect` desde `core.manim_tools` para heredar exactamente `bg`, `surface`, `text_primary`, `accent_primary` y `accent_secondary` del tema activo (`dark_violet`, `paper_warm`, `clean_light`) y sus overrides `--set`.
+* **Paleta sincronizada:** Importar siempre `get_pipeline_palette`, `apply_pipeline_background` e `is_vertical_aspect` desde `video_pipeline.integrations.manim` para heredar exactamente `bg`, `surface`, `text_primary`, `accent_primary` y `accent_secondary` del tema activo (`dark_violet`, `paper_warm`, `clean_light`) y sus overrides `--set`.
 * **Fondo seguro para transparencia:** Nunca asignar `self.camera.background_color = ...` directamente; usar siempre `apply_pipeline_background(self, p)` para no anular el canal alfa cuando se renderiza con `--transparent`.
 * **Encuadre adaptativo `9:16`:** Consultar `is_vertical_aspect()` (`frame_width` útil `4.5` en `9:16` vs `14.22` en `16:9`) para reencuadrar ejes, escalas de texto y apilar bloques verticalmente (`arrange(DOWN)`) en Shorts/Reels.
 * **Comandos CLI oficiales:**
   ```bash
-  uv run python core/pipeline.py manim doctor
-  uv run python core/pipeline.py manim list [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
-  uv run python core/pipeline.py manim new <slug> --preset math_proof|algorithm_flow|vector_field -s dark_violet [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
-  uv run python core/pipeline.py manim render assets/manim/<slug>.py --aspect 16:9|9:16 --quality prod -s dark_violet [--transparent] [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
+  uv run video-pipeline manim doctor
+  uv run video-pipeline manim list [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
+  uv run video-pipeline manim new <slug> --preset math_proof|algorithm_flow|vector_field -s dark_violet [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
+  uv run video-pipeline manim render examples/manim/<slug>.py --aspect 16:9|9:16 --quality prod -s dark_violet [--transparent] [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
   ```
 
 ### 4.3. Sincronización por Voz (`cue_word`) y Cambio de Mood por Escena
 * Cada escena puede declarar `"cue_word": "<palabra>"` para que `align_storyboard_to_transcript` ajuste su `start` al instante exacto en que Whisper detectó esa palabra.
 * Cada escena puede declarar `"accent": "danger" | "warning" | "secondary" | "tertiary" | "primary"` y `"atmosphere": "sunburst" | "grid" | "clean"` para variar el color y el fondo entre escenas.
 
-### 4.4. Gestor de Assets Abiertos y Procesador de Imágenes (`core/fetch_assets.py` y `core/image_tools.py`)
+### 4.4. Gestor de Assets Abiertos y Procesador de Imágenes (`src/video_pipeline/integrations/assets/` e `integrations/image/`)
 Para incorporar nuevos iconos vectoriales, mapas geográficos reales, muestras de audio CC0 o recortes de imágenes sin fondo (cutouts) directamente en `assets/`:
 * **Iconos y logos SVG (Iconify — Lucide, Tabler, Simple Icons):**
-  `uv run python core/pipeline.py assets icon simple-icons:wireshark`
+  `uv run video-pipeline assets icon simple-icons:wireshark`
 * **Mapas geopolíticos reales (Natural Earth GeoJSON CC0 -> `assets/maps/<name>.svg`):**
-  `uv run python core/pipeline.py assets map PRK -c KOR,JPN -n korea_real`
+  `uv run video-pipeline assets map PRK -c KOR,JPN -n korea_real`
 * **SFX y música CC0 normalizados a WAV 48kHz 16-bit (archivo local `--file`, URL directa o Freesound API v2 CC0; cualquier `.wav` en `assets/audio/` se autodescubre por su nombre en `storyboard.json`):**
-  `uv run python core/pipeline.py assets audio cine_hit --file ./mi_impacto.mp3 --type sfx`
-  `uv run python core/pipeline.py assets audio shutter_org --freesound "camera shutter" --type sfx`
+  `uv run video-pipeline assets audio cine_hit --file ./mi_impacto.mp3 --type sfx`
+  `uv run video-pipeline assets audio shutter_org --freesound "camera shutter" --type sfx`
 * **Eliminación de fondo (IA local ONNX IS-Net 1024x1024 de estudio o color), recorte y conversión de imágenes (`assets/images/`):**
   ```bash
-  uv run python core/pipeline.py image rembg -i foto.jpg -o assets/images/sujeto.png --trim --outline 6 --shadow 10
-  uv run python core/pipeline.py image crop -i captura.png -o assets/images/captura.webp --aspect 9:16 --width 1080 --height 1920
-  uv run python core/pipeline.py image convert -i raw.png -o assets/images/opt.webp --width 840 --quality 92
+  uv run video-pipeline image rembg -i foto.jpg -o assets/images/sujeto.png --trim --outline 6 --shadow 10
+  uv run video-pipeline image crop -i captura.png -o assets/images/captura.webp --aspect 9:16 --width 1080 --height 1920
+  uv run video-pipeline image convert -i raw.png -o assets/images/opt.webp --width 840 --quality 92
   ```
 * **Modelos 3D compilados o convertidos con Blender headless (`assets/models/*.glb`):**
   ```bash
-  uv run python core/pipeline.py assets seed-models
-  uv run python core/pipeline.py assets model mi_modelo --blender-script script_bpy.py
-  uv run python core/pipeline.py assets model cordero --file ruta/al/cordero.blend --decimate 0.5
+  uv run video-pipeline assets seed-models
+  uv run video-pipeline assets model mi_modelo --blender-script script_bpy.py
+  uv run video-pipeline assets model cordero --file ruta/al/cordero.blend --decimate 0.5
   ```
 * **Inventario de assets locales (con soporte multi-negocio):**
-  `uv run python core/pipeline.py assets list [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]`
+  `uv run video-pipeline assets list [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]`
 * **Regla de aislamiento:** Todos los subcomandos de `assets` (`list`, `icon`, `map`, `audio`, `model`) aceptan `-p/--project`, `--channel` y `--output-dir` (además de respetar `VIDEO_PIPELINE_WORKSPACE`). Al producir para clientes u otros negocios, nunca escribas activos de marca en `assets/` del repositorio motor.
 
 ### 4.5. Modo Cinematográfico Full-Bleed (Nivel Estudio: 3D WebGL + Máscaras + Bucle Visual)
@@ -182,25 +182,25 @@ Cuando el usuario solicite piezas de alto impacto (intros, lanzamientos, Shorts 
   5. **Bucle obligatorio de revisión visual:** Tras validar con `pnpm exec hyperframes check` (0 errores) y renderizar, extraer al menos 3 fotogramas clave con FFmpeg (`ffmpeg -ss <t> -i video.mp4 -frames:v 1`) e inspeccionarlos visualmente para corregir encuadres, radios, aire o recortes antes de dar la pieza por terminada.
 
 ### 4.6. Exportación Modular a Editores NLE (`export-nle` / FCPXML v1.10)
-Para entregar cualquier proyecto listo para edición fina posterior en DaVinci Resolve, Premiere Pro o Final Cut Pro (`core/nle_export.py`):
+Para entregar cualquier proyecto listo para edición fina posterior en DaVinci Resolve, Premiere Pro o Final Cut Pro (`src/video_pipeline/export/`):
 * **Convención de capas compatibles con `--split-layers`:** En composiciones full-bleed a medida, mantener los elementos de fondo/atmósfera/3D bajo selectores estándar (`#webgl-canvas`, `#atmo-warm`, `#atmo-glow`, `#atmo-vignette`, `.atmosphere-bg`, `#atmosphere-rays`, `#atmosphere-grid`, `video`) y la tipografía/HUD dentro de `.act`, `#brand-bar`, `#timeline-bar`, `#progress-bar` o `#scenes-stage`. De este modo `export-nle --split-layers` separa limpiamente la capa `bg` (`.mp4`) de la capa `overlay` con canal alfa (`.mov` ProRes 4444 o `.webm` VP9) sin modificar el `index.html` original.
 * **Comandos de exportación:**
   ```bash
   # Segmentación automática por storyboard.json o marcas manuales --cuts
-  uv run python core/pipeline.py export-nle mi-proyecto --cuts 0,3.7,7.5,11.4
+  uv run video-pipeline export-nle mi-proyecto --cuts 0,3.7,7.5,11.4
 
   # Separación en capas (fondo/3D limpio + overlay transparente ProRes 4444)
-  uv run python core/pipeline.py export-nle mi-proyecto --split-layers --alpha-format mov
+  uv run video-pipeline export-nle mi-proyecto --split-layers --alpha-format mov
   ```
 * **Garantías técnicas:** Alineación 1:1 de fotogramas (`-frames:v` sincronizado con FCPXML), soporte nativo `16:9` y `9:16` (`FFVideoFormatRateUndefined`), inserción automática de `<gap>` si existen huecos entre escenas y stems WAV 48 kHz 16-bit (`stem_voz`, `stem_musica`, `stem_sfx` o `stem_master`) anclados en `t=0s`.
 
-### 4.7. Escenas Matemáticas y Algorítmicas con Manim (`core/manim_tools.py`)
+### 4.7. Escenas Matemáticas y Algorítmicas con Manim (`src/video_pipeline/integrations/manim/`)
 Para visualizaciones matemáticas, geométricas o algorítmicas bajo demanda (sin LaTeX obligatorio y respetando la estética limpia con `build_scene_header()`):
 * **Catálogo de 7 presets:** `math_proof`, `algorithm_flow`, `vector_field`, `fourier_epicycles`, `neural_network`, `matrix_transform` y `sorting_algorithm`.
-* **Comandos:** `manim presets`, `manim seed` (genera las 5 escenas semilla en `assets/manim/`), `manim new <slug> --preset <preset> -s <tema>` y `manim render <script> --aspect 16:9|9:16 --quality preview|hd|prod [--transparent]`.
+* **Comandos:** `manim presets`, `manim seed` (genera las 5 escenas semilla en `examples/manim/`), `manim new <slug> --preset <preset> -s <tema>` y `manim render <script> --aspect 16:9|9:16 --quality preview|hd|prod [--transparent]`.
 * **Uso declarativo en `storyboard.json`:** `"component": "manim_clip"` con `"script": "fourier_series"` (acepta slug o ruta), sincronizado automáticamente con el tema y overrides de `package.json`.
 
-### 4.8. Conector Opcional Google Gemini API (`core/genai_media.py`)
+### 4.8. Conector Opcional Google Gemini API (`src/video_pipeline/integrations/genai/`)
 Para piezas narrativas o personajes que requieran video generativo real, diálogo multi-personaje o música bajo demanda (solo cuando el operador decida usarlo con su propia `GEMINI_API_KEY` y extra `.[genai]`):
 * **Reglas de seguridad y flujo:** Leer `GEMINI_API_KEY` únicamente desde entorno (jamás en código, `package.json` ni commits). Validar restricciones antes de invocar red y usar siempre modelos vigentes; todos los comandos (`image`, `video`, `tts`, `music`) aceptan `-p/--project`, `--channel`, `--output-dir` y `-o/--output` (respetando `VIDEO_PIPELINE_WORKSPACE`):
   * Imagen (`gemini-nano-banana-2.1`, hasta 14 refs `-i`) -> `assets/images/`
@@ -208,7 +208,7 @@ Para piezas narrativas o personajes que requieran video generativo real, diálog
   * Voz mono/multi-personaje (`gemini-3.8-flash-tts` en `v1beta`, `--speakers` / `--turns-json`, normalizado WAV 48 kHz) -> `assets/audio/`
   * Música (`lyria-3.5`) -> `assets/music/`
 
-### 4.9. Aislamiento Multi-Negocio y Clientes (`core/workspace.py`)
+### 4.9. Aislamiento Multi-Negocio y Clientes (`src/video_pipeline/domain/`)
 Al producir videos para clientes, marcas externas o múltiples canales, opera siempre fuera del repositorio motor:
 * **Workspace externo:** Configura `VIDEO_PIPELINE_WORKSPACE` en `.env` (o pasa `--output-dir <ruta>`). Todos los proyectos, perfiles (`<workspace>/profiles/`), activos generados (`<workspace>/assets/` o `<workspace>/<canal>/assets/`) y el historial (`<workspace>/catalog.jsonl`) quedan fuera de `video-pipeline`.
 * **Cascada jerárquica de assets:** Los recursos se resuelven en orden estricto `<proyecto>/assets/` > ancestros de `<canal>/assets/` > `<workspace>/assets/` > `assets/` semilla del motor, permitiendo compartir logos, música, iconos o modelos de un cliente entre todos sus videos sin contaminar el motor.
@@ -222,7 +222,7 @@ Para producir, estilizar, validar y renderizar proyectos:
 1. **Producir Video Multi-Escena Completo desde Voz (o usando Perfil de Canal):**
    ```bash
    # Explícito por flags
-   uv run python core/pipeline.py produce \
+   uv run video-pipeline produce \
      -i mi_voz.wav \
      -p mi-video \
      -t explainer_scenes_9_16 \
@@ -234,18 +234,18 @@ Para producir, estilizar, validar y renderizar proyectos:
      --auto-render
 
    # Con perfil de canal/cliente (profiles/*.json), prefijo de fecha e historial en catalog.jsonl
-   uv run python core/pipeline.py profiles list
-   uv run python core/pipeline.py produce -i mi_voz.wav -p mi-video --profile tech_short --dated --auto-render
-   uv run python core/pipeline.py history
+   uv run video-pipeline profiles list
+   uv run video-pipeline produce -i mi_voz.wav -p mi-video --profile tech_short --dated --auto-render
+   uv run video-pipeline history
    ```
 
 2. **Aplicar o Cambiar Estilo (Sin Perder Escenas ni Subtítulos):**
    ```bash
    # Aplicar diseño macro y paleta
-   uv run python core/pipeline.py style projects/<nombre_proyecto> -d editorial -s paper_warm
+   uv run video-pipeline style projects/<nombre_proyecto> -d editorial -s paper_warm
 
    # Ajustar layout o motion
-   uv run python core/pipeline.py style projects/<nombre_proyecto> --layout standard --motion minimal
+   uv run video-pipeline style projects/<nombre_proyecto> --layout standard --motion minimal
    ```
 
 3. **Auditoría Automatizada HyperFrames (Obligatoria):**
@@ -256,9 +256,9 @@ Para producir, estilizar, validar y renderizar proyectos:
 
 4. **Verificación de la Suite de Pruebas y Linter:**
    ```bash
-   uv run ruff check core tests
-   uv run ruff format --check core tests
-   uv run pytest tests
+   uv run --extra dev ruff check src tests
+   uv run --extra dev ruff format --check src tests
+   uv run --extra dev pytest tests
    ```
 
 5. **Renderizado de Producción:**
