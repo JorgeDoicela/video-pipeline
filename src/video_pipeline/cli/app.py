@@ -453,23 +453,27 @@ def main():
             dated=args.dated,
         )
     elif args.subcommand == "style":
-        if args.list or not args.project:
-            print_catalog(as_json=args.json)
-        elif args.inspect:
-            state = inspect_project_design(args.project)
-            print(json.dumps(state, indent=2, ensure_ascii=False))
-        else:
-            parsed_overrides = parse_set_overrides(args.overrides)
-            apply_style_to_project(
-                project_or_html=args.project,
-                theme_slug=args.style,
-                caption_style_slug=args.caption_style,
-                design_slug=args.design,
-                layout_slug=args.layout,
-                motion_slug=args.motion,
-                overrides=parsed_overrides,
-                reset_overrides=args.reset_overrides,
-            )
+        try:
+            if args.list or not args.project:
+                print_catalog(as_json=args.json)
+            elif args.inspect:
+                state = inspect_project_design(args.project)
+                print(json.dumps(state, indent=2, ensure_ascii=False))
+            else:
+                parsed_overrides = parse_set_overrides(args.overrides)
+                apply_style_to_project(
+                    project_or_html=args.project,
+                    theme_slug=args.style,
+                    caption_style_slug=args.caption_style,
+                    design_slug=args.design,
+                    layout_slug=args.layout,
+                    motion_slug=args.motion,
+                    overrides=parsed_overrides,
+                    reset_overrides=args.reset_overrides,
+                )
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(1)
     elif args.subcommand == "check":
         p_dir = resolve_project_dir(args.project).resolve()
         run_command([resolve_pnpm(), "exec", "hyperframes", "check", str(p_dir)], cwd=REPO_ROOT)

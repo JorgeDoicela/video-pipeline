@@ -8,7 +8,7 @@ El sistema resuelve el problema del costo y la friccion de la edicion audiovisua
 flowchart LR
     A["Voz / Video Crudo"] --> B["faster-whisper (Timestamps JSON)"]
     B --> C["Agente de IA (Planificacion)"]
-    C --> D["cut_silence.py (Corte con FFmpeg)"]
+    C --> D["audio/silence.py (Corte con FFmpeg)"]
     C --> E["index.html (Animacion Web GSAP/SVG)"]
     D --> F["HyperFrames (Chromium Headless + GPU)"]
     E --> F
@@ -136,15 +136,16 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
 | **Cambiar Diseño/Opciones** | `uv run video-pipeline style <slug> -d <diseño> --layout <layout> --set <k=v>` | Conmuta entre Diseños Macro, variantes internas o ajustes puntuales sin perder datos. |
 | **Inspeccionar Diseño** | `uv run video-pipeline style <slug> --inspect` | Muestra la configuración efectiva de los 3 niveles aplicada sobre un proyecto. |
 | **Diagnostico** | `pnpm run doctor` | Verifica dependencias del sistema, GPU, FFmpeg y Chrome cache. |
-| **Nuevo Proyecto** | `uv run python src/video_pipeline/pipeline/scaffold.py <slug> -t <plantilla> -d <diseño> -s <estilo>` | Inicializa un nuevo proyecto con la plantilla, Diseño Macro y tema visual seleccionados. |
-| **Subtítulos Cinéticos**| `uv run python src/video_pipeline/captions/sync.py -i <json> --inject <html_path> --caption-style <estilo>` | Convierte timestamps de Whisper a HTML/GSAP con el estilo indicado y exporta SRT/VTT. |
-| **Validacion** | `pnpm exec hyperframes check projects/<slug>` | Audita contraste WCAG AA, duracion, tiempos deterministas y layout. |
-| **Transcripcion** | `uv run python src/video_pipeline/audio/transcribe.py -i <in> -o <out.json>` | Genera marcas de tiempo palabra por palabra con `faster-whisper`. |
-| **Corte de Silencios** | `uv run python src/video_pipeline/audio/silence.py -i <in> -o <out.mp4>` | Elimina pausas muertas mayores a 0.45s mediante filtros de FFmpeg. |
+| **Nuevo Proyecto** | `uv run video-pipeline scaffold <slug> -t <plantilla> -d <diseño> -s <estilo>` | Inicializa un nuevo proyecto con la plantilla, Diseño Macro y tema visual seleccionados. |
+| **Subtítulos Cinéticos**| `uv run video-pipeline captions -i <json> --inject <html_path> --caption-style <estilo>` | Convierte timestamps de Whisper a HTML/GSAP con el estilo indicado y exporta SRT/VTT. |
+| **Validacion** | `uv run video-pipeline check <slug>` / `pnpm exec hyperframes check projects/<slug>` | Audita contraste WCAG AA, duracion, tiempos deterministas y layout. |
+| **Transcripcion** | `uv run video-pipeline transcribe -i <in> -o <out.json>` | Genera marcas de tiempo palabra por palabra con `faster-whisper` (`--prompt`, `--hotwords`, `--replace`). |
+| **Corte de Silencios** | `uv run video-pipeline cut -i <in> -o <out.mp4>` | Elimina pausas muertas mayores a 0.45s mediante filtros de FFmpeg. |
+| **SFX y Camas Semilla** | `uv run video-pipeline sfx [--force]` | Verifica o regenera los 15 efectos WAV y 3 camas musicales procedurales en `assets/`. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
-| **Renderizado MP4** | `pnpm exec hyperframes render projects/<slug> -o <out.mp4>` | Compila la escena web a video MP4 utilizando aceleracion GPU. |
-| **Suite de Tests** | `pytest tests` | Ejecuta las pruebas automatizadas de algoritmos y scaffolding. |
-| **Auditoria Python** | `ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
+| **Renderizado MP4** | `uv run video-pipeline render <slug> [-o <out.mp4>]` | Compila la escena web a video MP4 utilizando aceleracion GPU y registra el evento en `catalog.jsonl`. |
+| **Suite de Tests** | `uv run --extra dev pytest tests` | Ejecuta las 124 pruebas automatizadas (unitarias por dominio, gobernanza arquitectónica y golden baselines). |
+| **Auditoria Python** | `uv run --extra dev ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
 ---
@@ -175,20 +176,9 @@ video-pipeline/
 │   ├── integrations/      # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ y genai/ (Gemini API opcional)
 │   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10) y packager.py (capas alfa ProRes/WebM)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean)
-├── tests/                  # Suite de pruebas unitarias automatizadas (pytest)
-│   ├── test_audio_mix.py  # Pruebas de síntesis SFX/música y construcción de filter_complex
-│   ├── test_fetch_assets.py # Pruebas de Iconify SVG, Natural Earth GeoJSON y audio CC0
-│   ├── test_genai_media.py # Pruebas del conector opcional Google Gemini API (offline/sin red)
-│   ├── test_image_tools.py # Pruebas de rembg ONNX/color, cutout sticker, crop y conversión
-│   ├── test_manim_tools.py # Pruebas de presets Manim, paleta sincronizada y componente manim_clip
-│   ├── test_nle_export.py  # Pruebas del exportador FCPXML v1.10, capas alfa y stems WAV
-│   ├── test_pipeline.py   # Verificación de interfaces CLI del pipeline
-│   ├── test_scaffold.py   # Pruebas de sanitización y scaffolding
-│   ├── test_scenes.py     # Pruebas de storyboard, cue_word, componentes y conmutación de diseños
-│   ├── test_silence.py    # Pruebas de cálculo de intervalos de silencios
-│   ├── test_styles.py     # Pruebas de temas visuales y conmutación no destructiva
-│   ├── test_sync_captions.py # Pruebas de segmentación de palabras y GSAP
-│   └── test_workspace.py  # Pruebas de perfiles de canal, workspaces externos e historial
+├── tests/                  # Suite de pruebas automatizadas en espejo (pytest)
+│   ├── integration/       # Gobernanza arquitectónica (test_architecture.py) y baseline golden (test_refactor_baseline.py)
+│   └── unit/              # Pruebas unitarias por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code
 │   ├── 00-indice-general.md
 │   ├── 01-arquitectura/
@@ -212,9 +202,10 @@ video-pipeline/
 │   ├── editorial_16_9/    # Narrativa histórica, bíblica y ensayos en 16:9 (1920x1080)
 │   └── talking_head_16_9/ # Presentador widescreen 16:9 con lower-thirds (1920x1080)
 ├── projects/               # Espacio de trabajo local (ignorado en Git salvo .gitkeep)
-├── .agents/                # Directrices de ingeniería y memoria técnica para agentes de IA
+├── .agents/                # Directrices de ingeniería, memoria y skills locales para agentes de IA
 │   ├── AGENTS.md
-│   └── memory.md
+│   ├── memory.md
+│   └── skills/diseno-video/SKILL.md
 ├── .github/workflows/      # Pipeline activo de GitHub Actions (ci.yml)
 ├── package.json            # Dependencias de HyperFrames y scripts de ejecución
 ├── pyproject.toml         # Dependencias Python, extras dev, Ruff y pytest
@@ -243,5 +234,5 @@ Consulta el catalogo maestro:
 
 ## 7. Seguridad y Licencia
 
-* **Gestion de Secretos:** Este entorno no almacena claves privadas ni tokens de pago. Toda la inferencia y procesamiento se ejecuta de manera local y desconectada.
+* **Gestion de Secretos:** El núcleo local no requiere claves privadas ni tokens de pago. Las integraciones opcionales (`GEMINI_API_KEY`, `FREESOUND_API_KEY`, `VIDEO_PIPELINE_WORKSPACE`, `VIDEO_PIPELINE_ROOT`) se configuran exclusivamente mediante variables de entorno o `.env` local (ignorado por Git; plantilla en [`.env.example`](.env.example)).
 * **Licencia:** El entorno se compone de herramientas de codigo abierto bajo licencia [MIT](LICENSE).

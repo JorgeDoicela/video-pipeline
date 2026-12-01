@@ -156,7 +156,7 @@ def generate_html_and_gsap(
 ) -> tuple[str, str]:
     """
     Genera el bloque HTML de subtítulos agrupados y el código JavaScript para la línea de tiempo GSAP.
-    Soporta variantes de estilo de subtítulos cinéticos registradas en core.styles y énfasis
+    Soporta variantes de estilo de subtítulos cinéticos registradas en video_pipeline.design y énfasis
     tipográfico limpio (sin cajas ni pastillas) sobre palabras clave.
     """
     get_caption_style(caption_style)

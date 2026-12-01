@@ -135,8 +135,10 @@ Toda escena Manim creada para el pipeline debe seguir estas 3 reglas:
 * **Comandos CLI oficiales:**
   ```bash
   uv run video-pipeline manim doctor
+  uv run video-pipeline manim presets
+  uv run video-pipeline manim seed
   uv run video-pipeline manim list [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
-  uv run video-pipeline manim new <slug> --preset math_proof|algorithm_flow|vector_field -s dark_violet [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
+  uv run video-pipeline manim new <slug> --preset math_proof|algorithm_flow|vector_field|fourier_epicycles|neural_network|matrix_transform|sorting_algorithm -s dark_violet [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
   uv run video-pipeline manim render examples/manim/<slug>.py --aspect 16:9|9:16 --quality prod -s dark_violet [--transparent] [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]
   ```
 
@@ -150,7 +152,7 @@ Para incorporar nuevos iconos vectoriales, mapas geográficos reales, muestras d
   `uv run video-pipeline assets icon simple-icons:wireshark`
 * **Mapas geopolíticos reales (Natural Earth GeoJSON CC0 -> `assets/maps/<name>.svg`):**
   `uv run video-pipeline assets map PRK -c KOR,JPN -n korea_real`
-* **SFX y música CC0 normalizados a WAV 48kHz 16-bit (archivo local `--file`, URL directa o Freesound API v2 CC0; cualquier `.wav` en `assets/audio/` se autodescubre por su nombre en `storyboard.json`):**
+* **SFX y música CC0 normalizados a WAV 48kHz 16-bit (archivo local `--file`, URL directa o Freesound API v2 CC0; cualquier `.wav` en `assets/audio/` se autodescubre por su nombre en `storyboard.json`, y los 15 SFX + 3 camas semilla se verifican o regeneran con `uv run video-pipeline sfx [--force]`):**
   `uv run video-pipeline assets audio cine_hit --file ./mi_impacto.mp3 --type sfx`
   `uv run video-pipeline assets audio shutter_org --freesound "camera shutter" --type sfx`
 * **Eliminación de fondo (IA local ONNX IS-Net 1024x1024 de estudio o color), recorte y conversión de imágenes (`assets/images/`):**

@@ -56,12 +56,15 @@ El archivo JSON generado contiene las coordenadas temporales en segundos redonde
 | `-m, --model` | `string` | `base` | Tamaño del modelo Whisper (`tiny`, `base`, `small`, `medium`, `large-v3`). |
 | `-l, --language` | `string` | `es` | Codigo de idioma ISO (`es`, `en`, `auto`). |
 | `-d, --device` | `string` | `cpu` | Dispositivo de computo (`cpu`, `cuda`). |
+| `--prompt` | `string` | `None` | Prompt inicial de vocabulario técnico para guiar a Whisper (ej. `"Redis, Kubernetes"`). |
+| `--hotwords` | `string` | `None` | Lista de palabras clave prioritarias separadas por coma. |
+| `--replace` | `list[k=v]` | `None` | Corrección determinista de términos o frases (`--replace "lidis=Redis"`). |
 
 ---
 
 ## 2. Modulo de Recorte de Silencios (`src/video_pipeline/audio/silence.py`)
 
-El script [cut_silence.py](../../src/video_pipeline/audio/silence.py) automatiza la eliminacion de pausas muertas y muletillas prolongadas sin requerir edicion manual en linea de tiempo.
+El módulo [silence.py](../../src/video_pipeline/audio/silence.py) automatiza la eliminacion de pausas muertas y muletillas prolongadas sin requerir edicion manual en linea de tiempo.
 
 ### 2.1. Algoritmo de Deteccion y Concatenacion
 1. **Sondeo con `silencedetect`:**
@@ -87,7 +90,7 @@ El script [cut_silence.py](../../src/video_pipeline/audio/silence.py) automatiza
 
 ## 3. Modulo de Scaffolding de Proyectos (`src/video_pipeline/pipeline/scaffold.py`)
 
-El script [create_project.py](../../src/video_pipeline/pipeline/scaffold.py) genera de manera limpia y automatizada nuevas estructuras de proyectos a partir de plantillas optimizadas, ajustando los metadatos y asegurando el cumplimiento del contrato de HyperFrames.
+El módulo [scaffold.py](../../src/video_pipeline/pipeline/scaffold.py) genera de manera limpia y automatizada nuevas estructuras de proyectos a partir de plantillas optimizadas, ajustando los metadatos y asegurando el cumplimiento del contrato de HyperFrames.
 
 ### 3.1. Funcionalidades Principales
 * **Clonacion Segura:** Copia recursivamente la plantilla excluyendo caches temporales (`.hyperframes`, `frames`, `node_modules`).
@@ -118,7 +121,7 @@ El script [create_project.py](../../src/video_pipeline/pipeline/scaffold.py) gen
 
 ## 3.3. Motor Jerárquico de Sistemas de Diseño en 3 Niveles (`src/video_pipeline/design/facade.py`)
 
-El módulo [styles.py](../../src/video_pipeline/design/facade.py) implementa una arquitectura componible en 3 niveles que desacopla los **Diseños Macro**, las **Opciones Internas de cada diseño** y los **Ajustes Puntuales (Overrides)** sin alterar el contenido del proyecto. Para la especificación completa de tokens y tablas de referencia, consulta [01-sistema-de-diseno-y-estilos.md](../04-sistema-de-diseno/01-sistema-de-diseno-y-estilos.md):
+El módulo [facade.py](../../src/video_pipeline/design/facade.py) implementa una arquitectura componible en 3 niveles que desacopla los **Diseños Macro**, las **Opciones Internas de cada diseño** y los **Ajustes Puntuales (Overrides)** sin alterar el contenido del proyecto. Para la especificación completa de tokens y tablas de referencia, consulta [01-sistema-de-diseno-y-estilos.md](../04-sistema-de-diseno/01-sistema-de-diseno-y-estilos.md):
 
 1. **Nivel 1 — Diseños Macro (`-d, --design` / [`DesignSystem`](../../src/video_pipeline/design/facade.py)):**
    Cambia la arquitectura visual completa (geometría de bordes, sombras estructurales, cabeceras de contenedores, tema nativo y perfil de animación GSAP):
@@ -160,7 +163,7 @@ uv run video-pipeline style mi-proyecto --reset-overrides
 
 ## 4. Modulo de Subtítulos Cinéticos (`src/video_pipeline/captions/sync.py`)
 
-El script [sync_captions.py](../../src/video_pipeline/captions/sync.py) convierte el archivo `transcript.json` de Whisper en etiquetas HTML estructuradas y animaciones GSAP sincronizadas palabra por palabra.
+El módulo [sync.py](../../src/video_pipeline/captions/sync.py) convierte el archivo `transcript.json` de Whisper en etiquetas HTML estructuradas y animaciones GSAP sincronizadas palabra por palabra.
 
 ### 4.1. Funcionalidades Principales
 * **Agrupación Inteligente y Sin Solapamiento Temporal:** Divide el habla en bloques balanceados de 1 a 2 líneas (hasta 6 palabras por defecto, con `text-wrap: balance` y `max-width: 780px` en 9:16 o `1180px` en 16:9), cortando de forma reactiva ante pausas superiores a 0.4 segundos o signos de puntuación, y garantizando cero solapamiento temporal entre bloques consecutivos (`hide_time = min(g_end + 0.15, next_start)`) para evitar saltos verticales al cambiar de frase.
@@ -177,12 +180,33 @@ El script [sync_captions.py](../../src/video_pipeline/captions/sync.py) conviert
 | `--export-vtt` | `string` | `None` | Ruta para exportar subtítulos en formato WebVTT (.vtt). |
 | `--words-per-group`| `int` | `6` | Máximo de palabras por bloque de subtítulo visible (1–2 líneas balanceadas). |
 | `--pause-threshold`| `float` | `0.4` | Pausa en segundos para forzar el salto de frase. |
+| `--caption-style` | `string` | `minimal_clean` | Estilo de subtítulos cinéticos registrado en `video_pipeline.design`. |
 
 ---
 
 ## 5. Orquestador Maestro de Producción (`src/video_pipeline/cli/app.py`)
 
-El script [pipeline.py](../../src/video_pipeline/cli/app.py) centraliza la ejecución de todas las herramientas en un único flujo declarativo.
+El módulo [app.py](../../src/video_pipeline/cli/app.py) centraliza los **17 subcomandos** del ecosistema en un único punto de entrada CLI (`uv run video-pipeline`), delegando los argumentos por dominio a los 9 módulos de `src/video_pipeline/cli/commands/`:
+
+| Subcomando | Dominio / Módulo | Función |
+| :--- | :--- | :--- |
+| `produce` | `pipeline/orchestrator.py` | Pipeline end-to-end (scaffold, corte, transcripción, storyboard, subtítulos, mezcla, check y render opcional). |
+| `scaffold` | `pipeline/scaffold.py` | Crea un proyecto nuevo desde cualquiera de las 7 plantillas con diseño y perfil de canal. |
+| `cut` | `audio/silence.py` | Recorta silencios de audio o video con FFmpeg (`silencedetect` + `concat`). |
+| `transcribe` | `audio/transcribe.py` | Transcribe con `faster-whisper` (`int8`) y reemplazos de vocabulario técnico. |
+| `captions` | `captions/sync.py` | Agrupa palabras, inyecta subtítulos cinéticos HTML/GSAP y exporta SRT/VTT. |
+| `style` | `design/facade.py` | Lista catálogo (`--list`), inspecciona (`--inspect`) o conmuta diseño 3 niveles (`-d`, `-s`, `--layout`, `--motion`, `--set`). |
+| `storyboard` | `scenes/` + `audio/mix.py` | Compila `storyboard.json` en `index.html` y mezcla voz, SFX y música con ducking. |
+| `sfx` | `audio/sfx.py` | Verifica o regenera (`--force`) los 15 SFX WAV y 3 camas musicales semilla en `assets/`. |
+| `check` | `pipeline/orchestrator.py` | Ejecuta `hyperframes check` resolviendo el proyecto de forma agnóstica al CWD. |
+| `render` | `pipeline/orchestrator.py` | Ejecuta `hyperframes render` a MP4 y registra el evento en `catalog.jsonl`. |
+| `assets` | `integrations/assets/` | Gestiona iconos Iconify, mapas Natural Earth CC0, audio CC0 y modelos 3D glTF/GLB (`list`, `seed-icons`, `icon`, `map`, `audio`, `model`, `seed-models`). |
+| `image` | `integrations/image/` | Quita fondo (`rembg` IS-Net ONNX o color), recorta (`crop`) y convierte (`convert`). |
+| `manim` | `integrations/manim/` | Diagnóstico, presets, biblioteca semilla, creación y renderizado de escenas Manim (`doctor`, `presets`, `seed`, `list`, `new`, `render`). |
+| `genai` | `integrations/genai/` | Conector opcional Google Gemini API (`doctor`, `models`, `image`, `video`, `tts`, `music`). |
+| `export-nle` | `export/` | Empaqueta clips por escena, capas alfa ProRes/WebM, stems WAV, subtítulos y `timeline.fcpxml`. |
+| `profiles` | `domain/profiles.py` | Lista, inspecciona y crea perfiles declarativos por canal o cliente (`list`, `show`, `init`). |
+| `history` | `domain/history.py` | Consulta `<workspace>/catalog.jsonl` con filtros por canal, perfil y límite. |
 
 ### 5.1. Subcomando `produce` (End-to-End)
 Ejecuta de forma secuencial:
@@ -221,7 +245,7 @@ uv run video-pipeline storyboard mi-explainer --mix-sfx
 
 ### 5.3. Capa de Workspace, Perfiles de Canal y Cascada de Assets (`src/video_pipeline/domain/`)
 
-El modulo [workspace.py](../../src/video_pipeline/domain/) centraliza la operacion multi-canal y multi-negocio mediante perfiles JSON aislados, cascada determinista de assets, resolucion segura de rutas y registro append-only en `catalog.jsonl`:
+El paquete [domain/](../../src/video_pipeline/domain/) centraliza la operacion multi-canal y multi-negocio mediante perfiles JSON aislados, cascada determinista de assets, resolucion segura de rutas y registro append-only en `catalog.jsonl`:
 
 | Subcomando | Accion | Descripcion |
 | :--- | :--- | :--- |
@@ -236,7 +260,7 @@ El modulo [workspace.py](../../src/video_pipeline/domain/) centraliza la operaci
 
 ### 5.4. Integracion Manim Community (`src/video_pipeline/integrations/manim/`)
 
-El modulo [manim_tools.py](../../src/video_pipeline/integrations/manim/) permite compilar escenas matematicas, geometricas y algoritmicas en Manim Community sincronizadas con los tokens de diseno del proyecto (`VP_MANIM_PALETTE_JSON` inyectado desde `package.json`) y sin requerir LaTeX para operar:
+El paquete [integrations/manim/](../../src/video_pipeline/integrations/manim/) permite compilar escenas matematicas, geometricas y algoritmicas en Manim Community sincronizadas con los tokens de diseno del proyecto (`VP_MANIM_PALETTE_JSON` inyectado desde `package.json`) y sin requerir LaTeX para operar:
 
 * **Comandos CLI:** `manim doctor`, `manim presets [--json]`, `manim seed [--force]`, `manim list [-p/--project] [--channel] [--output-dir] [--json]`, `manim new <slug> [-p/--project] [--channel] [--output-dir] [-o/--output] --preset <math_proof|algorithm_flow|vector_field|fourier_epicycles|neural_network|matrix_transform|sorting_algorithm>` y `manim render <script> [-p/--project] [--channel] [--output-dir] [--aspect 16:9|9:16] [--quality preview|hd|prod] [--transparent]`.
 * **Biblioteca semilla (`examples/manim/`):** 5 escenas listas para usar y adaptar (`demo_sine_wave.py`, `fourier_series.py`, `neural_forward.py`, `matrix_transform.py`, `sorting_bars.py`) usando el helper limpio `build_scene_header()` y los 3 temas del pipeline.
@@ -244,7 +268,7 @@ El modulo [manim_tools.py](../../src/video_pipeline/integrations/manim/) permite
 
 ### 5.5. Exportador Modular para Editores NLE (`src/video_pipeline/export/`)
 
-El modulo [nle_export.py](../../src/video_pipeline/export/) empaqueta cualquier proyecto renderizado (las 7 plantillas base y composiciones full-bleed) en un directorio autocontenido `<proyecto>/export_nle/` listo para importar en DaVinci Resolve (Free y Studio), Adobe Premiere Pro y Final Cut Pro:
+El paquete [export/](../../src/video_pipeline/export/) empaqueta cualquier proyecto renderizado (las 7 plantillas base y composiciones full-bleed) en un directorio autocontenido `<proyecto>/export_nle/` listo para importar en DaVinci Resolve (Free y Studio), Adobe Premiere Pro y Final Cut Pro:
 
 | Artefacto | Descripcion tecnica |
 | :--- | :--- |
@@ -256,7 +280,7 @@ El modulo [nle_export.py](../../src/video_pipeline/export/) empaqueta cualquier 
 
 ### 5.6. Conector Opcional Google Gemini API (`src/video_pipeline/integrations/genai/`)
 
-El modulo [genai_media.py](../../src/video_pipeline/integrations/genai/) es un adaptador estrictamente **opcional y bajo demanda** sobre el SDK oficial `google-genai>=3.5.0` (extra `.[genai]`, importacion diferida) usando la variable de entorno `GEMINI_API_KEY` del operador. No interviene en ningun flujo local salvo invocacion explicita de `pipeline.py genai`:
+El paquete [integrations/genai/](../../src/video_pipeline/integrations/genai/) es un adaptador estrictamente **opcional y bajo demanda** sobre el SDK oficial `google-genai>=3.5.0` (extra `.[genai]`, importacion diferida) usando la variable de entorno `GEMINI_API_KEY` del operador. No interviene en ningun flujo local salvo invocacion explicita de `video-pipeline genai`:
 
 | Subcomando | Modelo por defecto | Capacidades clave y salida |
 | :--- | :--- | :--- |
@@ -267,6 +291,7 @@ El modulo [genai_media.py](../../src/video_pipeline/integrations/genai/) es un a
 | `genai tts [texto]` | `gemini-3.8-flash-tts` | Locucion `v1beta` con `speech_metadata` para 1 locutor (`--voice`, `--style`) o dialogo multi-personaje (`--speakers "A=Puck,B=Kore"` o `--turns-json`), normalizado a WAV PCM 48 kHz 16-bit en `assets/audio/`. |
 | `genai music <prompt>` | `lyria-3.5` | Compone pistas desde descripcion o imagen de referencia (`-i`) hacia `assets/music/` normalizadas opcionalmente a WAV 48 kHz listas para `--music`. |
 
+> [!NOTE]
 > Los cuatro comandos de generacion (`image`, `video`, `tts`, `music`) aceptan `-p/--project`, `--channel`, `--output-dir` y `-o/--output` (ademas de respetar `VIDEO_PIPELINE_WORKSPACE`) para aislar todos los activos generados fuera del repositorio motor.
 
 ---

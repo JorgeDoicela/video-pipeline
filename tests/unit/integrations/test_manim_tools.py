@@ -240,7 +240,7 @@ window.__timelines={main:tl};</script></body></html>""",
     assert 'src="assets/videos/curva_demo.mp4"' in html_out
     assert 'data-start="0.00" data-duration="6.00"' in html_out
 
-    # Si cambia package.json (ej. cambio de tema con pipeline.py style), debe recompilar automáticamente
+    # Si cambia package.json (ej. cambio de tema con video-pipeline style), debe recompilar automáticamente
     import os
 
     out_clip = proj / "assets" / "videos" / "curva_demo.mp4"

@@ -16,13 +16,13 @@ flowchart TD
     end
 
     subgraph Edicion ["2. Procesamiento de Medios y Audio"]
-        A --> D["cut_silence.py (FFmpeg)"]
+        A --> D["audio/silence.py (FFmpeg)"]
         D --> E["cut.mp4 / cut.wav (Tomas continuas)"]
-        E --> M["audio_mix.py (Voz + SFX adelay/alimiter)"]
+        E --> M["audio/mix.py (Voz + SFX adelay/alimiter)"]
     end
 
     subgraph Generacion ["3. Orquestacion Multi-Escena y Diseño"]
-        C --> F["scenes.py (30 Primitivas + 2D/3D/Video/Manim + cue_word) / styles.py / fetch_assets.py / image_tools.py / manim_tools.py"]
+        C --> F["scenes/ (30 Primitivas + 2D/3D/Video/Manim + cue_word) / design/ / integrations/"]
         F --> G["index.html (Composicion GSAP / SVG / Canvas 2D)"]
     end
 
@@ -48,12 +48,13 @@ Para garantizar la estabilidad grafica y la reproducibilidad en ambas estaciones
 
 ### 2.1. Desacoplamiento de Motor y Producciones Multi-Canal / Multi-Negocio
 
-El modulo [workspace.py](../../src/video_pipeline/domain/) separa el repositorio del motor (`video-pipeline`) de los entregables, perfiles y activos de marca de cada canal o negocio:
+El paquete [domain/](../../src/video_pipeline/domain/) separa el repositorio del motor (`video-pipeline`) de los entregables, perfiles y activos de marca de cada canal o negocio:
 
 * **Perfiles declarativos aislados (`<workspace>/profiles/*.json` > `profiles/*.json`):** Encapsulan plantilla, diseño en 3 niveles, overrides, musica, limpieza vocal y glosario tecnico de Whisper (`tech_short`, `editorial_essay`, `client_clean` como semillas del motor). Con `VIDEO_PIPELINE_WORKSPACE` o `--output-dir`, `profiles init` guarda en `<workspace>/profiles/` sin tocar el repositorio motor.
 * **Workspaces externos (`VIDEO_PIPELINE_WORKSPACE` / `--output-dir`):** Organizan proyectos bajo `<workspace>/<canal>/<YYYY-MM-DD>_<slug>/` bloqueando *path traversal* y manteniendo limpio el motor.
-* **Cascada jerarquica de assets (lectura y escritura aislada):** Todos los consumidores (`scenes.py`, `audio_mix.py`, `generate_sfx.py`, `manim_tools.py`, `nle_export.py`) resuelven activos (`icons`, `maps`, `images`, `audio`, `music`, `models`, `videos`, `manim`) en orden estricto: `<proyecto>/assets/` > ancestros jerarquicos de `<canal>/assets/` > `<workspace>/assets/` > `assets/` semilla del motor. Los comandos de escritura (`assets`, `genai`, `manim`) respetan `--project`, `--channel`, `--output-dir` y `VIDEO_PIPELINE_WORKSPACE` para no ensuciar `assets/` del motor.
+* **Cascada jerarquica de assets (lectura y escritura aislada):** Todos los consumidores (`scenes/`, `audio/mix.py`, `audio/sfx.py`, `integrations/manim/`, `export/`) resuelven activos (`icons`, `maps`, `images`, `audio`, `music`, `models`, `videos`, `manim`) en orden estricto: `<proyecto>/assets/` > ancestros jerarquicos de `<canal>/assets/` > `<workspace>/assets/` > `assets/` semilla del motor. Los comandos de escritura (`assets`, `genai`, `manim`) respetan `--project`, `--channel`, `--output-dir` y `VIDEO_PIPELINE_WORKSPACE` para no ensuciar `assets/` del motor.
 * **Historial append-only (`catalog.jsonl`):** Registra cada evento `scaffold`, `produce` y `render` en la raiz del workspace sin conflictos de merge.
+* **Empaquetado estándar `src/`, raíz dinámica y gobernanza:** El motor sigue layout `src/video_pipeline/` (`pyproject.toml` con `setuptools`, package-data para `scenes/css/*.css` y entrypoint `video-pipeline`), separa código ejecutable de `assets/` (`examples/manim/`), resuelve su raíz dinámicamente mediante `find_repo_root()` (con override opcional `VIDEO_PIPELINE_ROOT`, sin depender del nombre del directorio) y valida invariantes estructurales en CI con [`tests/integration/test_architecture.py`](../../tests/integration/test_architecture.py) (cero `argparse` fuera de `cli/`, cero imports legacy a `core/`, cero `.py` en `assets/`, cero cadenas `.parent.parent` manuales y grafo de imports acíclico).
 
 ---
 
@@ -71,7 +72,7 @@ A continuacion se detalla la totalidad de herramientas, runtimes, motores y bibl
 | **PyAV (`av`)** | `13.1.0` | Bindings Python de FFmpeg | BSD | Decodificacion y manipulacion de streams de audio directamente en memoria para alimentar a Whisper. |
 | **Node.js** | `22.x LTS` | Runtime JavaScript del Servidor | MIT | Entorno de ejecucion para la CLI de HyperFrames y los workers paralelos de renderizado. |
 | **pnpm** | `10.x` | Gestor de Paquetes Node | MIT | Gestion eficiente de dependencias mediante enlaces duros en Content-Addressable Store. |
-| **Python** | `3.13 / 3.10+` | Runtime de Scripts de Procesamiento | PSF | Ejecucion de los scripts de ingesta y orquestacion de FFmpeg (`transcribe.py` y `cut_silence.py`). |
+| **Python** | `3.13 / 3.11+` | Runtime del Paquete `video_pipeline` | PSF | Ejecucion del paquete `src/video_pipeline/` y la CLI `video-pipeline` (`audio/transcribe.py`, `audio/silence.py`, etc.). |
 | **uv** | `0.13.4` | Gestor de Entornos Python | Apache 2.0 / MIT | Creacion ultra-rapida y determinista del entorno virtual `.venv` y resolucion de paquetes sin privilegios `sudo`. |
 | **HyperFrames** | `0.9.18` | Motor de Renderizado Programatico | Apache 2.0 | Compilador de escenas web a video MP4, orquestador de workers y servidor de previsualizacion en vivo. |
 | **Chrome Headless Shell** | `v152.0+` | Navegador Headless de Captura | BSD / Chromium | Renderizado cuadro a cuadro determinista via `BeginFrame` API sin perdida de fotogramas por sobrecarga. |

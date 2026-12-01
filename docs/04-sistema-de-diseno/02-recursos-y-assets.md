@@ -44,9 +44,10 @@ Además de la vinculación directa como `<audio>` por evento, [`src/video_pipeli
 <audio id="master-audio" src="audio_mix.wav" data-start="0" data-duration="12.00" data-track-index="0" data-volume="1"></audio>
 ```
 
-Para regenerar o ajustar los efectos de sonido:
+Para verificar o regenerar los 15 efectos de sonido y 3 camas musicales semilla:
 ```bash
 uv run video-pipeline sfx
+uv run video-pipeline sfx --force
 ```
 
 ---
@@ -109,9 +110,9 @@ Directorio destinado a fuentes tipográficas locales en formato WOFF2 o TTF cuan
 
 ---
 
-## 3.5. Gestor y Descargador de Assets Abiertos (`src/video_pipeline/integrations/assets/` / `pipeline.py assets`)
+## 3.5. Gestor y Descargador de Assets Abiertos (`src/video_pipeline/integrations/assets/` / `video-pipeline assets`)
 
-El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/integrations/assets/) (integrado como subcomando `pipeline.py assets`) conecta el pipeline con catálogos abiertos CC0/MIT para descargar, normalizar y cachear activos en `assets/` manteniendo el renderizado 100% local:
+El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/integrations/assets/) (integrado como subcomando `video-pipeline assets`) conecta el pipeline con catálogos abiertos CC0/MIT para descargar, normalizar y cachear activos en `assets/` manteniendo el renderizado 100% local:
 
 1. **Iconos y Logos SVG desde Iconify (Lucide, Tabler, Simple Icons — MIT/CC0, sin API Key):**
    ```bash
@@ -170,9 +171,9 @@ El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/
 
 ---
 
-## 3.6. Herramientas de Procesamiento de Imágenes y Recortes Transparentes (`src/video_pipeline/integrations/image/processor.py` / `pipeline.py image`)
+## 3.6. Herramientas de Procesamiento de Imágenes y Recortes Transparentes (`src/video_pipeline/integrations/image/processor.py` / `video-pipeline image`)
 
-El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/video_pipeline/integrations/image/processor.py) (integrado como subcomando `pipeline.py image`) procesa imágenes estáticas, capturas y fotografías de manera 100% local hacia `assets/images/` para utilizarlas en el componente narrativo `image_cutout` o en plantillas HTML:
+El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/video_pipeline/integrations/image/processor.py) (integrado como subcomando `video-pipeline image`) procesa imágenes estáticas, capturas y fotografías de manera 100% local hacia `assets/images/` para utilizarlas en el componente narrativo `image_cutout` o en plantillas HTML:
 
 1. **Eliminación de Fondo (`rembg`) — IA Local ONNX (`isnet-general-use.onnx`, 1024x1024) o Extracción Cromática (`color`):**
    * `--method ai` *(Defecto)*: Ejecuta el modelo de estudio **DIS IS-Net (`isnet-general-use.onnx`, `1024x1024`)** sobre `onnxruntime` en local (descarga y cachea el modelo una sola vez en `.cache/models/isnet-general-use.onnx`), garantizando nitidez en bordes finos, cabello, hardware y capturas de alta definición 1080p.
@@ -200,7 +201,7 @@ El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/vide
 
 ---
 
-## 3.7. Motor Manim Integrado (`src/video_pipeline/integrations/manim/` / `pipeline.py manim` / `manim_clip`)
+## 3.7. Motor Manim Integrado (`src/video_pipeline/integrations/manim/` / `video-pipeline manim` / `manim_clip`)
 
 El módulo [`src/video_pipeline/integrations/manim/`](../../src/video_pipeline/integrations/manim/) integra **Manim Community** como extra opcional (`uv pip install -e ".[dev,manim]"`) sincronizado de forma nativa con los temas WCAG AA de `src/video_pipeline/design/facade.py` y el motor multi-escena `src/video_pipeline/scenes/`:
 
@@ -209,10 +210,14 @@ El módulo [`src/video_pipeline/integrations/manim/`](../../src/video_pipeline/i
    uv run video-pipeline manim doctor
    ```
    Verifica `manim`, `ffmpeg` y opcionalmente `latex` + `dvisvgm` (solo necesarios para `MathTex`).
-2. **Crear escenas sincronizadas con el tema activo (`manim new`):**
+2. **Crear o listar escenas sincronizadas con el tema activo (`manim presets`, `manim seed`, `manim new`):**
    ```bash
-   # Presets disponibles: math_proof | algorithm_flow | vector_field
-   uv run video-pipeline manim new fourier_demo --preset math_proof -s dark_violet
+   # Consultar los 7 presets disponibles y generar las 5 escenas semilla en examples/manim/
+   uv run video-pipeline manim presets
+   uv run video-pipeline manim seed
+
+   # Presets: math_proof | algorithm_flow | vector_field | fourier_epicycles | neural_network | matrix_transform | sorting_algorithm
+   uv run video-pipeline manim new fourier_demo --preset fourier_epicycles -s dark_violet
    ```
    Cada escena importa `from video_pipeline.integrations.manim import get_pipeline_palette` para heredar exactamente `bg`, `surface`, `text_primary`, `accent_primary` y `accent_secondary` del tema elegido (`dark_violet`, `paper_warm`, `clean_light`).
 3. **Renderizar en `16:9` / `9:16` o con fondo transparente (`manim render`):**

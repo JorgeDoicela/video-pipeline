@@ -117,9 +117,9 @@ Antes de dar por concluida cualquier modificación o creación de proyecto:
    No se permiten errores de contraste, layout o media faltante.
 3. **Auditoría de Código y Suite de Pruebas:**
    ```bash
-   uv run ruff check src tests
-   uv run ruff format --check src tests
-   uv run pytest tests
+   uv run --extra dev ruff check src tests
+   uv run --extra dev ruff format --check src tests
+   uv run --extra dev pytest tests
    ```
 4. **Renderizado de Producción:**
    ```bash

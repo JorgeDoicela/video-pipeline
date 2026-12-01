@@ -43,13 +43,13 @@ Si se requiere intervenir en etapas intermedias o afinar animaciones de manera p
 
 ```mermaid
 flowchart TD
-    S0["0. Scaffold con src/video_pipeline/pipeline/scaffold.py"] --> S1["1. Grabar y Alojar en projects/<slug>/raw.mp4"]
-    S1 --> S2["2. Transcribir con src/video_pipeline/audio/transcribe.py"]
-    S2 --> S3["3. Cortar silencios con src/video_pipeline/audio/silence.py"]
-    S3 --> S4["4. Sincronizar subtítulos con src/video_pipeline/captions/sync.py"]
-    S4 --> S5["5. Validar estándares (pnpm exec hyperframes check)"]
+    S0["0. Scaffold con video-pipeline scaffold"] --> S1["1. Grabar y Alojar en projects/<slug>/raw.mp4"]
+    S1 --> S2["2. Transcribir con video-pipeline transcribe"]
+    S2 --> S3["3. Cortar silencios con video-pipeline cut"]
+    S3 --> S4["4. Sincronizar subtítulos con video-pipeline captions"]
+    S4 --> S5["5. Validar estándares (video-pipeline check)"]
     S5 --> S6["6. Previsualizar (pnpm exec hyperframes preview)"]
-    S6 --> S7["7. Renderizar MP4 (pnpm exec hyperframes render)"]
+    S6 --> S7["7. Renderizar MP4 (video-pipeline render)"]
 ```
 
 ---
@@ -61,17 +61,17 @@ Utiliza el CLI automatizado para crear la estructura base a partir de cualquiera
 cd video-pipeline
 
 # 1. Video vertical 9:16 para citas, versículos y reflexiones (sin código)
-uv run python src/video_pipeline/pipeline/scaffold.py salmo-23 -t short_quote_9_16 -d editorial --title "Salmo 23"
+uv run video-pipeline scaffold salmo-23 -t short_quote_9_16 -d editorial --title "Salmo 23"
 
 # 2. Video vertical 9:16 para tips técnicos y código
-uv run python src/video_pipeline/pipeline/scaffold.py tip-docker -t short_tech_9_16 -d cinematic --title "Docker en 60s"
+uv run video-pipeline scaffold tip-docker -t short_tech_9_16 -d cinematic --title "Docker en 60s"
 
 # 3. Presentador vertical 9:16 o horizontal 16:9 con subtítulos cinéticos
-uv run python src/video_pipeline/pipeline/scaffold.py reel-presentador -t talking_head_9_16 -d cinematic
-uv run python src/video_pipeline/pipeline/scaffold.py youtube-presentador -t talking_head_16_9 -d clean
+uv run video-pipeline scaffold reel-presentador -t talking_head_9_16 -d cinematic
+uv run video-pipeline scaffold youtube-presentador -t talking_head_16_9 -d clean
 
 # 4. Narrativa widescreen 16:9 para historia, ensayos o divulgación
-uv run python src/video_pipeline/pipeline/scaffold.py historia-roma -t editorial_16_9 -d editorial
+uv run video-pipeline scaffold historia-roma -t editorial_16_9 -d editorial
 ```
 
 Si cuentas con una grabacion de audio o camara en crudo, copiala al directorio del proyecto:
@@ -82,10 +82,10 @@ cp /ruta/a/mi_grabacion.mp4 projects/mi-video/raw.mp4
 ---
 
 ### Paso 2: Generar Marcas de Tiempo con Whisper
-Ejecuta el script de transcripcion local utilizando el entorno virtual gestionado por `uv`:
+Ejecuta el subcomando de transcripcion local utilizando el entorno virtual gestionado por `uv`:
 
 ```bash
-.venv/bin/python src/video_pipeline/audio/transcribe.py \
+uv run video-pipeline transcribe \
   -i projects/mi-video/raw.mp4 \
   -o projects/mi-video/transcript.json \
   -m base \
@@ -101,7 +101,7 @@ Ejecuta el script de transcripcion local utilizando el entorno virtual gestionad
 Ejecuta el filtro algoritmico de FFmpeg para podar pausas muertas:
 
 ```bash
-uv run python src/video_pipeline/audio/silence.py \
+uv run video-pipeline cut \
   -i projects/mi-video/raw.mp4 \
   -o projects/mi-video/cut.mp4 \
   --noise-db -30.0 \
@@ -394,7 +394,7 @@ pnpm exec hyperframes doctor
 El reporte debe marcar en verde `FFmpeg`, `FFprobe`, `Node.js` y `Chrome (cache)`.
 
 ### 5.2. Error de Desajuste de Módulo en Python
-Si se produce un error de importación al invocar `transcribe.py`:
+Si se produce un error de importación al invocar `video-pipeline`:
 ```bash
 uv pip install --python .venv/bin/python -e ".[dev]"
 ```

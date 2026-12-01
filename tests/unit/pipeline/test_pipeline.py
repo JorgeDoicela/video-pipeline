@@ -1,5 +1,5 @@
 """
-Pruebas de interfaz y comprobación de subcomandos para pipeline.py.
+Pruebas de interfaz y comprobación de subcomandos para la CLI `video-pipeline`.
 """
 
 import subprocess
@@ -131,3 +131,14 @@ def test_resolve_pnpm(monkeypatch):
     monkeypatch.setattr("video_pipeline.pipeline.orchestrator.shutil.which", lambda name: None)
     with pytest.raises(FileNotFoundError, match="pnpm"):
         resolve_pnpm()
+
+
+def test_pipeline_subcommand_style_missing_project_exits_cleanly():
+    res = subprocess.run(
+        [sys.executable, "-m", "video_pipeline", "style", "proyecto-inexistente-xyz", "--inspect"],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 1
+    assert "Error:" in res.stderr
+    assert "Traceback" not in res.stderr
