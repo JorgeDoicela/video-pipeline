@@ -12,6 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 from PIL import Image, ImageDraw
 
 from video_pipeline.integrations.image import (
@@ -163,3 +164,19 @@ def test_image_cutout_scene_component():
     assert "sc_cut_cutout_img" in html_out
     assert "EVIDENCIA FORENSE" in html_out
     assert "sc_cut_cutout_stage" in gsap_out
+
+
+def test_image_inplace_save_and_invalid_dimensions(tmp_path: Path):
+    from video_pipeline.integrations.image import crop_and_resize_image, load_image, save_image
+
+    target = tmp_path / "inplace.png"
+    save_image(_make_sample_subject_on_white((120, 80)), target)
+    loaded = load_image(target)
+    resized = crop_and_resize_image(loaded, width=60)
+    save_image(resized, target)
+    assert load_image(target).size == (60, 40)
+
+    with pytest.raises(ValueError, match="ancho"):
+        crop_and_resize_image(loaded, width=0)
+    with pytest.raises(ValueError, match="alto"):
+        crop_and_resize_image(loaded, height=-10)

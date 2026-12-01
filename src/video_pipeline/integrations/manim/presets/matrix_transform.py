@@ -12,6 +12,7 @@ from video_pipeline.integrations.manim import (
     apply_pipeline_background,
     build_scene_header,
     get_pipeline_palette,
+    is_transparent_render,
     is_vertical_aspect,
 )
 
@@ -20,13 +21,16 @@ class __CLASS_NAME_TOKEN__(Scene):
     def construct(self):
         p = get_pipeline_palette("__DEFAULT_THEME_TOKEN__")
         vertical = is_vertical_aspect()
+        transparent = is_transparent_render()
         apply_pipeline_background(self, p)
 
         header = build_scene_header(
             "Transformación Lineal 2D", "Matriz A = [[1.5, 0.8], [0.3, 1.3]]", p, vertical=vertical
         )
         header.set_z_index(10)
-        header_mask = BackgroundRectangle(header, color=p["bg"], fill_opacity=0.92, buff=0.18)
+        header_mask = BackgroundRectangle(
+            header, color=p["bg"], fill_opacity=0.0 if transparent else 0.92, buff=0.18
+        )
         header_mask.set_z_index(9)
 
         bg_grid = NumberPlane(
@@ -71,7 +75,9 @@ class __CLASS_NAME_TOKEN__(Scene):
         ).scale(0.24 if vertical else 0.38)
         det_label.to_edge(DOWN, buff=0.42)
         det_label.set_z_index(10)
-        det_mask = BackgroundRectangle(det_label, color=p["bg"], fill_opacity=0.92, buff=0.15)
+        det_mask = BackgroundRectangle(
+            det_label, color=p["bg"], fill_opacity=0.0 if transparent else 0.92, buff=0.15
+        )
         det_mask.set_z_index(9)
 
         matrix = [[1.5, 0.8], [0.3, 1.3]]

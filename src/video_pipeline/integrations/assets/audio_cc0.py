@@ -7,7 +7,6 @@ import os
 import shutil
 import subprocess
 import tempfile
-import urllib.error
 import urllib.parse
 from pathlib import Path
 
@@ -38,7 +37,9 @@ def build_audio_normalize_command(
         "-i",
         str(input_path),
     ]
-    if max_duration is not None and max_duration > 0:
+    if max_duration is not None:
+        if max_duration <= 0:
+            raise ValueError(f"max_duration debe ser positivo (recibido: {max_duration}).")
         cmd.extend(["-t", f"{max_duration:.3f}"])
     cmd.extend(
         [
@@ -64,11 +65,14 @@ def _resolve_freesound_preview_url(query: str, api_key: str) -> str:
             "filter": 'license:"Creative Commons 0"',
             "fields": "id,name,previews,license,duration",
             "page_size": "5",
-            "token": api_key,
         }
     )
     url = f"{FREESOUND_SEARCH_URL}?{params}"
-    raw = _http._http_get_bytes(url, timeout=15.0).decode("utf-8")
+    raw = _http._http_get_bytes(
+        url,
+        timeout=15.0,
+        headers={"Authorization": f"Token {api_key}"},
+    ).decode("utf-8")
     payload = json.loads(raw)
     results = payload.get("results") or []
     if not results:

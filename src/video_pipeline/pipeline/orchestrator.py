@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 from video_pipeline.audio.mix import mix_storyboard_audio
@@ -108,8 +108,7 @@ def produce_pipeline(
     start_time = time.time()
     input_path = Path(input_media).resolve()
     if not input_path.exists():
-        print(f"Error: El archivo de entrada '{input_path}' no existe.", file=sys.stderr)
-        sys.exit(1)
+        raise FileNotFoundError(f"El archivo de entrada '{input_path}' no existe.")
 
     profile_obj = load_profile(profile, workspace_root=output_dir) if profile else None
 
@@ -317,10 +316,13 @@ def produce_pipeline(
         print(f"\n--> [Storyboard] Sincronizando escenas y audio ({effective_sb_path.name})...")
         sb = preloaded_sb if preloaded_sb is not None else load_storyboard(effective_sb_path)
         if profile_obj:
+            sb_updates: dict[str, str] = {}
             if not sb.brand and profile_obj.brand:
-                sb.brand = profile_obj.brand
+                sb_updates["brand"] = profile_obj.brand
             if not sb.category and profile_obj.category:
-                sb.category = profile_obj.category
+                sb_updates["category"] = profile_obj.category
+            if sb_updates:
+                sb = replace(sb, **sb_updates)
         sb = align_storyboard_to_transcript(
             sb, transcript_data, total_duration=cut_dur if cut_dur > 0 else None
         )

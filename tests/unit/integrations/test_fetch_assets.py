@@ -130,8 +130,15 @@ def test_build_audio_normalize_command_and_fetch_audio_cc0(tmp_path: Path, monke
     assert "-c:a" in cmd and "pcm_s16le" in cmd
     assert "-t" in cmd and "2.500" in cmd
 
-    def fake_get(url: str, timeout: float = 15.0) -> bytes:
-        if "freesound.org" in url:
+    captured_headers: list[dict[str, str] | None] = []
+
+    def fake_get(
+        url: str, timeout: float = 15.0, *, headers: dict[str, str] | None = None
+    ) -> bytes:
+        captured_headers.append(headers)
+        if "apiv2/search" in url:
+            assert "token=" not in url
+            assert headers == {"Authorization": "Token test_token"}
             return json.dumps(
                 {
                     "results": [
@@ -236,6 +243,8 @@ def test_resolve_blender_and_compile_blender_to_glb(tmp_path: Path, monkeypatch)
     assert resolve_blender() == "/usr/bin/blender"
 
     def fake_run(cmd_list: list[str], check: bool = True, **kwargs):
+        from types import SimpleNamespace
+
         script_file = Path(cmd_list[-1])
         assert Path(kwargs["cwd"]).resolve() == script_file.parent.resolve()
         text = script_file.read_text(encoding="utf-8")
@@ -245,6 +254,7 @@ def test_resolve_blender_and_compile_blender_to_glb(tmp_path: Path, monkeypatch)
         out_file.write_bytes(
             b"glTF" + b"\x02\x00\x00\x00" + b"\x10\x00\x00\x00" + b"\x00\x00\x00\x00"
         )
+        return SimpleNamespace(returncode=0, stderr="")
 
     monkeypatch.setattr("video_pipeline.integrations.assets.blender.subprocess.run", fake_run)
     out = compile_blender_to_glb(
@@ -257,3 +267,26 @@ def test_resolve_blender_and_compile_blender_to_glb(tmp_path: Path, monkeypatch)
     assert out == tmp_path / "models" / "custom_shield.glb"
     assert out.exists()
     assert len(BASE_BLENDER_MODELS) == 6
+
+
+def test_http_rejects_non_http_schemes_and_fetch_model_by_url(tmp_path: Path, monkeypatch):
+    from video_pipeline.integrations.assets import _http, fetch_model
+
+    with pytest.raises(ValueError, match="http/https"):
+        _http._http_get_bytes("file:///etc/passwd")
+
+    with pytest.raises(ValueError, match="http/https"):
+        _http._http_get_bytes("ftp://example.com/model.glb")
+
+    valid_glb = b"glTF" + b"\x02\x00\x00\x00" + b"\x10\x00\x00\x00" + b"\x00\x00\x00\x00"
+    monkeypatch.setattr(
+        "video_pipeline.integrations.assets._http._http_get_bytes",
+        lambda url, timeout=45, **kw: valid_glb,
+    )
+    out = fetch_model(
+        name="remote_orb",
+        url="https://example.com/assets/orb.glb?v=1",
+        models_dir=tmp_path / "models",
+    )
+    assert out == tmp_path / "models" / "remote_orb.glb"
+    assert out.read_bytes() == valid_glb

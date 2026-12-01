@@ -7,7 +7,7 @@ import os
 import shutil
 import subprocess
 import tempfile
-import urllib.error
+import urllib.parse
 from pathlib import Path
 
 from video_pipeline.domain.paths import resolve_asset_write_dir
@@ -210,6 +210,10 @@ def compile_blender_to_glb(
     if input_mesh is not None and not Path(mesh_path_str).exists():
         raise FileNotFoundError(f"No se encontró el archivo 3D de entrada: {mesh_path_str}")
 
+    if decimate_ratio is not None and not (0.0 < float(decimate_ratio) < 1.0):
+        raise ValueError(
+            f"decimate_ratio debe estar entre 0.0 y 1.0 (exclusivo); recibido: {decimate_ratio}."
+        )
     dec_val = float(decimate_ratio) if decimate_ratio is not None else 0.0
 
     driver_code = f"""import bpy
@@ -226,13 +230,22 @@ else:
     if mesh_in:
         low = mesh_in.lower()
         if low.endswith(".obj"):
-            bpy.ops.wm.obj_import(filepath=mesh_in)
+            if hasattr(bpy.ops.wm, "obj_import"):
+                bpy.ops.wm.obj_import(filepath=mesh_in)
+            else:
+                bpy.ops.import_scene.obj(filepath=mesh_in)
         elif low.endswith(".fbx"):
             bpy.ops.import_scene.fbx(filepath=mesh_in)
         elif low.endswith(".stl"):
-            bpy.ops.wm.stl_import(filepath=mesh_in)
+            if hasattr(bpy.ops.wm, "stl_import"):
+                bpy.ops.wm.stl_import(filepath=mesh_in)
+            else:
+                bpy.ops.import_mesh.stl(filepath=mesh_in)
         elif low.endswith(".ply"):
-            bpy.ops.wm.ply_import(filepath=mesh_in)
+            if hasattr(bpy.ops.wm, "ply_import"):
+                bpy.ops.wm.ply_import(filepath=mesh_in)
+            else:
+                bpy.ops.import_mesh.ply(filepath=mesh_in)
         elif low.endswith((".glb", ".gltf")):
             bpy.ops.import_scene.gltf(filepath=mesh_in)
         else:
@@ -270,13 +283,20 @@ bpy.ops.export_scene.gltf(
             "--python",
             str(driver_file),
         ]
-        subprocess.run(
+        proc = subprocess.run(
             cmd,
             cwd=tmp_dir,
-            check=True,
+            check=False,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
+            text=True,
         )
+        if proc.returncode != 0:
+            err_tail = "\n".join((proc.stderr or "").strip().splitlines()[-15:])
+            raise RuntimeError(
+                f"Blender falló al compilar '{slug}' (código {proc.returncode})"
+                + (f":\n{err_tail}" if err_tail else ".")
+            )
 
     raw_bytes = out_path.read_bytes()
     validate_3d_model_bytes(raw_bytes, ".glb")

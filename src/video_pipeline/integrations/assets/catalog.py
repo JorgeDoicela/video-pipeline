@@ -44,4 +44,5 @@ def list_local_assets(
         "music": _collect("music", {".wav", ".mp3"}, use_stem=True),
         "images": _collect("images", {".png", ".webp", ".jpg", ".jpeg", ".svg"}, use_stem=False),
         "models": _collect("models", {".glb", ".gltf"}, use_stem=False),
+        "videos": _collect("videos", {".mp4", ".webm", ".mov"}, use_stem=False),
     }

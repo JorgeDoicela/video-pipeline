@@ -42,7 +42,10 @@ SEED_MANIM_SCENES: dict[str, tuple[str, str]] = {
 
 
 def _preset_source(preset: str, class_name: str, default_theme: str) -> str:
-    builder = _PRESET_BUILDERS.get(preset, math_proof.render_source)
+    builder = _PRESET_BUILDERS.get(preset)
+    if builder is None:
+        valid = ", ".join(sorted(_PRESET_BUILDERS))
+        raise ValueError(f"Preset de Manim desconocido: '{preset}'. Opciones válidas: {valid}.")
     return builder(class_name, default_theme)
 
 

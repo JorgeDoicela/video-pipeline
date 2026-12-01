@@ -17,6 +17,9 @@ Capacidades 100% locales (cero APIs en la nube):
 
 from __future__ import annotations
 
+import os
+import shutil
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -43,12 +46,14 @@ ASPECT_PRESETS: dict[str, tuple[int, int]] = {
 
 
 def load_image(path: Path | str) -> Image.Image:
-    """Carga una imagen desde disco corrigiendo orientación EXIF."""
+    """Carga una imagen desde disco corrigiendo orientación EXIF y cerrando el descriptor de archivo."""
     src = Path(path)
     if not src.exists():
         raise FileNotFoundError(f"No se encontró el archivo de imagen: {src}")
-    img = Image.open(src)
-    return ImageOps.exif_transpose(img)
+    with Image.open(src) as img:
+        transposed = ImageOps.exif_transpose(img)
+        transposed.load()
+        return transposed.copy()
 
 
 def save_image(
@@ -157,9 +162,13 @@ def crop_and_resize_image(
             work = work.crop((0, y_off, cur_w, y_off + new_h))
 
     if width is not None or height is not None:
+        if width is not None and width <= 0:
+            raise ValueError(f"El ancho debe ser positivo (recibido: {width}).")
+        if height is not None and height <= 0:
+            raise ValueError(f"El alto debe ser positivo (recibido: {height}).")
         cur_w, cur_h = work.size
-        target_w = width or int(round(cur_w * (height / cur_h)))  # type: ignore[operator]
-        target_h = height or int(round(cur_h * (width / cur_w)))  # type: ignore[operator]
+        target_w = width if width is not None else max(1, int(round(cur_w * (height / cur_h))))  # type: ignore[operator]
+        target_h = height if height is not None else max(1, int(round(cur_h * (width / cur_w))))  # type: ignore[operator]
 
         if mode == "cover":
             work = ImageOps.fit(work, (target_w, target_h), method=Image.Resampling.LANCZOS)
@@ -236,15 +245,26 @@ def ensure_onnx_rembg_model(model_dir: Path | None = None) -> Path:
 
     print(f"[ImageTools] Descargando modelo ONNX de estudio ({ISNET_MODEL_FILENAME})...")
     req = urllib.request.Request(ISNET_MODEL_URL, headers={"User-Agent": USER_AGENT})
+    tmp_path: Path | None = None
     try:
-        with urllib.request.urlopen(req, timeout=120.0) as resp:  # noqa: S310
-            data = resp.read()
+        with tempfile.NamedTemporaryFile(
+            dir=target_dir, prefix=".isnet_", suffix=".tmp", delete=False
+        ) as tmp_fh:
+            tmp_path = Path(tmp_fh.name)
+            with urllib.request.urlopen(req, timeout=120.0) as resp:  # noqa: S310
+                shutil.copyfileobj(resp, tmp_fh, length=1024 * 1024)
+        os.replace(tmp_path, model_path)
     except urllib.error.URLError as exc:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
         raise RuntimeError(
             f"No se pudo descargar el modelo ONNX desde {ISNET_MODEL_URL}: {exc}"
         ) from exc
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
 
-    model_path.write_bytes(data)
     return model_path
 
 

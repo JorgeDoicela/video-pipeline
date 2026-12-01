@@ -328,3 +328,17 @@ def test_load_dotenv_if_present_respects_existing_env_vars(tmp_path, monkeypatch
     # Variable ya existente en el SO no se sobrescribe
     assert os.environ["CUSTOM_VP_VAR"] == "from_os_env"
     assert "EMPTY_VAR" not in os.environ
+
+
+def test_is_file_uri_does_not_intercept_local_files_dir(tmp_path, monkeypatch):
+    from video_pipeline.integrations.genai.client import _is_file_uri
+
+    local_dir = tmp_path / "files"
+    local_dir.mkdir()
+    local_clip = local_dir / "clip.mp4"
+    local_clip.write_bytes(b"FAKE_MP4")
+    monkeypatch.chdir(tmp_path)
+
+    assert _is_file_uri("files/clip.mp4") is False
+    assert _is_file_uri("files/abc123_XYZ") is True
+    assert _is_file_uri("https://generativelanguage.googleapis.com/v1beta/files/abc123") is True

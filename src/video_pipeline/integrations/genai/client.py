@@ -123,9 +123,9 @@ class GenAIMediaResult:
 
 
 def _sanitize_slug(raw: str) -> str:
-    slug = re.sub(r"[^a-zA-Z0-9_\-]+", "_", raw.strip().lower())
-    slug = re.sub(r"_+", "_", slug).strip("_")
-    return slug[:60] or "genai_asset"
+    from video_pipeline.domain.paths import sanitize_slug
+
+    return sanitize_slug(raw, sep="_", max_length=60, fallback="genai_asset")
 
 
 def resolve_gemini_api_key() -> str:
@@ -293,10 +293,15 @@ def _resolve_asset_output_path(
     return out
 
 
+_FILE_URI_RE = re.compile(
+    r"^(?:https://generativelanguage\.googleapis\.com(?:/v1(?:beta)?)?/)?files/[a-zA-Z0-9_\-]+$"
+)
+
+
 def _is_file_uri(value: str) -> bool:
-    return "files/" in value and (
-        value.startswith("files/") or "generativelanguage.googleapis.com" in value
-    )
+    if Path(value).is_file():
+        return False
+    return bool(_FILE_URI_RE.match(value))
 
 
 def _normalize_file_uri(uri: str) -> str:
@@ -369,7 +374,9 @@ def _upload_and_wait_active(
             return _normalize_file_uri(resolved_uri), str(resolved_mime)
         if state_name == "FAILED":
             err = getattr(file_obj, "error", None)
-            raise RuntimeError(f"Procesamiento remoto fallido para '{local_path.name}': {err}")
+            raise RuntimeError(
+                f"Procesamiento remoto fallido para '{local_path.name}': {sanitize_error(err)}"
+            )
         if time.monotonic() >= deadline:
             raise TimeoutError(
                 f"Tiempo máximo agotado ({max_timeout}s) esperando archivo activo '{file_name}'."

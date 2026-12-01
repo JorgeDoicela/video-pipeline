@@ -63,4 +63,4 @@ class StoryboardSpec:
     scenes: list[SceneSpec] = field(default_factory=list)
 
 
-ComponentRenderer = Callable[[SceneSpec, str, float, float], tuple[str, str]]
+ComponentRenderer = Callable[[str, dict[str, Any], float, float], tuple[str, str]]

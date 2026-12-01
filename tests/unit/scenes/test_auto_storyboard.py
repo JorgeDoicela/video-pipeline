@@ -66,6 +66,7 @@ def test_align_storyboard_to_transcript_resolves_cue_words():
     sb = StoryboardSpec(
         title="Cue Test",
         duration=8.0,
+        voice_polish=True,
         scenes=[
             SceneSpec(
                 id="s1",
@@ -102,6 +103,7 @@ def test_align_storyboard_to_transcript_resolves_cue_words():
     assert aligned.scenes[1].start == pytest.approx(2.75)
     assert aligned.scenes[1].end == pytest.approx(9.5)
     assert aligned.duration == pytest.approx(9.5)
+    assert aligned.voice_polish is True
 
 
 def test_build_storyboard_from_transcript_generates_valid_spec(tmp_path: Path):

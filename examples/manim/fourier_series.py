@@ -46,8 +46,9 @@ class FourierSeriesScene(Scene):
                 pts.append(cur.copy())
             return pts
 
-        epicycles = always_redraw(
-            lambda: VGroup(
+        def build_epicycles() -> VGroup:
+            pts = epicycle_points(phase.get_value())
+            return VGroup(
                 *[
                     VGroup(
                         Circle(
@@ -55,10 +56,10 @@ class FourierSeriesScene(Scene):
                             color=colors[i % len(colors)],
                             stroke_width=2.0 if i == 0 else 1.5,
                             stroke_opacity=0.65,
-                        ).move_to(epicycle_points(phase.get_value())[i]),
+                        ).move_to(pts[i]),
                         Line(
-                            epicycle_points(phase.get_value())[i],
-                            epicycle_points(phase.get_value())[i + 1],
+                            pts[i],
+                            pts[i + 1],
                             color=colors[i % len(colors)],
                             stroke_width=3.0 if i == 0 else 2.2,
                         ),
@@ -66,7 +67,8 @@ class FourierSeriesScene(Scene):
                     for i, n in enumerate(harmonics)
                 ]
             )
-        )
+
+        epicycles = always_redraw(build_epicycles)
 
         tip_dot = always_redraw(
             lambda: Dot(

@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -166,19 +167,9 @@ def align_storyboard_to_transcript(
         if final_dur > last_scene.start + 0.2:
             adjusted[-1] = SceneSpec(**{**last_scene.__dict__, "end": round(final_dur, 3)})
 
-    return StoryboardSpec(
-        title=storyboard.title,
+    return replace(
+        storyboard,
         duration=round(final_dur, 3),
-        aspect_ratio=storyboard.aspect_ratio,
-        atmosphere=storyboard.atmosphere,
-        caption_position=storyboard.caption_position,
-        brand=storyboard.brand,
-        category=storyboard.category,
-        ambient_bed=storyboard.ambient_bed,
-        music=storyboard.music,
-        camera_motion=storyboard.camera_motion,
-        film_grain=storyboard.film_grain,
-        words_per_group=storyboard.words_per_group,
         emphasis_words=list(storyboard.emphasis_words),
         scenes=adjusted,
     )

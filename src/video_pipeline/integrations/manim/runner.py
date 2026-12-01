@@ -56,11 +56,9 @@ class ManimRenderResult:
 
 
 def _sanitize_slug(raw: str) -> str:
-    slug = re.sub(r"[^a-zA-Z0-9_\-]+", "_", raw.strip().lower())
-    slug = re.sub(r"_+", "_", slug).strip("_")
-    if not slug:
-        raise ValueError(f"El identificador '{raw}' no contiene caracteres alfanuméricos válidos.")
-    return slug
+    from video_pipeline.domain.paths import sanitize_slug
+
+    return sanitize_slug(raw, sep="_")
 
 
 def detect_scene_classes(script_path: Path) -> list[str]:

@@ -44,10 +44,11 @@ def check_manim_environment() -> dict[str, Any]:
             capture_output=True,
             text=True,
             check=False,
+            timeout=15,
         )
         ver = (proc.stdout or proc.stderr or "").strip().splitlines()
         info["manim_version"] = ver[0] if ver else None
-    except FileNotFoundError:
+    except (FileNotFoundError, subprocess.TimeoutExpired):
         pass
 
     info["mathtex_ready"] = bool(info["latex_bin"] and info["dvisvgm_bin"])
