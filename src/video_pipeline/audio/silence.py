@@ -213,17 +213,19 @@ def cut_and_concat(
     concat_filter = build_concat_filter(keep_intervals, include_video=video_present)
 
     with tempfile.TemporaryDirectory(prefix="vp_cut_") as tmp_dir:
-        script_path = Path(tmp_dir) / "concat_filter.txt"
-        script_path.write_text(concat_filter, encoding="utf-8")
         cmd = [
             _resolve_media_bin("ffmpeg"),
             "-hide_banner",
             "-y",
             "-i",
             input_file,
-            "-filter_complex_script",
-            str(script_path),
         ]
+        if len(concat_filter) > 4000:
+            script_path = Path(tmp_dir) / "concat_filter.txt"
+            script_path.write_text(concat_filter, encoding="utf-8")
+            cmd.extend(["-/filter_complex", str(script_path)])
+        else:
+            cmd.extend(["-filter_complex", concat_filter])
         if video_present:
             cmd.extend(
                 [

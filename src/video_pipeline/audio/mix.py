@@ -212,7 +212,7 @@ def mix_storyboard_audio(
         if len(filter_graph) > 4000:
             script_path = Path(tmp_dir) / "filter_complex.txt"
             script_path.write_text(filter_graph, encoding="utf-8")
-            cmd[fc_idx] = "-filter_complex_script"
+            cmd[fc_idx] = "-/filter_complex"
             cmd[fc_idx + 1] = str(script_path)
         try:
             subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
