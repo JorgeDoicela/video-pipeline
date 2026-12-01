@@ -109,7 +109,7 @@ sequenceDiagram
 3. **Renderizado WebGL 3D Determinista (`Three.js` + GSAP `onUpdate`):**
    * En escenas `scene_3d`, queda prohibido utilizar bucles libres `requestAnimationFrame()`. El renderizado de cada fotograma 3D se enlaza mediante un objeto proxy (`const proxy = { p: 0 }`) al callback `onUpdate` de `window.__timelines["main"]`.
    * El contexto `THREE.WebGLRenderer` se inicializa obligatoriamente con `preserveDrawingBuffer: true` para garantizar que la captura de buffers en Chrome Headless conserve el frame WebGL renderizado.
-   * Para cumplir el `StaticGuard` de HyperFrames y operar 100% offline, `inject_storyboard_into_html` copia el runtime ESM (`three.module.js`, `three.core.js` y `GLTFLoader.js`) a `<proyecto>/assets/vendor/` y los modelos `.glb` de Blender a `<proyecto>/assets/models/`, inyectando un `<script type="importmap">` local.
+   * Para cumplir el `StaticGuard` de HyperFrames y operar 100% offline, `inject_storyboard_into_html` copia el runtime ESM (`three.module.js`, `three.core.js`, `GLTFLoader.js`, `BufferGeometryUtils.js` y `SkeletonUtils.js`) a `<proyecto>/assets/vendor/` y los modelos `.glb` de Blender a `<proyecto>/assets/models/`, inyectando un `<script type="importmap">` local.
 
 ---
 

@@ -125,10 +125,10 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
 | :--- | :--- | :--- |
 | **Pipeline Completo** | `uv run video-pipeline produce -i <raw> -p <slug> -t <tpl> -d <diseño> -s <estilo> --auto-render` | Ejecuta corte (audio o video), transcripción, diseño macro, subtitulado, storyboard (`--storyboard` o `--auto-storyboard`), mezcla SFX, auditoría y renderizado. |
 | **Compilar Storyboard** | `uv run video-pipeline storyboard <slug> --mix-sfx` | Compila `storyboard.json` en `index.html` y mezcla SFX + voz opcional (`--audio`) en `audio_mix.wav`. |
-| **Gestor de Assets CC0** | `uv run video-pipeline assets <list\|icon\|map\|audio\|model> ...` | Descarga iconos SVG (Iconify), compila mapas reales (Natural Earth GeoJSON), normaliza audio CC0 o importa/valida modelos 3D glTF/GLB en `assets/`. |
+| **Gestor de Assets CC0** | `uv run video-pipeline assets <list\|seed-icons\|icon\|map\|audio\|model\|seed-models> ...` | Descarga iconos SVG (Iconify), compila mapas reales (Natural Earth GeoJSON), normaliza audio CC0 o importa/valida modelos 3D glTF/GLB en `assets/`. |
 | **Procesador de Imágenes** | `uv run video-pipeline image <rembg\|crop\|convert> ...` | Elimina el fondo (IA local ONNX `isnet` 1024x1024 de estudio o color), genera cutouts con borde/sombra, recorta (`9:16`, `16:9`, `--trim`) y convierte formatos (`PNG`, `WEBP`, `JPG`). |
-| **Motor Manim (Matemáticas/Algoritmos)** | `uv run video-pipeline manim <doctor\|new\|render\|list> ...` | Crea y renderiza escenas Manim sincronizadas con la paleta del pipeline (`dark_violet`, `paper_warm`, `clean_light`), en `16:9`/`9:16` o fondo transparente, listas para `manim_clip`. |
-| **Generación Google Gemini (Opcional)** | `uv run video-pipeline genai <doctor\|image\|video\|tts\|music> ...` | Conector opcional bajo demanda (requiere `GEMINI_API_KEY` y extra `.[genai]`) para generar imágenes (`gemini-nano-banana-2.1`), video MP4 (`gemini-omni-1.2-flash`), voz mono/multi-locutor (`gemini-3.8-flash-tts`) y música (`lyria-3.5`) directos a `assets/`. |
+| **Motor Manim (Matemáticas/Algoritmos)** | `uv run video-pipeline manim <doctor\|presets\|seed\|list\|new\|render> ...` | Crea y renderiza escenas Manim sincronizadas con la paleta del pipeline (`dark_violet`, `paper_warm`, `clean_light`), en `16:9`/`9:16` o fondo transparente, listas para `manim_clip`. |
+| **Generación Google Gemini (Opcional)** | `uv run video-pipeline genai <doctor\|models\|image\|video\|tts\|music> ...` | Conector opcional bajo demanda (requiere `GEMINI_API_KEY` y extra `.[genai]`) para generar imágenes (`gemini-nano-banana-2.1`), video MP4 (`gemini-omni-1.2-flash`), voz mono/multi-locutor (`gemini-3.8-flash-tts`) y música (`lyria-3.5`) directos a `assets/`. |
 | **Exportar a Editor NLE** | `uv run video-pipeline export-nle <slug> [--split-layers] [--cuts ...]` | Genera paquete editable (`export_nle/`) con clips cortados por escena, capas alfa ProRes 4444/WebM, stems WAV (voz/música/SFX), SRT y `timeline.fcpxml` para DaVinci Resolve / Premiere. |
 | **Catálogo de Diseños** | `uv run video-pipeline style --list` | Lista los 3 niveles: Diseños Macro (`-d`), Opciones Internas (`-s`, `--layout`, `--motion`) y Overrides (`--set`). |
 | **Perfiles de Canal** | `uv run video-pipeline profiles <list\|show\|init>` | Gestiona perfiles reutilizables por canal o cliente en `profiles/*.json` (`--profile`, `--channel`, `--dated`, `--output-dir`). |
@@ -144,7 +144,7 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
 | **SFX y Camas Semilla** | `uv run video-pipeline sfx [--force]` | Verifica o regenera los 15 efectos WAV y 3 camas musicales procedurales en `assets/`. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
 | **Renderizado MP4** | `uv run video-pipeline render <slug> [-o <out.mp4>]` | Compila la escena web a video MP4 utilizando aceleracion GPU y registra el evento en `catalog.jsonl`. |
-| **Suite de Tests** | `uv run --extra dev pytest tests` | Ejecuta las 138 pruebas automatizadas (unitarias 1:1 por dominio, gobernanza arquitectónica, contrato de plantillas y golden baselines). |
+| **Suite de Tests** | `uv run --extra dev pytest tests` | Ejecuta las 144 pruebas automatizadas (unitarias 1:1 por dominio, gobernanza arquitectónica, contrato de plantillas y golden baselines). |
 | **Auditoria Python** | `uv run --extra dev ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
@@ -166,7 +166,7 @@ video-pipeline/
 ├── examples/               # Ejemplos ejecutables desacoplados de assets/
 │   └── manim/             # 5 escenas Python semilla de Manim sincronizadas con la paleta del pipeline
 ├── src/video_pipeline/     # Paquete Python modular por dominios y capas (CLI: `uv run video-pipeline`)
-│   ├── cli/               # Bootstrap Command Registry (app.py, 37 LOC) y 11 módulos de dominio en commands/ (17 subcomandos)
+│   ├── cli/               # Bootstrap Command Registry (app.py con manejo global de errores) y 11 módulos de dominio en commands/ (17 subcomandos)
 │   ├── domain/            # runtime.py (raíz dinámica `find_repo_root()`), paths.py (cascada de assets), profiles.py e history.py
 │   ├── pipeline/          # orchestrator.py (producción end-to-end) y scaffold.py (creación desde plantillas)
 │   ├── audio/             # silence.py (FFmpeg), transcribe.py (faster-whisper), sfx.py (síntesis WAV) y mix.py (ducking + voice-polish)
@@ -176,7 +176,7 @@ video-pipeline/
 │   ├── integrations/      # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ (presets/ con 7 módulos) y genai/ (Gemini API opcional)
 │   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10) y packager.py (capas alfa ProRes/WebM)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean)
-├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 138 tests)
+├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 144 tests)
 │   ├── integration/       # Gobernanza arquitectónica (test_architecture.py), contrato de 7 plantillas (test_templates_contract.py) y baseline golden (test_refactor_baseline.py)
 │   └── unit/              # Pruebas unitarias 1:1 por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code

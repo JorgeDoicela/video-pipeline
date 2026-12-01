@@ -1,4 +1,4 @@
-# Sistema de Diseño y Estilos Componibles en 3 Niveles
+# 04.1 — Sistema de Diseño y Estilos Componibles en 3 Niveles
 
 Este documento especifica la arquitectura del motor de sistemas de diseño y temas visuales implementado en [`src/video_pipeline/design/facade.py`](../../src/video_pipeline/design/facade.py). El motor permite alternar de manera no destructiva entre diseños estructuralmente distintos, configurar opciones internas de cada diseño y aplicar ajustes granulares por proyecto sin alterar el contenido HTML, los activos multimedia ni las marcas de tiempo de transcripción.
 

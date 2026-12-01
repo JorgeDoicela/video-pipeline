@@ -107,7 +107,7 @@ El módulo [scaffold.py](../../src/video_pipeline/pipeline/scaffold.py) genera d
 | `--channel` | `string` | `None` *(del perfil)* | Subcarpeta relativa de canal o cliente (`tech`, `editorial`, `clientes/acme`). Bloquea rutas absolutas y `..`. |
 | `--output-dir` | `string` | `None` | Directorio raiz del workspace (precedencia: `--output-dir` > `profile.output_root` > `VIDEO_PIPELINE_WORKSPACE` > `projects/`). |
 | `--dated` | `flag` | `False` | Antepone el prefijo `YYYY-MM-DD_` al slug del directorio si no lo incluye ya. |
-| `-d, --design` | `string` | `cinematic` | Diseño Macro de Nivel 1 (`cinematic`, `editorial`, `clean`). |
+| `-d, --design` | `string` | `None` *(del perfil o `cinematic`)* | Diseño Macro de Nivel 1 (`cinematic`, `editorial`, `clean`). |
 | `-s, --style` | `string` | `None` *(hereda del diseño)* | Tema cromático de Nivel 2 (`dark_violet`, `paper_warm`, `clean_light`). |
 | `--layout` | `string` | `None` *(hereda del diseño)* | Variante de distribución (`standard`, `asymmetric_focus`, `stacked`). |
 | `--motion` | `string` | `None` *(hereda del diseño)* | Perfil de animación GSAP (`smooth`, `snappy`, `minimal`). |
@@ -186,7 +186,7 @@ El módulo [sync.py](../../src/video_pipeline/captions/sync.py) convierte el arc
 
 ## 5. Orquestador Maestro de Producción (`src/video_pipeline/cli/app.py`)
 
-El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry**, ~37 LOC) que centraliza los **17 subcomandos** del ecosistema (`uv run video-pipeline`), delegando registro de argumentos y ejecución a los **11 módulos de dominio** en `src/video_pipeline/cli/commands/`:
+El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry** con frontera global de errores y flag `--debug`) que centraliza los **17 subcomandos** del ecosistema (`uv run video-pipeline`), delegando registro de argumentos y ejecución a los **11 módulos de dominio** en `src/video_pipeline/cli/commands/`:
 
 | Subcomando | Dominio / Módulo | Función |
 | :--- | :--- | :--- |
@@ -211,9 +211,9 @@ El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap l
 ### 5.1. Subcomando `produce` (End-to-End)
 Ejecuta de forma secuencial:
 1. Creación del proyecto base (`create_project`).
-2. Poda de pausas con FFmpeg (`cut_silence`).
+2. Poda de pausas con FFmpeg (`detect_silence` + `compute_keep_intervals` + `cut_and_concat`).
 3. Transcripción con Whisper int8 (`transcribe`).
-4. Generación e inyección de subtítulos cinéticos (`sync_captions`).
+4. Generación e inyección de subtítulos cinéticos (`group_words` + `generate_html_and_gsap` + `inject_into_html`).
 5. Validación estricta con `hyperframes check`.
 6. Opcionalmente, renderizado acelerado por GPU (`hyperframes render`).
 
@@ -252,7 +252,7 @@ El paquete [domain/](../../src/video_pipeline/domain/) centraliza la operacion m
 | `profiles list [--output-dir] [--json]` | Listar | Muestra los perfiles disponibles en cascada (`<workspace>/profiles/` con prioridad sobre `profiles/` semilla del motor). |
 | `profiles show <slug\|ruta> [--output-dir]` | Inspeccionar | Imprime el esquema JSON completo validado del perfil indicado. |
 | `profiles init <slug> [opts]` | Crear | Genera y valida un nuevo perfil en `<workspace>/profiles/<slug>.json` si hay workspace externo activo, o en `profiles/` del motor (`--global` para forzar repo). |
-| `assets <icon\|map\|audio\|model\|list> [opts]` | Gestionar assets | Soporta `-p/--project`, `--channel` y `--output-dir` (y `VIDEO_PIPELINE_WORKSPACE` por defecto) para guardar o listar activos sin escribir en `assets/` del motor. |
+| `assets <list\|seed-icons\|icon\|map\|audio\|model\|seed-models> [opts]` | Gestionar assets | Soporta `-p/--project`, `--channel` y `--output-dir` (y `VIDEO_PIPELINE_WORKSPACE` por defecto) para guardar o listar activos sin escribir en `assets/` del motor. |
 | `history [--channel] [--profile] [--limit] [--output-dir] [--json]` | Consultar | Lee `<workspace>/catalog.jsonl` ordenado del evento mas reciente al mas antiguo (`scaffold`, `produce`, `render`). |
 
 > [!NOTE]

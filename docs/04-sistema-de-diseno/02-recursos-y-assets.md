@@ -1,4 +1,4 @@
-# 07 — Recursos Estáticos y Assets
+# 04.2 — Recursos Estáticos y Assets
 
 Este documento especifica los activos estáticos reutilizables alojados en [`assets/`](../../assets/) para las composiciones de HyperFrames y los scripts del núcleo.
 
@@ -160,7 +160,7 @@ El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/
    ```
    **Estándar de exportación desde Blender hacia `video-pipeline`:**
    * **Formato:** `glTF Binary (.glb)` (un solo archivo autocontenido sin texturas externas sueltas).
-   * **Orientación y Escala:** Activar `+Y Up` y aplicar transformaciones previas (`Ctrl+A` $\rightarrow$ *All Transforms*). `scene_3d` normaliza y centra automáticamente el *bounding box* (`Box3`) del modelo en cámara.
+   * **Orientación y Escala:** Activar `+Y Up` y aplicar transformaciones previas (`Ctrl+A` -> *All Transforms*). `scene_3d` normaliza y centra automáticamente el *bounding box* (`Box3`) del modelo en cámara.
    * **Topología para modos `edges` y `wireframe`:** Mantener mallas limpias (bajo/medio poligonaje, sin subdivisión excesiva) para que `EdgesGeometry` dibuje contornos nítidos en GPU.
    * **Materiales:** Para `render_style: "edges"` o `"wireframe"`, no se requieren texturas pesadas; el color se gobierna dinámicamente desde el token CSS del tema activo (`--accent-primary` o `props.color`). Para `render_style: "solid"`, el material estándar recibe iluminación direccional y ambiental de Three.js.
 

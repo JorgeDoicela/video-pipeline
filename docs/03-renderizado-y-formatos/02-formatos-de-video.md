@@ -1,4 +1,4 @@
-# 04 — Formatos de Video Soportados
+# 03.2 — Formatos de Video Soportados
 
 Este documento define la especificacion de diseño, contratos tecnicos y ejemplos de codigo para los formatos, relaciones de aspecto y las 7 plantillas esenciales de video que produce el pipeline.
 
@@ -96,7 +96,7 @@ flowchart LR
 ## 2. Formato 2: Explicador Tecnico Abstracto (Sin Rostro)
 
 * **Proposito:** Videos de alta densidad tecnica donde la voz en off guia la visualizacion de conceptos de software, flujos de paquetes en redes, arquitectura de microservicios o estructuras de datos.
-* **Motor Grafico Principal:** HyperFrames con SVG y Prism.js.
+* **Motor Grafico Principal:** HyperFrames con SVG, Canvas 2D, Three.js y bloques de codigo estilizados con CSS (`code_spotlight`).
 
 ### 2.1. Modelado de Diagramas de Arquitectura con SVG
 El agente genera codigo SVG donde los elementos de infraestructura se representan como nodos y aristas:

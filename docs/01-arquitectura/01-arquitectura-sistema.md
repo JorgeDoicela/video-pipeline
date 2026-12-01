@@ -73,16 +73,15 @@ A continuacion se detalla la totalidad de herramientas, runtimes, motores y bibl
 | **Node.js** | `22.x LTS` | Runtime JavaScript del Servidor | MIT | Entorno de ejecucion para la CLI de HyperFrames y los workers paralelos de renderizado. |
 | **pnpm** | `10.x` | Gestor de Paquetes Node | MIT | Gestion eficiente de dependencias mediante enlaces duros en Content-Addressable Store. |
 | **Python** | `3.13 / 3.11+` | Runtime del Paquete `video_pipeline` | PSF | Ejecucion del paquete `src/video_pipeline/` y la CLI `video-pipeline` (`audio/transcribe.py`, `audio/silence.py`, etc.). |
-| **uv** | `0.13.4` | Gestor de Entornos Python | Apache 2.0 / MIT | Creacion ultra-rapida y determinista del entorno virtual `.venv` y resolucion de paquetes sin privilegios `sudo`. |
+| **uv** | `0.13.4` | Gestor de Entornos Python | Apache 2.0 / MIT | Creacion determinista del entorno virtual `.venv` y resolucion de paquetes sin privilegios `sudo`. |
 | **HyperFrames** | `0.9.18` | Motor de Renderizado Programatico | Apache 2.0 | Compilador de escenas web a video MP4, orquestador de workers y servidor de previsualizacion en vivo. |
 | **Chrome Headless Shell** | `v152.0+` | Navegador Headless de Captura | BSD / Chromium | Renderizado cuadro a cuadro determinista via `BeginFrame` API sin perdida de fotogramas por sobrecarga. |
 | **GSAP + MotionPathPlugin** | `3.15.0` | Motor de Animacion y Timelines | Estandar Web (CDN) | Interpolacion de movimientos, camara virtual 2D (`infinite_canvas`), trazos SVG con punta luminosa (`svg_draw`) y sincronizacion temporal. |
 | **Three.js + GLTFLoader** | `0.187.0` | Motor WebGL 3D Determinista | MIT | Renderizado 3D offline conducido por `onUpdate` de GSAP (`scene_3d`), primitivos procedurales y carga de mallas `.glb`/`.gltf`. |
 | **Blender** | `4.x` *(Opcional)* | Modelado y Exportacion 3D | GPLv3 | Creacion y exportacion local de modelos organicos en formato `glTF Binary (.glb)` hacia `assets/models/`. |
 | **SVG** | W3C Standard | Graficos Vectoriales Dinamicos | Abierto | Representacion procedural de nodos, redes, conexiones Bezier, paquetes de datos y filtros de resplandor (*bloom*). |
-| **Prism.js** | CDN / Modular | Resaltado de Sintaxis | MIT | Formateo visual y coloreado sintactico de bloques de codigo en Formato 2. |
-| **Ruff** | `0.9.x` | Linter y Formateador Python | MIT | Verificación estática de código, tipado, optimización de imports y estilo PEP8. |
-| **pytest** | `9.x` | Framework de Pruebas Unitarias | MIT | Ejecución de tests automatizados de algoritmos de audio, recorte y scaffolding. |
+| **Ruff** | `>=0.9` | Linter y Formateador Python | MIT | Verificación estática de código, tipado, optimización de imports y estilo PEP8. |
+| **pytest** | `>=8.0` | Framework de Pruebas Unitarias | MIT | Ejecución de tests automatizados de algoritmos de audio, recorte, contratos y gobernanza. |
 | **Git** | `2.x` | Control de Versiones | GPLv2 | Trazabilidad del codigo, configuraciones de proyectos y gestion de cambios. |
 | **GitHub CLI (`gh`)** | `2.x` | Automatizacion de Repositorio Remoto | MIT | Publicacion remota, sincronizacion y autenticacion sin interaccion grafica. |
 
