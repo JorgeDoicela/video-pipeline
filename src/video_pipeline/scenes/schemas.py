@@ -1,0 +1,586 @@
+"""Esquemas declarativos y tipados de los 30 componentes del motor multi-escena.
+
+Sirve como fuente de verdad para introspección CLI compacta (`video-pipeline catalog`)
+y validación estática previa de `storyboard.json` (`scenes/validator.py`), evitando
+que el operador o el agente tenga que leer los módulos `scenes/components/*.py`.
+"""
+
+from __future__ import annotations
+
+import difflib
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass(frozen=True)
+class PropSpec:
+    """Especificación declarativa de una propiedad aceptada por un componente."""
+
+    name: str
+    type: str
+    description: str
+    required: bool = False
+    default: Any = None
+    choices: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        data: dict[str, Any] = {
+            "name": self.name,
+            "type": self.type,
+            "description": self.description,
+        }
+        if self.required:
+            data["required"] = True
+        if self.default is not None:
+            data["default"] = self.default
+        if self.choices:
+            data["choices"] = list(self.choices)
+        return data
+
+
+@dataclass(frozen=True)
+class ComponentSchema:
+    """Contrato completo de un componente narrativo de `COMPONENT_REGISTRY`."""
+
+    name: str
+    category: str
+    summary: str
+    props: tuple[PropSpec, ...]
+    example: dict[str, Any]
+
+    @property
+    def allowed_prop_names(self) -> frozenset[str]:
+        return frozenset(p.name for p in self.props)
+
+    @property
+    def required_prop_names(self) -> frozenset[str]:
+        return frozenset(p.name for p in self.props if p.required)
+
+    def to_summary_dict(self) -> dict[str, str]:
+        return {
+            "name": self.name,
+            "category": self.category,
+            "summary": self.summary,
+        }
+
+    def to_detail_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "category": self.category,
+            "summary": self.summary,
+            "props": [p.to_dict() for p in self.props],
+            "example": self.example,
+        }
+
+
+def _p(
+    name: str,
+    type_: str,
+    description: str,
+    *,
+    required: bool = False,
+    default: Any = None,
+    choices: tuple[str, ...] = (),
+) -> PropSpec:
+    return PropSpec(
+        name=name,
+        type=type_,
+        description=description,
+        required=required,
+        default=default,
+        choices=choices,
+    )
+
+
+COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
+    "phone_mockup": ComponentSchema(
+        name="phone_mockup",
+        category="tech_ui",
+        summary="Mockup móvil en modo lista de carpetas o cuadrícula 4x4 de apps con HUD y flash.",
+        props=(
+            _p("mode", "str", "Modo de pantalla.", default="list", choices=("list", "app_grid")),
+            _p("app_title", "str", "Título de cabecera en la pantalla móvil."),
+            _p("app", "str", "Alias de app_title."),
+            _p("items", "list[str|dict]", "Elementos o apps mostradas en pantalla."),
+            _p("show_cursor", "bool", "Muestra cursor animado en modo list.", default=False),
+            _p("capture_flash", "bool", "Dispara flash de captura en app_grid.", default=False),
+            _p("capture_count", "int", "Número de capturas en app_grid.", default=5),
+            _p("status", "str", "Etiqueta de estado inferior."),
+            _p("detail", "str", "Texto de detalle secundario."),
+            _p("clock_start", "str", "Hora inicial del reloj gigante en app_grid."),
+            _p("clock_end", "str", "Hora final del reloj gigante en app_grid."),
+            _p("alert_text", "str", "Texto de alerta superior en app_grid."),
+        ),
+        example={
+            "mode": "app_grid",
+            "app_title": "Monitor",
+            "capture_flash": True,
+            "capture_count": 5,
+        },
+    ),
+    "network_graph": ComponentSchema(
+        name="network_graph",
+        category="security",
+        summary="Grafo de nodos y aristas con trazado progresivo de rutas de red.",
+        props=(
+            _p("nodes", "list[dict]", "Lista de nodos ({id, label, x?, y?, role?})."),
+            _p("edges", "list[dict]", "Conexiones entre nodos ({from, to, alert?})."),
+            _p("center_label", "str", "Etiqueta del nodo central."),
+        ),
+        example={
+            "center_label": "API",
+            "nodes": [
+                {"id": "a", "label": "Auth", "x": 180, "y": 240},
+                {"id": "b", "label": "DB", "x": 620, "y": 240},
+            ],
+            "edges": [{"from": "a", "to": "b"}],
+        },
+    ),
+    "terminal_grid": ComponentSchema(
+        name="terminal_grid",
+        category="tech_ui",
+        summary="Matriz de 6 consolas en paralelo con LEDs de estado y alerta.",
+        props=(_p("screens", "list[dict]", "Consolas ({title, lines, status?})."),),
+        example={
+            "screens": [{"title": "node-01", "lines": ["$ ping -c 1 10.0.0.1", "OK 0.4ms"]}],
+        },
+    ),
+    "connector_flow": ComponentSchema(
+        name="connector_flow",
+        category="security",
+        summary="Animación de enlace físico/lógico entre host y dispositivo externo.",
+        props=(
+            _p("left_label", "str", "Etiqueta del nodo izquierdo."),
+            _p("right_label", "str", "Etiqueta del nodo derecho."),
+            _p("status_text", "str", "Texto de estado de la conexión."),
+        ),
+        example={
+            "left_label": "HOST",
+            "right_label": "USB-KEY",
+            "status_text": "HANDSHAKE OK",
+        },
+    ),
+    "stat_callout": ComponentSchema(
+        name="stat_callout",
+        category="editorial",
+        summary="Cifra protagonista con subtítulo, nota y barras comparativas opcionales.",
+        props=(
+            _p("value", "str", "Cifra o dato principal destacado."),
+            _p("primary_text", "str", "Alias de value."),
+            _p("label", "str", "Subtítulo descriptivo de la cifra."),
+            _p("secondary_text", "str", "Alias de label."),
+            _p("note", "str", "Nota breve de contexto inferior."),
+            _p("bars", "list[dict]", "Barras comparativas opcionales ({label, value, pct?})."),
+        ),
+        example={"value": "99.98%", "label": "Disponibilidad anual", "note": "Medido en 12 meses"},
+    ),
+    "timeline_steps": ComponentSchema(
+        name="timeline_steps",
+        category="editorial",
+        summary="Lista de pasos secuenciales numerados con ítem destacado.",
+        props=(_p("steps", "list[str|dict]", "Pasos ordenados ({title, detail?, active?})."),),
+        example={"steps": [{"title": "Ingesta", "detail": "Audio WAV 48kHz"}, {"title": "Render"}]},
+    ),
+    "comparison_split": ComponentSchema(
+        name="comparison_split",
+        category="editorial",
+        summary="Comparativa simétrica en dos columnas.",
+        props=(
+            _p("left", "dict", "Columna izquierda ({title, items, badge?})."),
+            _p("right", "dict", "Columna derecha ({title, items, badge?})."),
+        ),
+        example={
+            "left": {"title": "Antes", "items": ["Manual", "Lento"]},
+            "right": {"title": "Después", "items": ["Determinista", "Reproducible"]},
+        },
+    ),
+    "quote_focus": ComponentSchema(
+        name="quote_focus",
+        category="editorial",
+        summary="Cita o tesis central con autor y contexto.",
+        props=(
+            _p("quote", "str", "Texto principal de la cita."),
+            _p("author", "str", "Autor o fuente."),
+            _p("context", "str", "Contexto breve o obra."),
+        ),
+        example={"quote": "Simplicidad es fiabilidad.", "author": "E. W. Dijkstra"},
+    ),
+    "bar_chart": ComponentSchema(
+        name="bar_chart",
+        category="editorial",
+        summary="Gráfico de barras horizontales proporcionales.",
+        props=(_p("bars", "list[dict]", "Barras ({label, value (float), suffix?, highlight?})."),),
+        example={"bars": [{"label": "Local", "value": 92, "suffix": "%"}]},
+    ),
+    "code_spotlight": ComponentSchema(
+        name="code_spotlight",
+        category="tech_ui",
+        summary="Bloque de código o CLI con numeración y línea resaltada.",
+        props=(
+            _p("lines", "list[str]", "Líneas de código a mostrar."),
+            _p("highlight_line", "int", "Número de línea resaltada (1-indexado)."),
+            _p("language", "str", "Lenguaje mostrado en la cabecera."),
+            _p("filename", "str", "Nombre de archivo mostrado en la cabecera."),
+        ),
+        example={
+            "filename": "app.py",
+            "language": "python",
+            "lines": ["def run():", "    return True"],
+            "highlight_line": 2,
+        },
+    ),
+    "icon_spotlight": ComponentSchema(
+        name="icon_spotlight",
+        category="editorial",
+        summary="Icono SVG desnudo (local o Iconify) dentro de anillo de progreso radial.",
+        props=(
+            _p("icon", "str", "Slug local en assets/icons/ o prefijo Iconify (ej. lucide:shield)."),
+            _p("label", "str", "Etiqueta principal bajo el icono."),
+            _p("sublabel", "str", "Subtítulo secundario."),
+            _p(
+                "ring_progress",
+                "float",
+                "Fracción de llenado del anillo (0.0 a 1.0).",
+                default=0.85,
+            ),
+        ),
+        example={"icon": "shield", "label": "Verificado", "ring_progress": 0.9},
+    ),
+    "radar_map": ComponentSchema(
+        name="radar_map",
+        category="security",
+        summary="Mapa vectorial con barrido radar 360 grados, ruta y objetivos geolocalizados.",
+        props=(
+            _p(
+                "map_preset",
+                "str",
+                "Preset de mapa en assets/maps/.",
+                choices=("korea", "world", "europe", "americas", "asia"),
+            ),
+            _p("region", "str", "Etiqueta de región mostrada en el HUD."),
+            _p("targets", "list[dict]", "Objetivos ({label, x, y})."),
+            _p("route", "bool", "Dibuja ruta animada entre objetivos.", default=False),
+        ),
+        example={"map_preset": "world", "region": "LATAM", "route": True},
+    ),
+    "xray_scanner": ComponentSchema(
+        name="xray_scanner",
+        category="security",
+        summary="Marco HUD de 4 esquinas con láser horizontal y tarjetas laterales.",
+        props=(
+            _p("subject", "str", "Elemento central escaneado."),
+            _p("callouts", "list[dict]", "Hallazgos laterales ({label, detail?, side?})."),
+            _p("footer_tag", "str", "Etiqueta técnica en el pie del marco."),
+        ),
+        example={
+            "subject": "FIRMWARE.BIN",
+            "callouts": [
+                {"label": "Firma RSA-4096", "detail": "Válida"},
+                {"label": "Sin backdoors", "detail": "Verificado"},
+            ],
+        },
+    ),
+    "system_alert": ComponentSchema(
+        name="system_alert",
+        category="security",
+        summary="Modal de advertencia del sistema con revelado typewriter y cursor GSAP.",
+        props=(
+            _p("title", "str", "Título de la alerta."),
+            _p("message", "str", "Mensaje principal revelado por caracteres."),
+            _p("subtext", "str", "Nota técnica adicional."),
+        ),
+        example={"title": "ALERTA DE INTEGRIDAD", "message": "Firma no verificada."},
+    ),
+    "hex_inspector": ComponentSchema(
+        name="hex_inspector",
+        category="security",
+        summary="Volcado hexadecimal con fila activa, puntero inline y tarjeta de hallazgo.",
+        props=(
+            _p("target_addr", "str", "Dirección hexadecimal destacada (ej. 0x004F10)."),
+            _p("tag", "str", "Puntero inline junto a la dirección."),
+            _p("finding", "str", "Resumen del hallazgo forense."),
+        ),
+        example={"target_addr": "0x004F10", "tag": "KEY", "finding": "Clave embebida en binario"},
+    ),
+    "desktop_monitor": ComponentSchema(
+        name="desktop_monitor",
+        category="tech_ui",
+        summary="Monitor panorámico de SO con escritorio, barra de tareas y emblema central.",
+        props=(
+            _p("os_name", "str", "Nombre del sistema operativo mostrado."),
+            _p("subtitle", "str", "Subtítulo descriptivo."),
+        ),
+        example={"os_name": "Linux Workstation", "subtitle": "Entorno reproducible"},
+    ),
+    "keyboard_type": ComponentSchema(
+        name="keyboard_type",
+        category="tech_ui",
+        summary="Teclado QWERTY con teclas activas, caja de texto y sugerencias.",
+        props=(
+            _p("typed_text", "str", "Texto escrito progresivamente."),
+            _p("active_keys", "list[str]", "Teclas resaltadas en el teclado."),
+            _p("suggestions", "list[str]", "Barra de sugerencias superior."),
+        ),
+        example={"typed_text": "sudo ufw enable", "active_keys": ["S", "U", "D", "O"]},
+    ),
+    "padlock_denied": ComponentSchema(
+        name="padlock_denied",
+        category="security",
+        summary="Candado vectorial encadenado con sello de bloqueo.",
+        props=(
+            _p("stamp", "str", "Texto del sello principal.", default="ACCESO DENEGADO"),
+            _p("detail", "str", "Detalle o motivo del bloqueo."),
+        ),
+        example={"stamp": "ACCESO DENEGADO", "detail": "Token expirado"},
+    ),
+    "file_cards": ComponentSchema(
+        name="file_cards",
+        category="tech_ui",
+        summary="Tarjetas de archivos marcadas con código de serie y huella.",
+        props=(
+            _p("files", "list[str|dict]", "Archivos mostrados (ej. FOTO.JPG, DOC.DOCX)."),
+            _p("serial_code", "str", "Código de serie estampado."),
+            _p("caption", "str", "Leyenda inferior."),
+        ),
+        example={"files": ["FOTO.JPG", "VIDEO.MP4"], "serial_code": "SN-4920A"},
+    ),
+    "toggle_alert": ComponentSchema(
+        name="toggle_alert",
+        category="tech_ui",
+        summary="Panel con interruptor interactivo, alerta de integridad y apagón CRT opcional.",
+        props=(
+            _p("label", "str", "Etiqueta del interruptor."),
+            _p("state_on", "str", "Texto en estado encendido."),
+            _p("state_off", "str", "Texto en estado apagado."),
+            _p("alert_title", "str", "Título de alerta tras conmutar."),
+            _p("alert_detail", "str", "Detalle de la alerta."),
+            _p("crt_reboot", "bool", "Activa efecto de apagón CRT determinista.", default=False),
+        ),
+        example={"label": "Firewall", "state_on": "ACTIVO", "state_off": "APAGADO"},
+    ),
+    "conveyor_factory": ComponentSchema(
+        name="conveyor_factory",
+        category="motion_canvas",
+        summary="Línea de producción con prensa estampadora y dispositivos en cinta.",
+        props=(
+            _p("caption", "str", "Leyenda descriptiva de la línea."),
+            _p("device_tag", "str", "Etiqueta impresa en cada dispositivo."),
+        ),
+        example={"caption": "Sellado en fábrica", "device_tag": "OEM-LOCK"},
+    ),
+    "cta_card": ComponentSchema(
+        name="cta_card",
+        category="editorial",
+        summary="Cierre interactivo con llamada a la acción y mutación de icono.",
+        props=(
+            _p("cta_text", "str", "Texto principal del botón CTA."),
+            _p("clock", "str", "Hora mostrada en el marco móvil."),
+            _p("before_label", "str", "Etiqueta inicial (candado seguro)."),
+            _p("after_label", "str", "Etiqueta final tras mutación."),
+        ),
+        example={"cta_text": "Suscríbete", "before_label": "Privado", "after_label": "Rastreado"},
+    ),
+    "canvas_fx": ComponentSchema(
+        name="canvas_fx",
+        category="motion_canvas",
+        summary="Primitiva Canvas 2D determinista conducida por proxy GSAP.",
+        props=(
+            _p(
+                "effect",
+                "str",
+                "Efecto visual procedural.",
+                default="particles",
+                choices=("particles", "matrix", "radar_waves", "noise_field"),
+            ),
+            _p("title", "str", "Título centrado sobre el lienzo."),
+            _p("subtitle", "str", "Subtítulo descriptivo."),
+            _p("color", "str", "Color principal CSS o hexadecimal."),
+        ),
+        example={"effect": "radar_waves", "title": "Telemetría", "subtitle": "Tiempo real"},
+    ),
+    "image_cutout": ComponentSchema(
+        name="image_cutout",
+        category="media_3d",
+        summary="Imagen o recorte transparente con entrada elástica y flotación opcional.",
+        props=(
+            _p("src", "str", "Ruta o nombre de archivo en assets/images/."),
+            _p("title", "str", "Título opcional."),
+            _p("subtitle", "str", "Subtítulo opcional."),
+            _p("max_width", "int", "Ancho máximo en píxeles."),
+            _p("float_motion", "bool", "Activa flotación determinista suave.", default=False),
+        ),
+        example={"src": "sujeto.png", "title": "Arquitectura", "float_motion": True},
+    ),
+    "infinite_canvas": ComponentSchema(
+        name="infinite_canvas",
+        category="motion_canvas",
+        summary="Cámara 2D sobre lienzo continuo con nodos conectados por curvas Bezier.",
+        props=(
+            _p("nodes", "list[dict]", "Nodos del recorrido ({id, x, y, title, detail?, scale?})."),
+            _p("world_width", "int", "Ancho del mundo virtual.", default=2400),
+            _p("world_height", "int", "Alto del mundo virtual.", default=1600),
+            _p("viewport_width", "int", "Ancho de cámara."),
+            _p("viewport_height", "int", "Alto de cámara."),
+            _p("zoom_out_end", "bool", "Revela el mapa completo al final.", default=False),
+            _p("show_connectors", "bool", "Dibuja curvas Bezier entre nodos.", default=True),
+            _p("writing_head", "bool", "Punta luminosa sobre las conexiones.", default=False),
+        ),
+        example={
+            "zoom_out_end": True,
+            "nodes": [
+                {"id": "n1", "x": 400, "y": 400, "title": "Origen"},
+                {"id": "n2", "x": 1100, "y": 700, "title": "Destino"},
+            ],
+        },
+    ),
+    "svg_draw": ComponentSchema(
+        name="svg_draw",
+        category="motion_canvas",
+        summary="Trazos SVG progresivos sincronizados con etiquetas y punta luminosa.",
+        props=(
+            _p("paths", "list[dict]", "Trazos SVG ({d, at?, duration?, dashed?, label?})."),
+            _p("labels", "list[dict]", "Etiquetas cronometradas ({text, x, y, at?})."),
+            _p("view_box", "str", "Atributo viewBox del SVG.", default="0 0 800 500"),
+            _p("title", "str", "Título de la escena."),
+            _p("subtitle", "str", "Subtítulo."),
+            _p("strike_through", "bool", "Anima tachado final.", default=False),
+            _p("writing_head", "bool", "Punta luminosa MotionPathPlugin.", default=False),
+        ),
+        example={
+            "title": "Flujo de datos",
+            "paths": [{"d": "M 80 250 L 720 250", "at": 0.2, "duration": 1.2}],
+            "writing_head": True,
+        },
+    ),
+    "scene_3d": ComponentSchema(
+        name="scene_3d",
+        category="media_3d",
+        summary="Escena WebGL 3D determinista Three.js con primitivos o modelos .glb de Blender.",
+        props=(
+            _p(
+                "preset",
+                "str",
+                "Primitivo procedural 3D.",
+                choices=(
+                    "cross",
+                    "altar",
+                    "scales",
+                    "gavel",
+                    "bars",
+                    "columns",
+                    "cube",
+                    "torus",
+                    "sphere",
+                ),
+            ),
+            _p("model", "str", "Archivo .glb/.gltf en assets/models/ (prioridad sobre preset)."),
+            _p(
+                "render_style",
+                "str",
+                "Acabado de malla.",
+                default="edges",
+                choices=("edges", "wireframe", "solid"),
+            ),
+            _p("color", "str", "Color hexadecimal principal."),
+            _p("dot_grid", "bool", "Muestra grilla de puntos 3D.", default=True),
+            _p("camera_orbit", "bool", "Órbita continua de cámara.", default=True),
+            _p("camera_distance", "float", "Distancia de cámara."),
+            _p("camera_elevation", "float", "Elevación de cámara."),
+            _p("rotation_turns", "float", "Vueltas completas durante la escena."),
+            _p("width", "int", "Ancho del canvas WebGL."),
+            _p("height", "int", "Alto del canvas WebGL."),
+            _p("title", "str", "Título superpuesto."),
+            _p("subtitle", "str", "Subtítulo superpuesto."),
+        ),
+        example={"model": "shield_3d.glb", "render_style": "solid", "camera_orbit": True},
+    ),
+    "video_clip": ComponentSchema(
+        name="video_clip",
+        category="media_3d",
+        summary="Incrusta clip de video real (presentador, screencast o B-roll) en storyboard.",
+        props=(
+            _p("src", "str", "Archivo de video en assets/videos/ o raíz del proyecto."),
+            _p(
+                "layout_mode",
+                "str",
+                "Disposición del video.",
+                default="card",
+                choices=("card", "full", "pip"),
+            ),
+            _p("muted", "bool", "Silencia pista de audio del clip.", default=True),
+            _p("tag", "str", "Etiqueta discreta de contexto."),
+            _p("title", "str", "Título de apoyo."),
+            _p("subtitle", "str", "Subtítulo de apoyo."),
+            _p("items", "list[str]", "Puntos clave opcionales en modo PiP/card."),
+        ),
+        example={"src": "cut.mp4", "layout_mode": "card", "muted": True},
+    ),
+    "manim_clip": ComponentSchema(
+        name="manim_clip",
+        category="media_3d",
+        summary="Animación matemática/algorítmica Manim compilada bajo demanda con caché.",
+        props=(
+            _p("src", "str", "Clip pre-renderizado (.mp4/.webm)."),
+            _p("script", "str", "Slug o ruta al script .py de Manim."),
+            _p("scene_class", "str", "Nombre de clase Scene dentro del script."),
+            _p("slug", "str", "Slug personalizado para el archivo de salida."),
+            _p("transparent", "bool", "Renderiza .webm con canal alfa.", default=False),
+            _p(
+                "quality",
+                "str",
+                "Calidad de render Manim.",
+                default="hd",
+                choices=("preview", "hd", "prod"),
+            ),
+            _p("aspect", "str", "Relación de aspecto (16:9 o 9:16).", choices=("16:9", "9:16")),
+            _p("fps", "int", "Fotogramas por segundo."),
+            _p("style", "str", "Tema de paleta aplicado a Manim."),
+            _p("force_render", "bool", "Ignora caché y fuerza recompilación.", default=False),
+            _p(
+                "layout_mode",
+                "str",
+                "Disposición del clip.",
+                default="card",
+                choices=("card", "full", "pip"),
+            ),
+            _p("muted", "bool", "Silencia pista de audio.", default=True),
+            _p("tag", "str", "Etiqueta discreta."),
+            _p("title", "str", "Título de apoyo."),
+            _p("subtitle", "str", "Subtítulo de apoyo."),
+            _p("items", "list[str]", "Puntos clave opcionales."),
+        ),
+        example={"script": "fourier_series", "layout_mode": "card", "transparent": True},
+    ),
+    "custom_scene": ComponentSchema(
+        name="custom_scene",
+        category="motion_canvas",
+        summary="Primitiva abierta con HTML y GSAP propios ({scene_id}, {start}) sin tocar el motor.",
+        props=(
+            _p("html", "str", "Marcado HTML/SVG con marcador {scene_id}."),
+            _p("gsap", "str", "Código GSAP con marcadores {scene_id} y {start}."),
+        ),
+        example={
+            "html": '<div id="{scene_id}-box">Custom</div>',
+            "gsap": 'tl.from("#{scene_id}-box", { opacity: 0, duration: 0.4 }, {start});',
+        },
+    ),
+}
+
+
+def get_component_schema(name: str) -> ComponentSchema:
+    """Devuelve el esquema de un componente o lanza ValueError con sugerencias."""
+    if name in COMPONENT_SCHEMAS:
+        return COMPONENT_SCHEMAS[name]
+    suggestions = difflib.get_close_matches(name, COMPONENT_SCHEMAS.keys(), n=3, cutoff=0.5)
+    hint = f" ¿Quisiste decir: {', '.join(suggestions)}?" if suggestions else ""
+    raise ValueError(f"Componente desconocido '{name}'.{hint}")
+
+
+def list_component_summaries() -> list[dict[str, str]]:
+    """Lista compacta de los 30 componentes para introspección CLI."""
+    return [schema.to_summary_dict() for schema in COMPONENT_SCHEMAS.values()]
+
+
+def describe_components(names: list[str]) -> list[dict[str, Any]]:
+    """Devuelve el esquema detallado únicamente de los componentes solicitados."""
+    return [get_component_schema(name).to_detail_dict() for name in names]

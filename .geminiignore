@@ -1,0 +1,25 @@
+# Exclusiones de indexado y contexto para agentes Gemini/Antigravity
+projects/**
+!projects/.gitkeep
+**/assets/vendor/**
+**/.hyperframes/**
+**/.logs/**
+**/.genai_cache.json
+**/frames/**
+**/renders/**
+**/media/**
+pnpm-lock.yaml
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.glb
+*.blend

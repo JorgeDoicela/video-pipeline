@@ -374,8 +374,19 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
     content = html_path.read_text(encoding="utf-8")
 
     # 0. Runtime scripts (MotionPathPlugin / Three.js importmap) y CSS de componentes (tree-shaking)
+    from video_pipeline.design.renderer import resolve_external_css_target
+
     content = _ensure_runtime_scripts(content, used_components)
-    content = upsert_marked_css_block(content, "scenes-css", scenes_css)
+    external_scenes_css = resolve_external_css_target(content, html_path, "scenes")
+    if external_scenes_css is not None:
+        external_scenes_css.parent.mkdir(parents=True, exist_ok=True)
+        existing_css = (
+            external_scenes_css.read_text(encoding="utf-8") if external_scenes_css.exists() else ""
+        )
+        updated_css = upsert_marked_css_block(existing_css, "scenes-css", scenes_css)
+        external_scenes_css.write_text(updated_css, encoding="utf-8")
+    else:
+        content = upsert_marked_css_block(content, "scenes-css", scenes_css)
 
     # 1. Reemplazo idempotente del bloque HTML de escenas
     html_pattern = r"<!-- @scenes:start -->.*?<!-- @scenes:end -->"

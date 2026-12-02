@@ -379,7 +379,24 @@ uv run video-pipeline genai video "Coco sonríe mirando a cámara" --first-frame
 uv run video-pipeline genai tts "Coco: Bienvenida. Fresa: Quiero la receta secreta." --speakers "Coco=Puck,Fresa=Kore" --style "dramatic" -p mi-proyecto --slug dialogo
 ```
 
-Los artefactos resultantes se guardan directamente en `<proyecto>/assets/` y se consumen de forma nativa mediante `video_clip`, `image_cutout`, `produce -i` o `--music`.
+Los artefactos resultantes se guardan directamente en `<proyecto>/assets/` y se consumen de forma nativa mediante `video_clip`, `image_cutout`, `produce -i` o `--music`. Usa `--quality draft` durante iteración (`gemini-3.1-flash-lite-image` `512`, `gemini-3.8-flash-lite-tts`, `360p` en video) y aprovecha la caché determinista SHA-256 (`.genai_cache.json`, bypass con `--no-cache` / `--force`).
+
+### 4.5. Flujo Compacto de Introspección, Validación y Revisión Visual
+Para reducir ruido en terminal o consumo de contexto cuando el pipeline es operado por automatizaciones o agentes de IA:
+```bash
+# 1. Consultar catálogo compacto y props exactos solo de los componentes necesarios
+uv run --no-sync video-pipeline --json catalog
+uv run --no-sync video-pipeline --json catalog describe scene_3d infinite_canvas
+
+# 2. Validar storyboard.json antes de compilar o renderizar
+uv run --no-sync video-pipeline --json storyboard projects/<slug> --validate
+
+# 3. Auditar, renderizar y generar hoja de contacto visual en una sola imagen
+uv run --no-sync video-pipeline --json check projects/<slug>
+uv run --no-sync video-pipeline --json render projects/<slug>
+uv run --no-sync video-pipeline --json preview-sheet projects/<slug> --count 4 --cols 2
+```
+Con `--json`, la salida completa de subprocesos (`hyperframes`, `ffmpeg`) se archiva con redacción automática de secretos en `<proyecto>/.logs/<subcomando>.log` y stdout emite únicamente un objeto JSON de una línea.
 
 ---
 

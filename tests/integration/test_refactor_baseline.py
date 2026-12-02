@@ -30,6 +30,8 @@ EXPECTED_CLI_COMMANDS = (
     "check",
     "render",
     "storyboard",
+    "catalog",
+    "preview-sheet",
     "assets",
     "image",
     "manim",

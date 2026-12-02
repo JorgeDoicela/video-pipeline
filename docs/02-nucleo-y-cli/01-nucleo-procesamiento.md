@@ -186,7 +186,7 @@ El módulo [sync.py](../../src/video_pipeline/captions/sync.py) convierte el arc
 
 ## 5. Orquestador Maestro de Producción (`src/video_pipeline/cli/app.py`)
 
-El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry** con frontera global de errores y flag `--debug`) que centraliza los **17 subcomandos** del ecosistema (`uv run video-pipeline`), delegando registro de argumentos y ejecución a los **11 módulos de dominio** en `src/video_pipeline/cli/commands/`:
+El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry** con frontera global de errores y flags globales `--debug`, `--json` y `--quiet` gestionados por [output.py](../../src/video_pipeline/cli/output.py)) que centraliza los **19 subcomandos** del ecosistema (`uv run --no-sync video-pipeline`), delegando registro de argumentos y ejecución a los **13 módulos de dominio** en `src/video_pipeline/cli/commands/`:
 
 | Subcomando | Dominio / Módulo | Función |
 | :--- | :--- | :--- |
@@ -195,15 +195,17 @@ El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap l
 | `cut` | `audio/silence.py` | Recorta silencios de audio o video con FFmpeg (`silencedetect` + `concat`). |
 | `transcribe` | `audio/transcribe.py` | Transcribe con `faster-whisper` (`int8`) y reemplazos de vocabulario técnico. |
 | `captions` | `captions/sync.py` | Agrupa palabras, inyecta subtítulos cinéticos HTML/GSAP y exporta SRT/VTT. |
-| `style` | `design/facade.py` | Lista catálogo (`--list`), inspecciona (`--inspect`) o conmuta diseño 3 niveles (`-d`, `-s`, `--layout`, `--motion`, `--set`). |
-| `storyboard` | `scenes/` + `audio/mix.py` | Compila `storyboard.json` en `index.html` y mezcla voz, SFX y música con ducking. |
+| `style` | `design/facade.py` | Lista catálogo (`--list`), inspecciona (`--inspect`) o conmuta diseño 3 niveles (`-d`, `-s`, `--layout`, `--motion`, `--set`) en `<style>` inline o `styles/design.css`. |
+| `storyboard` | `scenes/` + `audio/mix.py` | Valida (`--validate`), compila `storyboard.json` en `index.html`/`styles/scenes.css` y mezcla voz, SFX y música con ducking. |
+| `catalog` | `scenes/schemas.py` | Introspección compacta (`catalog [--json]` y `catalog describe <comp...> [--json]`) de plantillas, diseños, SFX y esquemas tipados de los 30 componentes. |
+| `preview-sheet` | `export/preview.py` | Genera una hoja de contacto (`preview_sheet.jpg`) con N fotogramas clave en grid FFmpeg `tile` para revisión visual económica. |
 | `sfx` | `audio/sfx.py` | Verifica o regenera (`--force`) los 15 SFX WAV y 3 camas musicales semilla en `assets/`. |
-| `check` | `pipeline/orchestrator.py` | Ejecuta `hyperframes check` resolviendo el proyecto de forma agnóstica al CWD. |
+| `check` | `pipeline/orchestrator.py` | Ejecuta `hyperframes check` resolviendo el proyecto de forma agnóstica al CWD (con `--json` guarda log en `.logs/check.log`). |
 | `render` | `pipeline/orchestrator.py` | Ejecuta `hyperframes render` a MP4 y registra el evento en `catalog.jsonl`. |
 | `assets` | `integrations/assets/` | Gestiona iconos Iconify, mapas Natural Earth CC0, audio CC0 y modelos 3D glTF/GLB (`list`, `seed-icons`, `icon`, `map`, `audio`, `model`, `seed-models`). |
 | `image` | `integrations/image/` | Quita fondo (`rembg` IS-Net ONNX o color), recorta (`crop`) y convierte (`convert`). |
 | `manim` | `integrations/manim/` | Diagnóstico, presets, biblioteca semilla, creación y renderizado de escenas Manim (`doctor`, `presets`, `seed`, `list`, `new`, `render`). |
-| `genai` | `integrations/genai/` | Conector opcional Google Gemini API (`doctor`, `models`, `image`, `video`, `tts`, `music`). |
+| `genai` | `integrations/genai/` | Conector opcional Google Gemini API (`doctor`, `models`, `image`, `video`, `tts`, `music`) con `--quality draft|prod` y caché SHA-256 (`--no-cache`/`--force`). |
 | `export-nle` | `export/` | Empaqueta clips por escena, capas alfa ProRes/WebM, stems WAV, subtítulos y `timeline.fcpxml`. |
 | `profiles` | `domain/profiles.py` | Lista, inspecciona y crea perfiles declarativos por canal o cliente (`list`, `show`, `init`). |
 | `history` | `domain/history.py` | Consulta `<workspace>/catalog.jsonl` con filtros por canal, perfil y límite. |

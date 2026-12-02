@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from video_pipeline.export.fcpxml import build_fcpxml
 from video_pipeline.export.packager import _resolve_pnpm_bin, export_nle_package
+from video_pipeline.export.preview import PreviewSheetResult, generate_preview_sheet
 from video_pipeline.export.segments import (
     ExportedClip,
     ExportedStem,
@@ -25,6 +26,7 @@ __all__ = [
     "ExportedClip",
     "ExportedStem",
     "NleExportResult",
+    "PreviewSheetResult",
     "TimelineSegment",
     "_cut_video_segment",
     "_export_audio_stems",
@@ -34,6 +36,7 @@ __all__ = [
     "build_fcpxml",
     "build_layer_html",
     "export_nle_package",
+    "generate_preview_sheet",
     "parse_cuts_argument",
     "read_composition_meta",
     "resolve_timeline_segments",

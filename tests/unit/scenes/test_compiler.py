@@ -2,6 +2,7 @@
 
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -140,21 +141,22 @@ def test_attach_audio_track_to_html_is_idempotent(tmp_path: Path):
 
 def test_explainer_project_supports_switching_all_macro_designs(tmp_path: Path):
     proj_dir = tmp_path / "explainer-demo"
-    proj_dir.mkdir()
-    src_html = REPO_ROOT / "templates" / "explainer_scenes_9_16" / "index.html"
+    shutil.copytree(REPO_ROOT / "templates" / "explainer_scenes_9_16", proj_dir)
     html_file = proj_dir / "index.html"
-    html_file.write_text(src_html.read_text(encoding="utf-8"), encoding="utf-8")
-    (proj_dir / "package.json").write_text('{"name": "explainer-demo"}', encoding="utf-8")
+    scenes_css_file = proj_dir / "styles" / "scenes.css"
 
     for design_slug in DESIGN_SYSTEMS:
         apply_style_to_project(proj_dir, design_slug=design_slug)
         content = html_file.read_text(encoding="utf-8")
+        scenes_css = (
+            scenes_css_file.read_text(encoding="utf-8") if scenes_css_file.exists() else content
+        )
         assert f'data-design="{design_slug}"' in content
         assert "<!-- @scenes:start -->" in content
         assert "<!-- @captions:start -->" in content
-        assert ".ng-phone-frame" in content
-        assert ".ng-term-grid" in content
-        assert ".ng-flow-wrap" in content
+        assert ".ng-phone-frame" in scenes_css
+        assert ".ng-term-grid" in scenes_css
+        assert ".ng-flow-wrap" in scenes_css
 
 
 def test_extract_sfx_events_suppresses_sub_events_when_sfx_none():

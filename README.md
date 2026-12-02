@@ -124,11 +124,14 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
 | Tarea | Comando | Descripcion Tecnica |
 | :--- | :--- | :--- |
 | **Pipeline Completo** | `uv run video-pipeline produce -i <raw> -p <slug> -t <tpl> -d <diseño> -s <estilo> --auto-render` | Ejecuta corte (audio o video), transcripción, diseño macro, subtitulado, storyboard (`--storyboard` o `--auto-storyboard`), mezcla SFX, auditoría y renderizado. |
-| **Compilar Storyboard** | `uv run video-pipeline storyboard <slug> --mix-sfx` | Compila `storyboard.json` en `index.html` y mezcla SFX + voz opcional (`--audio`) en `audio_mix.wav`. |
+| **Compilar / Validar Storyboard** | `uv run --no-sync video-pipeline storyboard <slug> [--validate] [--mix-sfx]` | Valida esquema de componentes/props (`--validate`), compila `storyboard.json` en `index.html` (y `styles/scenes.css`) y mezcla SFX + voz opcional (`--audio`) en `audio_mix.wav`. |
+| **Introspección Compacta** | `uv run --no-sync video-pipeline catalog [describe <comp...>] [--json]` | Lista en formato compacto plantillas, diseños, temas, SFX y los 30 componentes con esquema tipado de `props` y ejemplos mínimos. |
+| **Hoja de Contacto Visual** | `uv run --no-sync video-pipeline preview-sheet <slug> [--count 4] [--cols 2]` | Genera una única imagen grid (`preview_sheet.jpg`) con fotogramas clave vía FFmpeg para revisión visual rápida. |
+| **Salida Máquina (`--json`)** | `uv run --no-sync video-pipeline --json <subcomando> ...` | Flag global (`--json` / `--quiet`) que guarda logs verbosos en `<proyecto>/.logs/` (con redacción de secretos) y emite un único JSON compacto por stdout. |
 | **Gestor de Assets CC0** | `uv run video-pipeline assets <list\|seed-icons\|icon\|map\|audio\|model\|seed-models> ...` | Descarga iconos SVG (Iconify), compila mapas reales (Natural Earth GeoJSON), normaliza audio CC0 o importa/valida modelos 3D glTF/GLB en `assets/`. |
 | **Procesador de Imágenes** | `uv run video-pipeline image <rembg\|crop\|convert> ...` | Elimina el fondo (IA local ONNX `isnet` 1024x1024 de estudio o color), genera cutouts con borde/sombra, recorta (`9:16`, `16:9`, `--trim`) y convierte formatos (`PNG`, `WEBP`, `JPG`). |
 | **Motor Manim (Matemáticas/Algoritmos)** | `uv run video-pipeline manim <doctor\|presets\|seed\|list\|new\|render> ...` | Crea y renderiza escenas Manim sincronizadas con la paleta del pipeline (`dark_violet`, `paper_warm`, `clean_light`), en `16:9`/`9:16` o fondo transparente, listas para `manim_clip`. |
-| **Generación Google Gemini (Opcional)** | `uv run video-pipeline genai <doctor\|models\|image\|video\|tts\|music> ...` | Conector opcional bajo demanda (requiere `GEMINI_API_KEY` y extra `.[genai]`) para generar imágenes (`gemini-nano-banana-2.1`), video MP4 (`gemini-omni-1.2-flash`), voz mono/multi-locutor (`gemini-3.8-flash-tts`) y música (`lyria-3.5`) directos a `assets/`. |
+| **Generación Google Gemini (Opcional)** | `uv run video-pipeline genai <doctor\|models\|image\|video\|tts\|music> [--quality draft\|prod] [--no-cache]` | Conector opcional bajo demanda (`GEMINI_API_KEY` y extra `.[genai]`) con presets `--quality draft|prod` y caché SHA-256 (`.genai_cache.json`) para imágenes (`gemini-nano-banana-2.1`), video MP4 (`gemini-omni-1.2-flash`), voz (`gemini-3.8-flash-tts`) y música (`lyria-3.5`). |
 | **Exportar a Editor NLE** | `uv run video-pipeline export-nle <slug> [--split-layers] [--cuts ...]` | Genera paquete editable (`export_nle/`) con clips cortados por escena, capas alfa ProRes 4444/WebM, stems WAV (voz/música/SFX), SRT y `timeline.fcpxml` para DaVinci Resolve / Premiere. |
 | **Catálogo de Diseños** | `uv run video-pipeline style --list` | Lista los 3 niveles: Diseños Macro (`-d`), Opciones Internas (`-s`, `--layout`, `--motion`) y Overrides (`--set`). |
 | **Perfiles de Canal** | `uv run video-pipeline profiles <list\|show\|init>` | Gestiona perfiles reutilizables por canal o cliente en `profiles/*.json` (`--profile`, `--channel`, `--dated`, `--output-dir`). |
@@ -144,7 +147,7 @@ El sistema cuenta con **7 plantillas esenciales** (`-t`) y una **arquitectura de
 | **SFX y Camas Semilla** | `uv run video-pipeline sfx [--force]` | Verifica o regenera los 15 efectos WAV y 3 camas musicales procedurales en `assets/`. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
 | **Renderizado MP4** | `uv run video-pipeline render <slug> [-o <out.mp4>]` | Compila la escena web a video MP4 utilizando aceleracion GPU y registra el evento en `catalog.jsonl`. |
-| **Suite de Tests** | `uv run --extra dev pytest tests` | Ejecuta las 154 pruebas automatizadas (unitarias 1:1 por dominio, CLI, seguridad/portabilidad, gobernanza arquitectónica, contrato de plantillas y golden baselines). |
+| **Suite de Tests** | `uv run --no-sync --extra dev pytest tests` | Ejecuta las 187 pruebas automatizadas (unitarias 1:1 por dominio, CLI, esquemas/validador, seguridad/hardening, gobernanza arquitectónica, contrato de plantillas y golden baselines). |
 | **Auditoria Python** | `uv run --extra dev ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
@@ -166,17 +169,17 @@ video-pipeline/
 ├── examples/               # Ejemplos ejecutables desacoplados de assets/
 │   └── manim/             # 5 escenas Python semilla de Manim sincronizadas con la paleta del pipeline
 ├── src/video_pipeline/     # Paquete Python modular por dominios y capas (CLI: `uv run video-pipeline`)
-│   ├── cli/               # Bootstrap Command Registry (app.py con manejo global de errores) y 11 módulos de dominio en commands/ (17 subcomandos)
+│   ├── cli/               # Bootstrap Command Registry (app.py, output.py con --json/--quiet) y 13 módulos de dominio en commands/ (19 subcomandos)
 │   ├── domain/            # runtime.py (raíz dinámica `find_repo_root()`), paths.py (cascada de assets), profiles.py e history.py
 │   ├── pipeline/          # orchestrator.py (producción end-to-end) y scaffold.py (creación desde plantillas)
 │   ├── audio/             # silence.py (FFmpeg), transcribe.py (faster-whisper), sfx.py (síntesis WAV) y mix.py (ducking + voice-polish)
 │   ├── captions/          # sync.py (subtítulos cinéticos GSAP, cortes por puntuación, SRT/VTT)
-│   ├── design/            # catalog/ (models, systems, themes, variants), renderer.py y facade.py (sistema de diseño 3x3)
-│   ├── scenes/            # Motor multi-escena: models.py, compiler.py, asset_sync.py, auto_storyboard.py, css/components/<dominio>/*.css y 30 componentes en 5 módulos
-│   ├── integrations/      # assets/ (Iconify, Natural Earth, CC0, Blender), image/ (ONNX IS-Net), manim/ (presets/ con 7 módulos) y genai/ (Gemini API opcional)
-│   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10) y packager.py (capas alfa ProRes/WebM)
+│   ├── design/            # catalog/ (models, systems, themes, variants), renderer.py (inline + CSS externo) y facade.py (sistema 3x3)
+│   ├── scenes/            # Motor multi-escena: models.py, schemas.py, validator.py, compiler.py, asset_sync.py, js/pipeline-3d.js, css/ y 30 componentes
+│   ├── integrations/      # assets/, image/ (ONNX IS-Net), manim/ (7 presets) y genai/ (Gemini API opcional + cache.py SHA-256)
+│   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10), packager.py y preview.py (contact sheet FFmpeg)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean)
-├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 154 tests)
+├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 187 tests)
 │   ├── integration/       # Gobernanza arquitectónica (test_architecture.py), contrato de 7 plantillas (test_templates_contract.py) y baseline golden (test_refactor_baseline.py)
 │   └── unit/              # Pruebas unitarias 1:1 por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code

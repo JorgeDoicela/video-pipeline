@@ -4,23 +4,56 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from video_pipeline.cli.commands._common import add_target_workspace_arguments
+from video_pipeline.domain.paths import resolve_asset_write_dir
 from video_pipeline.integrations.genai import (
-    DEFAULT_IMAGE_MODEL,
-    DEFAULT_MUSIC_MODEL,
-    DEFAULT_TTS_MODEL,
-    DEFAULT_VIDEO_MODEL,
     GENAI_MODEL_CATALOG,
     IMAGE_SIZES,
+    VALID_QUALITIES,
     VIDEO_ASPECT_RATIOS,
     VIDEO_RESOLUTIONS,
     check_genai_environment,
+    compute_genai_cache_key,
     generate_genai_image,
     generate_genai_music,
     generate_genai_tts,
     generate_genai_video,
+    lookup_cached_asset,
+    resolve_quality_preset,
+    store_cached_asset,
 )
+
+
+def _add_quality_and_cache_args(
+    parser: argparse.ArgumentParser, *, with_quality: bool = True
+) -> None:
+    if with_quality:
+        parser.add_argument(
+            "--quality",
+            default="prod",
+            choices=sorted(VALID_QUALITIES),
+            help="Preset de coste/calidad: draft (modelos lite / baja res) o prod (defecto)",
+        )
+    parser.add_argument(
+        "--no-cache",
+        "--force",
+        dest="no_cache",
+        action="store_true",
+        help="Ignorar caché determinista por hash y forzar nueva llamada a Gemini API",
+    )
+
+
+def _resolve_genai_cache_dir(kind: str, args: argparse.Namespace) -> Path:
+    if getattr(args, "output", None):
+        return Path(args.output).resolve().parent
+    return resolve_asset_write_dir(
+        kind,
+        project=getattr(args, "project", None),
+        channel=getattr(args, "channel", None),
+        workspace_root=getattr(args, "output_dir", None),
+    )
 
 
 def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "genai_action") -> None:
@@ -41,7 +74,7 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
     p_img.add_argument(
         "-i", "--input", dest="inputs", action="append", help="Imagen(es) de referencia (hasta 14)"
     )
-    p_img.add_argument("-m", "--model", default=DEFAULT_IMAGE_MODEL)
+    p_img.add_argument("-m", "--model", default=None)
     p_img.add_argument("--aspect-ratio", default=None, help="Ej. 16:9, 9:16, 1:1, 4:5")
     p_img.add_argument(
         "--size", default=None, choices=sorted(IMAGE_SIZES), help="Resolución (512, 1K, 2K, 4K)"
@@ -50,6 +83,7 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
         "--mime", default=None, choices=["image/jpeg"], help="Forzar JPEG (omitir para PNG nativo)"
     )
     p_img.add_argument("--previous-interaction-id", help="Continuar edición desde un turno previo")
+    _add_quality_and_cache_args(p_img)
     add_target_workspace_arguments(p_img, "images")
     p_img.add_argument("--slug", help="Nombre base del archivo")
     p_img.add_argument("-o", "--output", help="Ruta explícita de salida")
@@ -58,9 +92,9 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
         "video", help="Generar, animar o extender video MP4 con Gemini Omni 1.2 Flash"
     )
     p_vid.add_argument("prompt", help="Prompt narrativo o de edición de video")
-    p_vid.add_argument("-m", "--model", default=DEFAULT_VIDEO_MODEL)
+    p_vid.add_argument("-m", "--model", default=None)
     p_vid.add_argument("--aspect-ratio", default="16:9", choices=sorted(VIDEO_ASPECT_RATIOS))
-    p_vid.add_argument("--resolution", default="720p", choices=sorted(VIDEO_RESOLUTIONS))
+    p_vid.add_argument("--resolution", default=None, choices=sorted(VIDEO_RESOLUTIONS))
     p_vid.add_argument(
         "--duration",
         type=int,
@@ -86,6 +120,7 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
     )
     p_vid.add_argument("--previous-interaction-id", help="Continuar turno previo sin re-subir")
     p_vid.add_argument("--timeout", type=int, default=600, help="Timeout HTTP/polling en segundos")
+    _add_quality_and_cache_args(p_vid)
     add_target_workspace_arguments(p_vid, "videos")
     p_vid.add_argument("--slug", help="Nombre base del archivo MP4")
     p_vid.add_argument("-o", "--output", help="Ruta explícita de salida")
@@ -102,10 +137,11 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
         "--style", default=None, help="Estilo emocional (ej. 'dramatic and intense')"
     )
     p_tts.add_argument("--speakers", default=None, help="Mapa multi-voz: 'Coco=Puck,Fresa=Kore'")
-    p_tts.add_argument("-m", "--model", default=DEFAULT_TTS_MODEL)
+    p_tts.add_argument("-m", "--model", default=None)
     p_tts.add_argument(
         "--no-normalize", action="store_true", help="Guardar WAV crudo sin convertir a 48kHz"
     )
+    _add_quality_and_cache_args(p_tts)
     add_target_workspace_arguments(p_tts, "audio")
     p_tts.add_argument("--slug", help="Nombre base del archivo WAV")
     p_tts.add_argument("-o", "--output", help="Ruta explícita de salida")
@@ -115,12 +151,13 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
     p_mus.add_argument(
         "-i", "--input", dest="inputs", action="append", help="Imagen opcional de inspiración"
     )
-    p_mus.add_argument("-m", "--model", default=DEFAULT_MUSIC_MODEL)
+    p_mus.add_argument("-m", "--model", default=None)
     p_mus.add_argument(
         "--no-normalize",
         action="store_true",
         help="Mantener MP3/formato crudo sin pasar a WAV 48kHz",
     )
+    _add_quality_and_cache_args(p_mus, with_quality=False)
     add_target_workspace_arguments(p_mus, "music")
     p_mus.add_argument("--slug", help="Nombre base de la pista")
     p_mus.add_argument("-o", "--output", help="Ruta explícita de salida")
@@ -159,12 +196,36 @@ def dispatch_genai_action(
         return
 
     if action == "image":
-        generate_genai_image(
+        preset = resolve_quality_preset(
+            "image",
+            quality=getattr(args, "quality", "prod"),
+            model=args.model,
+            image_size=args.size,
+        )
+        cache_dir = _resolve_genai_cache_dir("images", args)
+        cache_key = compute_genai_cache_key(
+            "image",
+            preset["model"],
+            {
+                "prompt": args.prompt,
+                "aspect_ratio": args.aspect_ratio,
+                "image_size": preset["image_size"],
+                "mime_type": args.mime,
+                "previous_interaction_id": args.previous_interaction_id,
+            },
+            ref_paths=args.inputs or (),
+        )
+        if not getattr(args, "no_cache", False) and not args.previous_interaction_id:
+            hit = lookup_cached_asset(cache_dir, cache_key, requested_output=args.output)
+            if hit is not None:
+                print(f"[GenAI Cache] Imagen reutilizada ({preset['model']}): {hit}")
+                return
+        res = generate_genai_image(
             args.prompt,
             reference_images=args.inputs,
-            model=args.model,
+            model=preset["model"],
             aspect_ratio=args.aspect_ratio,
-            image_size=args.size,
+            image_size=preset["image_size"],
             mime_type=args.mime,
             previous_interaction_id=args.previous_interaction_id,
             project=args.project,
@@ -173,15 +234,50 @@ def dispatch_genai_action(
             output_path=args.output,
             slug=args.slug,
         )
+        if not args.previous_interaction_id:
+            store_cached_asset(
+                cache_dir, cache_key, res.output_path, kind="image", model=preset["model"]
+            )
         return
 
     if action == "video":
-        generate_genai_video(
-            args.prompt,
+        preset = resolve_quality_preset(
+            "video",
+            quality=getattr(args, "quality", "prod"),
             model=args.model,
+            resolution=args.resolution,
+        )
+        cache_dir = _resolve_genai_cache_dir("videos", args)
+        refs: list[str] = []
+        for single in (args.first_frame, args.last_frame, args.video_input, args.extend_video):
+            if single:
+                refs.append(single)
+        refs.extend(args.ref_images or ())
+        refs.extend(args.video_refs or ())
+        cache_key = compute_genai_cache_key(
+            "video",
+            preset["model"],
+            {
+                "prompt": args.prompt,
+                "aspect_ratio": args.aspect_ratio,
+                "duration": args.duration,
+                "resolution": preset["resolution"],
+                "task": args.task,
+                "strip_audio": args.strip_audio,
+            },
+            ref_paths=refs,
+        )
+        if not getattr(args, "no_cache", False) and not args.previous_interaction_id:
+            hit = lookup_cached_asset(cache_dir, cache_key, requested_output=args.output)
+            if hit is not None:
+                print(f"[GenAI Cache] Video reutilizado ({preset['model']}): {hit}")
+                return
+        res = generate_genai_video(
+            args.prompt,
+            model=preset["model"],
             aspect_ratio=args.aspect_ratio,
             duration=args.duration,
-            resolution=args.resolution,
+            resolution=preset["resolution"],
             first_frame=args.first_frame,
             last_frame=args.last_frame,
             reference_images=args.ref_images,
@@ -198,16 +294,43 @@ def dispatch_genai_action(
             output_path=args.output,
             slug=args.slug,
         )
+        if not args.previous_interaction_id:
+            store_cached_asset(
+                cache_dir, cache_key, res.output_path, kind="video", model=preset["model"]
+            )
         return
 
     if action == "tts":
-        generate_genai_tts(
+        preset = resolve_quality_preset(
+            "tts",
+            quality=getattr(args, "quality", "prod"),
+            model=args.model,
+        )
+        cache_dir = _resolve_genai_cache_dir("audio", args)
+        cache_key = compute_genai_cache_key(
+            "tts",
+            preset["model"],
+            {
+                "text": args.text,
+                "voice": args.voice,
+                "style": args.style,
+                "speakers": args.speakers,
+                "normalize_wav": not args.no_normalize,
+            },
+            ref_paths=[args.turns_json] if args.turns_json else (),
+        )
+        if not getattr(args, "no_cache", False):
+            hit = lookup_cached_asset(cache_dir, cache_key, requested_output=args.output)
+            if hit is not None:
+                print(f"[GenAI Cache] Audio TTS reutilizado ({preset['model']}): {hit}")
+                return
+        res = generate_genai_tts(
             args.text,
             turns_file=args.turns_json,
             voice=args.voice,
             style=args.style,
             speakers=args.speakers,
-            model=args.model,
+            model=preset["model"],
             normalize_wav=not args.no_normalize,
             project=args.project,
             channel=getattr(args, "channel", None),
@@ -215,19 +338,39 @@ def dispatch_genai_action(
             output_path=args.output,
             slug=args.slug,
         )
+        store_cached_asset(cache_dir, cache_key, res.output_path, kind="tts", model=preset["model"])
         return
 
     if action == "music":
-        generate_genai_music(
+        preset = resolve_quality_preset("music", quality="prod", model=args.model)
+        cache_dir = _resolve_genai_cache_dir("music", args)
+        cache_key = compute_genai_cache_key(
+            "music",
+            preset["model"],
+            {
+                "prompt": args.prompt,
+                "normalize_wav": not args.no_normalize,
+            },
+            ref_paths=args.inputs or (),
+        )
+        if not getattr(args, "no_cache", False):
+            hit = lookup_cached_asset(cache_dir, cache_key, requested_output=args.output)
+            if hit is not None:
+                print(f"[GenAI Cache] Música reutilizada ({preset['model']}): {hit}")
+                return
+        res = generate_genai_music(
             args.prompt,
             reference_images=args.inputs,
-            model=args.model,
+            model=preset["model"],
             normalize_wav=not args.no_normalize,
             project=args.project,
             channel=getattr(args, "channel", None),
             workspace_root=getattr(args, "output_dir", None),
             output_path=args.output,
             slug=args.slug,
+        )
+        store_cached_asset(
+            cache_dir, cache_key, res.output_path, kind="music", model=preset["model"]
         )
         return
 

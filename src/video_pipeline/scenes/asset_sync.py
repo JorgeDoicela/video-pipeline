@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 from pathlib import Path
 
 from video_pipeline.domain.paths import (
@@ -13,6 +15,21 @@ from video_pipeline.domain.paths import (
 from video_pipeline.domain.runtime import REPO_ROOT
 from video_pipeline.scenes.components.media_3d import _resolve_manim_clip_filename
 from video_pipeline.scenes.models import StoryboardSpec
+
+
+def _link_or_copy(src: Path, dst: Path) -> None:
+    """Enlaza `src` -> `dst` vía hardlink (0 bytes duplicados) con fallback seguro a copia."""
+    if dst.exists():
+        try:
+            if os.path.samefile(src, dst):
+                return
+        except OSError:
+            pass
+        dst.unlink()
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
 
 
 def _sync_local_image_assets(project_dir: Path, storyboard: StoryboardSpec) -> None:
@@ -61,10 +78,13 @@ def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool
         src = three_build / fname
         dst = vendor_dir / fname
         if src.exists():
-            if not dst.exists() or src.resolve() != dst.resolve():
-                shutil.copy2(src, dst)
+            _link_or_copy(src, dst)
         elif not dst.exists():
             missing_core.append(fname)
+
+    pipeline_3d_src = REPO_ROOT / "src" / "video_pipeline" / "scenes" / "js" / "pipeline-3d.js"
+    if pipeline_3d_src.is_file():
+        _link_or_copy(pipeline_3d_src, vendor_dir / "pipeline-3d.js")
 
     if missing_core:
         raise FileNotFoundError(
@@ -109,8 +129,7 @@ def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool
             dst = vendor_dir / "addons" / rel_dst
             if src.exists():
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                if not dst.exists() or src.resolve() != dst.resolve():
-                    shutil.copy2(src, dst)
+                _link_or_copy(src, dst)
             elif not dst.exists():
                 missing_addons.append(rel_src)
         if missing_addons:

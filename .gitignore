@@ -24,6 +24,9 @@ lerna-debug.log*
 # Caché y artefactos internos de HyperFrames y Manim
 .hyperframes/
 **/.hyperframes/
+.logs/
+**/.logs/
+**/.genai_cache.json
 .cache/
 frames/
 **/frames/

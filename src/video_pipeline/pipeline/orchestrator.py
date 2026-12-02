@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -63,7 +64,28 @@ def run_command(
     cmd: list[str], check: bool = True, cwd: Path | None = None
 ) -> subprocess.CompletedProcess:
     """Ejecuta un comando del sistema informando el binario invocado."""
+    from video_pipeline.domain.runtime import is_quiet_capture_active
+
     print(f"[Exec] {' '.join(cmd)}")
+    if is_quiet_capture_active():
+        result = subprocess.run(
+            cmd,
+            check=False,
+            cwd=str(cwd) if cwd is not None else None,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if result.stdout:
+            print(result.stdout, end="")
+        if result.stderr:
+            print(result.stderr, end="", file=sys.stderr)
+        if check and result.returncode != 0:
+            raise subprocess.CalledProcessError(
+                result.returncode, cmd, output=result.stdout, stderr=result.stderr
+            )
+        return result
     return subprocess.run(cmd, check=check, cwd=str(cwd) if cwd is not None else None)
 
 

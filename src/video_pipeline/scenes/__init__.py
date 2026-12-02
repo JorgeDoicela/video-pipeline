@@ -35,16 +35,35 @@ from video_pipeline.scenes.models import (
     SceneSpec,
     StoryboardSpec,
 )
+from video_pipeline.scenes.schemas import (
+    COMPONENT_SCHEMAS,
+    ComponentSchema,
+    PropSpec,
+    describe_components,
+    get_component_schema,
+    list_component_summaries,
+)
+from video_pipeline.scenes.validator import (
+    ValidationIssue,
+    ValidationReport,
+    validate_storyboard,
+    validate_storyboard_file,
+)
 
 __all__ = [
     "ACCENT_TOKEN_MAP",
     "COMPONENT_REGISTRY",
+    "COMPONENT_SCHEMAS",
     "VALID_ATMOSPHERES",
     "VALID_CAPTION_POSITIONS",
     "VALID_TRANSITIONS",
     "ComponentRenderer",
+    "ComponentSchema",
+    "PropSpec",
     "SceneSpec",
     "StoryboardSpec",
+    "ValidationIssue",
+    "ValidationReport",
     "_COMPONENT_CSS_BLOCKS",
     "_SCENES_BASE_CSS",
     "_ensure_runtime_scripts",
@@ -58,7 +77,12 @@ __all__ = [
     "build_scenes_css",
     "build_storyboard_from_transcript",
     "build_storyboard_html_and_gsap",
+    "describe_components",
     "extract_sfx_events",
+    "get_component_schema",
     "inject_storyboard_into_html",
+    "list_component_summaries",
     "load_storyboard",
+    "validate_storyboard",
+    "validate_storyboard_file",
 ]

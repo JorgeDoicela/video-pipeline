@@ -305,6 +305,32 @@ def generate_caption_css(caption_style: CaptionStyle) -> str:
     return "\n".join(lines)
 
 
+def resolve_external_css_target(html_content: str, html_path: Path, role: str) -> Path | None:
+    """Devuelve la ruta de la hoja CSS externa si index.html declara `data-pipeline-css="<role>"`.
+
+    Rechaza rutas absolutas o path traversal fuera del directorio del proyecto.
+    """
+    base_dir = html_path.parent.resolve()
+    for match in re.finditer(r"<link\b[^>]*>", html_content, flags=re.IGNORECASE):
+        tag = match.group(0)
+        if not re.search(rf'\bdata-pipeline-css="{re.escape(role)}"', tag):
+            continue
+        href_match = re.search(r'\bhref="([^"]+)"', tag)
+        if not href_match:
+            continue
+        href = href_match.group(1).strip()
+        if href.startswith(("http://", "https://", "data:")):
+            continue
+        href_path = Path(href)
+        if href_path.is_absolute():
+            raise ValueError(f"Ruta CSS externa absoluta no permitida: '{href}'")
+        candidate = (base_dir / href_path).resolve()
+        if not candidate.is_relative_to(base_dir):
+            raise ValueError(f"Path traversal detectado en hoja CSS externa: '{href}'")
+        return candidate
+    return None
+
+
 def upsert_marked_css_block(content: str, marker_name: str, css_block: str) -> str:
     """Inserta o reemplaza de forma idempotente un bloque CSS delimitado por /* @marker:start/end */."""
     start_tag = f"/* @{marker_name}:start */"
@@ -318,6 +344,9 @@ def upsert_marked_css_block(content: str, marker_name: str, css_block: str) -> s
         )
     if "</style>" in content:
         return content.replace("</style>", f"\n{css_block}\n    </style>", 1)
+    if "<html" not in content.lower() and "</head>" not in content.lower():
+        sep = "\n\n" if content.strip() else ""
+        return f"{content.rstrip()}{sep}{css_block}\n"
     raise ValueError(
         f"No se encontró el marcador '/* @{marker_name}:start */' ni una etiqueta '</style>' donde inyectar CSS."
     )
@@ -333,7 +362,8 @@ def apply_style_to_html(
     overrides: dict[str, str] | None = None,
 ) -> None:
     """
-    Aplica de forma idempotente y no destructiva los 3 niveles de diseño sobre index.html.
+    Aplica de forma idempotente y no destructiva los 3 niveles de diseño sobre index.html
+    (o sobre la hoja externa declarada con `data-pipeline-css="design"`).
     """
     if not html_path.exists():
         raise FileNotFoundError(f"No se encontró el archivo HTML: {html_path}")
@@ -347,12 +377,29 @@ def apply_style_to_html(
     css_vars_block = build_root_css_block(theme, design, layout, overrides=overrides)
     design_css_block = generate_design_structural_css(design, layout, overrides=overrides)
 
-    content = upsert_marked_css_block(content, "theme", css_vars_block)
-    content = upsert_marked_css_block(content, "design-system", design_css_block)
+    external_css_path = resolve_external_css_target(content, html_path, "design")
+    if external_css_path is not None:
+        css_content = (
+            external_css_path.read_text(encoding="utf-8") if external_css_path.exists() else ""
+        )
+        css_content = upsert_marked_css_block(css_content, "theme", css_vars_block)
+        css_content = upsert_marked_css_block(css_content, "design-system", design_css_block)
+        if caption_style_slug is not None:
+            cap_style = get_caption_style(caption_style_slug)
+            css_content = upsert_marked_css_block(
+                css_content, "caption-style", generate_caption_css(cap_style)
+            )
+        external_css_path.parent.mkdir(parents=True, exist_ok=True)
+        external_css_path.write_text(css_content, encoding="utf-8")
+    else:
+        content = upsert_marked_css_block(content, "theme", css_vars_block)
+        content = upsert_marked_css_block(content, "design-system", design_css_block)
 
-    if caption_style_slug is not None:
-        cap_style = get_caption_style(caption_style_slug)
-        content = upsert_marked_css_block(content, "caption-style", generate_caption_css(cap_style))
+        if caption_style_slug is not None:
+            cap_style = get_caption_style(caption_style_slug)
+            content = upsert_marked_css_block(
+                content, "caption-style", generate_caption_css(cap_style)
+            )
 
     def _replace_motion_props(match: re.Match[str], ease_val: str) -> str:
         block = match.group(0)

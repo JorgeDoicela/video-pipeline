@@ -7,12 +7,14 @@ from collections.abc import Callable
 
 from video_pipeline.cli.commands import (
     assets,
+    catalog,
     design,
     export_nle,
     genai,
     image,
     manim,
     media,
+    preview,
     produce,
     project,
     storyboard,
@@ -27,6 +29,8 @@ COMMAND_REGISTRARS: tuple[CommandRegistrar, ...] = (
     project.register,
     design.register,
     storyboard.register,
+    catalog.register,
+    preview.register,
     assets.register,
     image.register,
     manim.register,

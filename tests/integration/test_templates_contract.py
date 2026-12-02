@@ -39,11 +39,20 @@ def test_template_complies_with_hyperframes_and_clean_aesthetics(template_name: 
     ):
         assert required_token in html, f"{template_name}: falta '{required_token}'"
 
-    # Restricciones estéticas y de determinismo
-    assert not re.search(r"\btransition\s*:", html), (
+    # Restricciones estéticas y de determinismo (audita index.html y hojas CSS externas locales)
+    css_contents = [html]
+    for href in re.findall(r'<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"', html):
+        if href.startswith(("http://", "https://", "data:")):
+            continue
+        css_file = tpl_dir / href
+        assert css_file.is_file(), f"{template_name}: falta hoja CSS local '{href}'"
+        css_contents.append(css_file.read_text(encoding="utf-8"))
+    combined_css_html = "\n".join(css_contents)
+
+    assert not re.search(r"\btransition\s*:", combined_css_html), (
         f"{template_name}: contiene transition: CSS prohibido en HyperFrames"
     )
-    assert not re.search(r"\bborder-left\s*:", html), (
+    assert not re.search(r"\bborder-left\s*:", combined_css_html), (
         f"{template_name}: contiene border-left: asimétrico prohibido"
     )
     assert "requestAnimationFrame" not in html, (

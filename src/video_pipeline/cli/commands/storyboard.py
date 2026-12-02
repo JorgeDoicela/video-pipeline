@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from video_pipeline.audio.mix import mix_storyboard_audio
@@ -12,12 +13,30 @@ from video_pipeline.scenes import (
     extract_sfx_events,
     inject_storyboard_into_html,
     load_storyboard,
+    validate_storyboard_file,
 )
 
 
 def handle_storyboard(args: argparse.Namespace) -> None:
     p_dir = resolve_project_dir(args.project)
     spec_path = Path(args.spec) if args.spec else p_dir / "storyboard.json"
+    if args.validate:
+        report = validate_storyboard_file(spec_path, project_dir=p_dir)
+        for warn in report.warnings:
+            scope = f"[{warn.scene_id}] " if warn.scene_id else ""
+            print(f"WARN {scope}{warn.field}: {warn.message}")
+        for err in report.errors:
+            scope = f"[{err.scene_id}] " if err.scene_id else ""
+            print(f"ERROR {scope}{err.field}: {err.message}", file=sys.stderr)
+        if not report.valid:
+            print(
+                f"Storyboard inválido: {len(report.errors)} error(es), {len(report.warnings)} advertencia(s).",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        print(f"Storyboard válido: {spec_path} (0 errores, {len(report.warnings)} advertencia(s)).")
+        return
+
     html_path = p_dir / "index.html"
     sb = load_storyboard(spec_path)
     inject_storyboard_into_html(html_path, sb)
@@ -48,6 +67,11 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_sb.add_argument(
         "--spec",
         help="Ruta a storyboard.json (por defecto: <proyecto>/storyboard.json)",
+    )
+    p_sb.add_argument(
+        "--validate",
+        action="store_true",
+        help="Validar esquema de componentes, props y tiempos sin compilar ni modificar index.html",
     )
     p_sb.add_argument(
         "--audio",

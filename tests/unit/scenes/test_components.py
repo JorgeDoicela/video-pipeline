@@ -175,8 +175,12 @@ def test_new_production_components_and_deterministic_canvas_fx(tmp_path: Path):
     html_file.write_text(src_html.read_text(encoding="utf-8"), encoding="utf-8")
     inject_storyboard_into_html(html_file, sb)
     injected = html_file.read_text(encoding="utf-8")
+    scenes_css_file = tmp_path / "styles" / "scenes.css"
+    scenes_css = (
+        scenes_css_file.read_text(encoding="utf-8") if scenes_css_file.exists() else injected
+    )
     assert 'data-film-grain="true"' in injected
-    assert ".ng-canvas-el" in injected
+    assert ".ng-canvas-el" in scenes_css
 
 
 def test_infinite_canvas_svg_draw_and_scene_3d_deterministic(tmp_path: Path, monkeypatch):
@@ -275,12 +279,16 @@ def test_infinite_canvas_svg_draw_and_scene_3d_deterministic(tmp_path: Path, mon
 
     inject_storyboard_into_html(html_file, sb)
     injected = html_file.read_text(encoding="utf-8")
+    scenes_css_file = proj_dir / "styles" / "scenes.css"
+    scenes_css = (
+        scenes_css_file.read_text(encoding="utf-8") if scenes_css_file.exists() else injected
+    )
     assert "<!-- @three-runtime:start -->" in injected
     assert '"three": "./assets/vendor/three.module.js"' in injected
     assert "MotionPathPlugin.min.js" in injected
-    assert ".ng-ic-viewport" in injected
-    assert ".ng-draw-svg" in injected
-    assert ".ng-3d-canvas" in injected
+    assert ".ng-ic-viewport" in scenes_css
+    assert ".ng-draw-svg" in scenes_css
+    assert ".ng-3d-canvas" in scenes_css
     assert (proj_dir / "assets" / "vendor" / "three.module.js").exists()
     assert (proj_dir / "assets" / "vendor" / "three.core.js").exists()
     assert (proj_dir / "assets" / "vendor" / "MotionPathPlugin.min.js").exists()

@@ -154,3 +154,19 @@ def resolve_project_dir(project_or_path: str | Path, base_dir: Path | None = Non
                 if ws_candidate is not None and ws_candidate.exists():
                     target = ws_candidate
     return target.parent if target.is_file() else target
+
+
+_QUIET_CAPTURE_ACTIVE = False
+
+
+def is_quiet_capture_active() -> bool:
+    """Indica si el CLI está capturando salida de subprocesos (modo --json o --quiet)."""
+    return _QUIET_CAPTURE_ACTIVE
+
+
+def set_quiet_capture_active(active: bool) -> bool:
+    """Actualiza el modo de captura silenciosa de subprocesos y retorna el valor previo."""
+    global _QUIET_CAPTURE_ACTIVE
+    previous = _QUIET_CAPTURE_ACTIVE
+    _QUIET_CAPTURE_ACTIVE = bool(active)
+    return previous

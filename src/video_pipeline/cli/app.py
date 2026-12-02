@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import subprocess
 import sys
 from collections.abc import Sequence
 
 from video_pipeline.cli.commands import register_all_commands
+from video_pipeline.cli.output import run_with_cli_output
 from video_pipeline.domain.runtime import ensure_local_venv, ensure_repo_root_on_path
 
 
@@ -20,6 +20,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--debug",
         action="store_true",
         help="Muestra el traceback completo ante errores en lugar del resumen limpio.",
+    )
+    parser.add_argument(
+        "--json",
+        dest="global_json",
+        action="store_true",
+        help="Captura logs verbosos en <proyecto>/.logs/ y emite un único JSON compacto por stdout.",
+    )
+    parser.add_argument(
+        "--quiet",
+        dest="global_quiet",
+        action="store_true",
+        help="Suprime salida informativa intermedia y muestra solo el resumen o error.",
     )
     subparsers = parser.add_subparsers(dest="subcommand", help="Comandos disponibles")
     register_all_commands(subparsers)
@@ -37,26 +49,15 @@ def main(argv: Sequence[str] | None = None) -> None:
         parser.print_help()
         sys.exit(0)
 
-    if getattr(args, "debug", False):
-        handler(args)
-        return
-
-    try:
-        handler(args)
-    except KeyboardInterrupt:
-        print("\nOperación cancelada por el usuario.", file=sys.stderr)
-        sys.exit(130)
-    except (
-        FileNotFoundError,
-        FileExistsError,
-        ValueError,
-        RuntimeError,
-        TimeoutError,
-        ImportError,
-        subprocess.CalledProcessError,
-    ) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    exit_code = run_with_cli_output(
+        handler,
+        args,
+        json_mode=bool(getattr(args, "global_json", False)),
+        quiet_mode=bool(getattr(args, "global_quiet", False)),
+        debug=bool(getattr(args, "debug", False)),
+    )
+    if exit_code != 0:
+        sys.exit(exit_code)
 
 
 if __name__ == "__main__":
