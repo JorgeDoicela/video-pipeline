@@ -277,9 +277,20 @@ def inject_into_html(
 
     # 0. Si se especificó un estilo de subtítulos, inyectar sus reglas CSS deterministas
     if caption_style is not None:
+        from video_pipeline.design.renderer import resolve_external_css_target
+
         style_cfg = get_caption_style(caption_style)
         cap_css = generate_caption_css(style_cfg)
-        content = upsert_marked_css_block(content, "caption-style", cap_css)
+        external_css = resolve_external_css_target(content, html_path, "design")
+        if external_css is not None:
+            external_css.parent.mkdir(parents=True, exist_ok=True)
+            existing_css = external_css.read_text(encoding="utf-8") if external_css.exists() else ""
+            external_css.write_text(
+                upsert_marked_css_block(existing_css, "caption-style", cap_css),
+                encoding="utf-8",
+            )
+        else:
+            content = upsert_marked_css_block(content, "caption-style", cap_css)
 
     # 1. Reemplazar contenedor de subtítulos existente de manera determinista
     html_injected = False

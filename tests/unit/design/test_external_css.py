@@ -36,6 +36,18 @@ def test_external_css_design_and_storyboard_injection(tmp_path: Path) -> None:
     assert "<style" not in html_file.read_text(encoding="utf-8")
     assert "/* @scenes-css:start */" in scenes_css.read_text(encoding="utf-8")
 
+    # Inyectar subtítulos cinéticos debe escribir @caption-style en styles/design.css sin tocar <style>
+    from video_pipeline.captions.sync import inject_into_html
+
+    inject_into_html(
+        html_file,
+        '<!-- @captions:start --><div id="captions-container"><span class="word">Hola</span></div><!-- @captions:end -->',
+        "// @captions-gsap:start\n// @captions-gsap:end",
+        caption_style="minimal_clean",
+    )
+    assert "<style" not in html_file.read_text(encoding="utf-8")
+    assert "/* @caption-style:start */" in design_css.read_text(encoding="utf-8")
+
 
 def test_link_or_copy_deduplicates_on_same_volume(tmp_path: Path) -> None:
     src = tmp_path / "source.js"
