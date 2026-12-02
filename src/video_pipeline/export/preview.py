@@ -168,7 +168,9 @@ def build_preview_sheet_command(
     stream_labels: list[str] = []
     for idx in range(n):
         lbl = f"v{idx}"
-        filter_parts.append(f"[{idx}:v]scale={cell_width}:-2:flags=lanczos,setsar=1[{lbl}]")
+        filter_parts.append(
+            f"[{idx}:v]trim=end_frame=1,setpts=PTS-STARTPTS,scale={cell_width}:-2:flags=lanczos,setsar=1[{lbl}]"
+        )
         stream_labels.append(f"[{lbl}]")
 
     concat_in = "".join(stream_labels)

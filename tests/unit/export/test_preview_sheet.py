@@ -42,6 +42,7 @@ def test_build_preview_sheet_command_uses_fast_seek_and_tile(tmp_path: Path) -> 
     assert cmd.count("-i") == 4
     fc_idx = cmd.index("-filter_complex")
     fc = cmd[fc_idx + 1]
+    assert "trim=end_frame=1" in fc
     assert "tile=2x2" in fc
     assert "concat=n=4:v=1:a=0" in fc
     assert str(out) == cmd[-1]
