@@ -19,9 +19,13 @@ from video_pipeline.scenes.models import (
     ACCENT_TOKEN_MAP,
     VALID_ATMOSPHERES,
     VALID_CAPTION_POSITIONS,
+    VALID_OVERLAY_POSITIONS,
+    VALID_OVERLAY_TYPES,
+    VALID_PRESENTATIONS,
     VALID_TRANSITIONS,
     StoryboardSpec,
 )
+from video_pipeline.scenes.overlays import OVERLAY_ALLOWED_PROPS
 from video_pipeline.scenes.schemas import COMPONENT_SCHEMAS
 
 
@@ -114,6 +118,16 @@ def validate_storyboard(
                 None,
                 "caption_position",
                 f"caption_position inválido '{spec.caption_position}'. Válidas: {sorted(VALID_CAPTION_POSITIONS)}.",
+            )
+        )
+
+    if spec.presentation not in VALID_PRESENTATIONS:
+        errors.append(
+            ValidationIssue(
+                "error",
+                None,
+                "presentation",
+                f"presentation inválido '{spec.presentation}'. Válidas: {sorted(VALID_PRESENTATIONS)}.",
             )
         )
 
@@ -239,6 +253,59 @@ def validate_storyboard(
                     f"SFX '{scene.sfx}' no está en el catálogo semilla ni en assets/audio/.",
                 )
             )
+
+        for ov_idx, ov in enumerate(scene.overlays):
+            ov_field = f"overlays[{ov_idx}]"
+            if ov.type not in VALID_OVERLAY_TYPES:
+                errors.append(
+                    ValidationIssue(
+                        "error",
+                        sid,
+                        f"{ov_field}.type",
+                        f"Tipo de overlay inválido '{ov.type}'. Válidos: {sorted(VALID_OVERLAY_TYPES)}.",
+                    )
+                )
+            else:
+                allowed_ov = OVERLAY_ALLOWED_PROPS.get(ov.type, frozenset())
+                for prop_name in ov.props:
+                    if prop_name not in allowed_ov:
+                        matches = difflib.get_close_matches(prop_name, allowed_ov, n=3, cutoff=0.5)
+                        hint = f" ¿Quisiste decir: {', '.join(matches)}?" if matches else ""
+                        errors.append(
+                            ValidationIssue(
+                                "error",
+                                sid,
+                                f"{ov_field}.props.{prop_name}",
+                                f"Prop desconocido '{prop_name}' para overlay '{ov.type}'.{hint}",
+                            )
+                        )
+            if ov.position not in VALID_OVERLAY_POSITIONS:
+                errors.append(
+                    ValidationIssue(
+                        "error",
+                        sid,
+                        f"{ov_field}.position",
+                        f"Posición de overlay inválida '{ov.position}'. Válidas: {sorted(VALID_OVERLAY_POSITIONS)}.",
+                    )
+                )
+            if ov.start_offset < 0:
+                errors.append(
+                    ValidationIssue(
+                        "error",
+                        sid,
+                        f"{ov_field}.start_offset",
+                        f"start_offset negativo ({ov.start_offset}).",
+                    )
+                )
+            if ov.duration is not None and ov.duration <= 0:
+                errors.append(
+                    ValidationIssue(
+                        "error",
+                        sid,
+                        f"{ov_field}.duration",
+                        f"duration de overlay inválido ({ov.duration}); debe ser > 0.",
+                    )
+                )
 
     return ValidationReport(errors=tuple(errors), warnings=tuple(warnings))
 

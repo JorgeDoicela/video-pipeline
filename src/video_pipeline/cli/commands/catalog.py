@@ -14,7 +14,13 @@ from video_pipeline.design.catalog import (
     MOTION_PROFILES,
     THEMES,
 )
+from video_pipeline.integrations.blender import BLENDER_PRESETS, WORLD_MOODS
 from video_pipeline.pipeline.scaffold import AVAILABLE_TEMPLATES
+from video_pipeline.scenes.models import (
+    VALID_OVERLAY_POSITIONS,
+    VALID_OVERLAY_TYPES,
+    VALID_PRESENTATIONS,
+)
 from video_pipeline.scenes.schemas import (
     COMPONENT_SCHEMAS,
     describe_components,
@@ -31,6 +37,11 @@ def build_catalog_summary() -> dict[str, Any]:
         "layouts": list(LAYOUT_VARIANTS.keys()),
         "motions": list(MOTION_PROFILES.keys()),
         "caption_styles": list(CAPTION_STYLES.keys()),
+        "presentations": sorted(VALID_PRESENTATIONS),
+        "overlay_types": sorted(VALID_OVERLAY_TYPES),
+        "overlay_positions": sorted(VALID_OVERLAY_POSITIONS),
+        "blender_presets": sorted(BLENDER_PRESETS.keys()),
+        "blender_moods": sorted(WORLD_MOODS.keys()),
         "sfx": sorted(SFX_GENERATORS.keys()),
         "music_presets": sorted(MUSIC_GENERATORS.keys()),
         "components": list_component_summaries(),

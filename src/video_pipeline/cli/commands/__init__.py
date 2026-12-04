@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 from video_pipeline.cli.commands import (
     assets,
+    blender,
     catalog,
     design,
     export_nle,
@@ -32,6 +33,7 @@ COMMAND_REGISTRARS: tuple[CommandRegistrar, ...] = (
     catalog.register,
     preview.register,
     assets.register,
+    blender.register,
     image.register,
     manim.register,
     genai.register,

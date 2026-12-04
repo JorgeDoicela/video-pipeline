@@ -30,6 +30,8 @@ _ORDERED_COMPONENT_CSS_SPECS: tuple[tuple[str, str], ...] = (
     ("svg_draw", "motion_canvas"),
     ("scene_3d", "media_3d"),
     ("video_clip", "media_3d"),
+    ("counter_hud", "editorial"),
+    ("dossier_stamp", "editorial"),
 )
 
 
@@ -47,6 +49,7 @@ _COMPONENT_CSS_BLOCKS: dict[str, str] = {
     for key, domain in _ORDERED_COMPONENT_CSS_SPECS
 }
 _COMPONENT_CSS_BLOCKS["manim_clip"] = _COMPONENT_CSS_BLOCKS["video_clip"]
+_COMPONENT_CSS_BLOCKS["blender_clip"] = _COMPONENT_CSS_BLOCKS["video_clip"]
 
 
 def build_scenes_css(used_components: set[str] | None = None) -> str:

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import sys
 import unicodedata
 from pathlib import Path
@@ -162,6 +163,17 @@ _QUIET_CAPTURE_ACTIVE = False
 def is_quiet_capture_active() -> bool:
     """Indica si el CLI está capturando salida de subprocesos (modo --json o --quiet)."""
     return _QUIET_CAPTURE_ACTIVE
+
+
+def resolve_ffmpeg() -> str:
+    """Resuelve el binario `ffmpeg` en PATH con mensaje de diagnóstico claro si falta."""
+    resolved = shutil.which("ffmpeg")
+    if not resolved:
+        raise FileNotFoundError(
+            "No se encontró 'ffmpeg' en PATH. Instala FFmpeg "
+            "(Linux: 'sudo apt install ffmpeg', Windows: 'winget install Gyan.FFmpeg')."
+        )
+    return resolved
 
 
 def set_quiet_capture_active(active: bool) -> bool:

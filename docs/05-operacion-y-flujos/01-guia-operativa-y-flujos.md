@@ -398,6 +398,28 @@ uv run --no-sync video-pipeline --json preview-sheet projects/<slug> --count 4 -
 ```
 Con `--json`, la salida completa de subprocesos (`hyperframes`, `ffmpeg`) se archiva con redacción automática de secretos en `<proyecto>/.logs/<subcomando>.log` y stdout emite únicamente un objeto JSON de una línea.
 
+### 4.6. Flujo Documental 3D Narrativo (`--profile documentary_3d` y `blender_clip`)
+Para producir piezas verticales (`9:16`) u horizontales (`16:9`) combinando planos 3D estilizados en Blender EEVEE con inserts 2D (`dossier_stamp`) y capas HUD (`overlays`: `counter_hud`, `callout_tag`, `lower_third`):
+```bash
+# 1. Verificar Blender EEVEE y FFmpeg
+uv run --no-sync video-pipeline --json blender doctor
+
+# 2. Inicializar proyecto con el perfil documentary_3d
+uv run --no-sync video-pipeline scaffold mi-doc-3d --profile documentary_3d
+
+# 3. (Opcional) Crear un script de escena 3D editable en <proyecto>/assets/blender/
+uv run --no-sync video-pipeline blender new pista_atardecer --preset crowd_formation -p projects/documentary/mi-doc-3d
+
+# 4. Validar, compilar (renderiza Blender con caché SHA-256) y mezclar SFX/música
+uv run --no-sync video-pipeline --json storyboard projects/documentary/mi-doc-3d --validate
+uv run --no-sync video-pipeline --json storyboard projects/documentary/mi-doc-3d --mix-sfx
+
+# 5. Auditar, renderizar y revisar visualmente en una sola imagen
+pnpm exec hyperframes check projects/documentary/mi-doc-3d
+pnpm exec hyperframes render projects/documentary/mi-doc-3d -o projects/documentary/mi-doc-3d/video_mi-doc-3d.mp4
+uv run --no-sync video-pipeline --json preview-sheet projects/documentary/mi-doc-3d --count 4 --cols 2
+```
+
 ---
 
 ## 5. Diagnóstico y Resolución de Incidencias

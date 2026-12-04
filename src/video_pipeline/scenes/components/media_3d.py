@@ -448,3 +448,34 @@ def _render_manim_clip(
     effective_props["src"] = _resolve_manim_clip_filename(props)
     effective_props.setdefault("muted", True)
     return _render_video_clip(scene_id, effective_props, start, dur)
+
+
+def _resolve_blender_clip_filename(props: dict[str, Any]) -> str:
+    """Resuelve el nombre de archivo de video (.mp4/.webm) para una escena blender_clip."""
+    src_raw = str(props.get("src", "")).strip()
+    if src_raw:
+        return src_raw
+    slug_raw = str(props.get("slug", "")).strip()
+    preset_raw = str(props.get("preset", "")).strip()
+    script_raw = str(props.get("script", "")).strip()
+    ext = "webm" if bool(props.get("transparent", False)) else "mp4"
+    raw_name = slug_raw or preset_raw or (Path(script_raw).stem if script_raw else "")
+    if raw_name:
+        base = re.sub(r"[^a-zA-Z0-9_\-]+", "_", raw_name.lower()).strip("_") or "blender_clip"
+        return f"{base}.{ext}"
+    return "cut.mp4"
+
+
+def _render_blender_clip(
+    scene_id: str, props: dict[str, Any], start: float, dur: float
+) -> tuple[str, str]:
+    """
+    Componente de primera clase para planos 3D cinematográficos de Blender (EEVEE).
+    Acepta un clip pre-renderizado ('src'), un preset oficial ('preset') o un script ('script')
+    compilado bajo demanda con caché SHA-256, montado por defecto en modo 'full'.
+    """
+    effective_props = dict(props)
+    effective_props["src"] = _resolve_blender_clip_filename(props)
+    effective_props.setdefault("muted", True)
+    effective_props.setdefault("layout_mode", "full")
+    return _render_video_clip(scene_id, effective_props, start, dur)

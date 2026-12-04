@@ -1,4 +1,4 @@
-"""Esquemas declarativos y tipados de los 30 componentes del motor multi-escena.
+"""Esquemas declarativos y tipados de los 33 componentes del motor multi-escena.
 
 Sirve como fuente de verdad para introspección CLI compacta (`video-pipeline catalog`)
 y validación estática previa de `storyboard.json` (`scenes/validator.py`), evitando
@@ -551,6 +551,68 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
         ),
         example={"script": "fourier_series", "layout_mode": "card", "transparent": True},
     ),
+    "blender_clip": ComponentSchema(
+        name="blender_clip",
+        category="media_3d",
+        summary="Plano 3D cinematográfico en Blender EEVEE compilado bajo demanda con caché SHA-256.",
+        props=(
+            _p("src", "str", "Clip pre-renderizado (.mp4/.webm)."),
+            _p(
+                "preset",
+                "str",
+                "Preset oficial de escena 3D Blender.",
+                choices=(
+                    "crowd_formation",
+                    "night_spotlight",
+                    "corridor_flythrough",
+                    "serpentine_queue",
+                ),
+            ),
+            _p("script", "str", "Slug o ruta al script .py de escena Blender."),
+            _p("slug", "str", "Slug personalizado para el archivo de salida."),
+            _p(
+                "mood",
+                "str",
+                "Atmósfera e iluminación base.",
+                default="sunset",
+                choices=("sunset", "night_city", "daylight", "studio_dark", "editorial_warm"),
+            ),
+            _p("params", "dict", "Parámetros JSON de la escena (ej. rows, cols, count)."),
+            _p(
+                "quality",
+                "str",
+                "Calidad EEVEE (draft rápido para iterar, hd, prod final).",
+                default="draft",
+                choices=("draft", "hd", "prod"),
+            ),
+            _p("aspect", "str", "Relación de aspecto (9:16 o 16:9).", choices=("9:16", "16:9")),
+            _p(
+                "duration", "float", "Duración explícita en segundos (por defecto duración escena)."
+            ),
+            _p("fps", "int", "Fotogramas por segundo."),
+            _p("transparent", "bool", "Renderiza .webm VP9 con canal alfa.", default=False),
+            _p("force_render", "bool", "Ignora caché SHA-256 y fuerza re-render.", default=False),
+            _p(
+                "layout_mode",
+                "str",
+                "Disposición del clip (por defecto full-bleed).",
+                default="full",
+                choices=("full", "card", "pip"),
+            ),
+            _p("muted", "bool", "Silencia pista de audio.", default=True),
+            _p("tag", "str", "Etiqueta discreta."),
+            _p("title", "str", "Título de apoyo."),
+            _p("subtitle", "str", "Subtítulo de apoyo."),
+            _p("items", "list[str]", "Puntos clave opcionales."),
+        ),
+        example={
+            "preset": "crowd_formation",
+            "mood": "sunset",
+            "quality": "draft",
+            "params": {"rows": 12, "cols": 10, "highlight_count": 12},
+            "layout_mode": "full",
+        },
+    ),
     "custom_scene": ComponentSchema(
         name="custom_scene",
         category="motion_canvas",
@@ -562,6 +624,74 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
         example={
             "html": '<div id="{scene_id}-box">Custom</div>',
             "gsap": 'tl.from("#{scene_id}-box", { opacity: 0, duration: 0.4 }, {start});',
+        },
+    ),
+    "counter_hud": ComponentSchema(
+        name="counter_hud",
+        category="editorial",
+        summary="Contador numérico animado determinista (escena o overlay HUD sobre 3D/video).",
+        props=(
+            _p("from_value", "float", "Valor numérico inicial.", default=0),
+            _p("to_value", "float", "Valor numérico objetivo.", default=100),
+            _p("prefix", "str", "Prefijo opcional (ej. '$').", default=""),
+            _p("suffix", "str", "Sufijo opcional (ej. ' por asiento', '%').", default=""),
+            _p("label", "str", "Etiqueta descriptiva inferior.", default=""),
+            _p("decimals", "int", "Número de decimales (0..4).", default=0),
+            _p("thousands_sep", "str", "Separador de miles (ej. ' ' o ',').", default=" "),
+            _p(
+                "tone",
+                "str",
+                "Tono de acento visual.",
+                default="primary",
+                choices=("primary", "secondary", "warning", "danger"),
+            ),
+        ),
+        example={
+            "from_value": 90,
+            "to_value": 96,
+            "suffix": " relevos",
+            "label": "TOTAL CONFIRMADO",
+            "tone": "warning",
+        },
+    ),
+    "dossier_stamp": ComponentSchema(
+        name="dossier_stamp",
+        category="editorial",
+        summary="Expediente documental estructurado con sello de tinta animado por impacto.",
+        props=(
+            _p("title", "str", "Encabezado del expediente.", default="HOJA DE SERVICIO"),
+            _p("subtitle", "str", "Subtítulo o código de archivo.", default=""),
+            _p("fields", "list[dict]", "Filas {'label': str, 'value': str} del documento."),
+            _p(
+                "stamp_text",
+                "str",
+                "Texto del sello (ej. 'SANCIONADO', 'APROBADO').",
+                default="VERIFICADO",
+            ),
+            _p(
+                "stamp_tone",
+                "str",
+                "Tono de tinta del sello.",
+                default="danger",
+                choices=("danger", "warning", "primary", "secondary"),
+            ),
+            _p(
+                "stamp_delay",
+                "float",
+                "Fracción de la escena (0.15..0.85) donde cae el sello.",
+                default=0.45,
+            ),
+            _p("notes", "str", "Anotación breve opcional al pie del documento.", default=""),
+        ),
+        example={
+            "title": "HOJA DE SERVICIO",
+            "subtitle": "EXPEDIENTE OFICIAL",
+            "fields": [
+                {"label": "MISIÓN", "value": "OPERACIÓN SUR"},
+                {"label": "SERVICIO", "value": "VOLUNTARIO"},
+            ],
+            "stamp_text": "APROBADO",
+            "stamp_tone": "secondary",
         },
     ),
 }
@@ -577,7 +707,7 @@ def get_component_schema(name: str) -> ComponentSchema:
 
 
 def list_component_summaries() -> list[dict[str, str]]:
-    """Lista compacta de los 30 componentes para introspección CLI."""
+    """Lista compacta de los componentes registrados para introspección CLI."""
     return [schema.to_summary_dict() for schema in COMPONENT_SCHEMAS.values()]
 
 

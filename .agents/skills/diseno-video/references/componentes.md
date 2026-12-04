@@ -1,4 +1,4 @@
-# Referencia: Catálogo Completo de 30 Componentes Narrativos (`COMPONENT_REGISTRY`)
+# Referencia: Catálogo Completo de 33 Componentes Narrativos (`COMPONENT_REGISTRY`)
 
 Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `props` exactos de componentes específicos.
 
@@ -32,3 +32,6 @@ Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `p
 28. `video_clip`: clip de video real (`cut.mp4`, screencast, B-roll en `assets/videos/`) con `layout_mode: "card" | "full" | "pip"` y contrato `data-start`/`data-duration`.
 29. `manim_clip`: clip pre-renderizado (`src`) o script (`script` + `scene_class` opcional) compilado bajo demanda con el tema de `package.json`, caché inteligente, `layout_mode: "card" | "full" | "pip"`, `transparent: true`.
 30. `custom_scene`: primitiva abierta con `html` (marcador `{scene_id}`) y `gsap` (marcadores `{scene_id}`, `{start}`) para metáforas SVG/GSAP a medida sin modificar `src/video_pipeline/`.
+31. `counter_hud`: contador numérico animado determinista (`from_value`, `to_value`, `prefix`, `suffix`, `label`, `decimals`, `thousands_sep`, `tone: "primary" | "secondary" | "warning" | "danger"`), usable como escena o como `overlay` HUD sobre 3D/video.
+32. `dossier_stamp`: expediente documental estructurado (`title`, `subtitle`, `fields: [{"label", "value"}]`, `stamp_text`, `stamp_tone`, `stamp_delay`, `notes`) con sello animado por impacto y sub-evento SFX `boom`.
+33. `blender_clip`: plano 3D cinematográfico en Blender EEVEE compilado bajo demanda con caché SHA-256 (`src`, `preset: "crowd_formation" | "night_spotlight" | "corridor_flythrough" | "serpentine_queue"`, `script`, `slug`, `mood: "sunset" | "night_city" | "daylight" | "studio_dark" | "editorial_warm"`, `params`, `quality: "draft" | "hd" | "prod"`, `aspect`, `duration`, `fps`, `transparent`, `force_render`, `layout_mode: "full" | "card" | "pip"`).

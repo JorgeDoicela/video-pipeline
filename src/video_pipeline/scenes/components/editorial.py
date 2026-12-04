@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import json
 import math
 from typing import Any
 
@@ -311,6 +312,154 @@ def _render_cta_card(
             f'tl.fromTo("#{scene_id}_cta_btn", {{ opacity: 0, scale: 0.82, svgOrigin: "440 82" }}, {{ opacity: 1, scale: 1, svgOrigin: "440 82", duration: 0.36, ease: "back.out(1.8)" }}, {t_btn:.3f});',
             f'tl.to("#{scene_id}_cta_safe", {{ opacity: 0, duration: 0.24 }}, {t_morph - 0.08:.3f});',
             f'tl.fromTo("#{scene_id}_cta_alert", {{ opacity: 0, scale: 0.82, svgOrigin: "440 465" }}, {{ opacity: 1, scale: 1, svgOrigin: "440 465", duration: 0.38, ease: "back.out(1.8)", immediateRender: false }}, {t_morph:.3f});',
+        ]
+    )
+    return markup, gsap
+
+
+def _format_counter_value(value: float, decimals: int, thousands_sep: str) -> str:
+    """Formatea un valor numérico con decimales fijos y separador de miles determinista."""
+    formatted = f"{value:,.{decimals}f}"
+    if thousands_sep != ",":
+        formatted = formatted.replace(",", thousands_sep)
+    return formatted
+
+
+def _render_counter_hud(
+    scene_id: str, props: dict[str, Any], start: float, dur: float
+) -> tuple[str, str]:
+    """Contador numérico animado determinista (usable como escena o como overlay HUD sobre 3D/video)."""
+    from_val = float(props.get("from_value", 0))
+    to_val = float(props.get("to_value", 100))
+    prefix = html.escape(str(props.get("prefix", "")), quote=False)
+    suffix = html.escape(str(props.get("suffix", "")), quote=False)
+    label = html.escape(str(props.get("label", "")), quote=False)
+    decimals = max(0, min(4, int(props.get("decimals", 0))))
+    thousands_sep = str(props.get("thousands_sep", " "))
+    tone = str(props.get("tone", "primary")).strip().lower()
+    if tone not in {"primary", "secondary", "warning", "danger"}:
+        tone = "primary"
+
+    tone_var_map = {
+        "primary": "var(--scene-accent, var(--accent-primary))",
+        "secondary": "var(--accent-secondary)",
+        "warning": "var(--accent-warning)",
+        "danger": "var(--accent-danger)",
+    }
+    accent_var = tone_var_map[tone]
+
+    initial_str = html.escape(_format_counter_value(from_val, decimals, thousands_sep), quote=False)
+    prefix_html = f'<span class="ng-chud-affix">{prefix}</span>' if prefix else ""
+    suffix_html = f'<span class="ng-chud-affix">{suffix}</span>' if suffix else ""
+    label_html = f'<div class="ng-chud-label">{label}</div>' if label else ""
+
+    markup = (
+        f'<div id="{scene_id}_chud" class="ng-chud-card" style="--chud-accent: {accent_var};">'
+        f'  <div class="ng-chud-row">'
+        f"    {prefix_html}"
+        f'    <span id="{scene_id}_chud_num" class="ng-chud-num">{initial_str}</span>'
+        f"    {suffix_html}"
+        f"  </div>"
+        f"  {label_html}"
+        f"</div>"
+    )
+
+    t_in = round(start + 0.06, 3)
+    count_dur = round(max(0.35, min(dur * 0.72, dur - 0.25)), 3)
+    sep_js = json.dumps(thousands_sep, ensure_ascii=False)
+    imm_opt = ", immediateRender: false" if t_in > 0.01 else ""
+
+    gsap = "\n".join(
+        [
+            f'tl.fromTo("#{scene_id}_chud", {{ opacity: 0, y: 18, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.28, ease: "power3.out"{imm_opt} }}, {t_in:.3f});',
+            "(function () {",
+            f'  const el = document.getElementById("{scene_id}_chud_num");',
+            "  if (!el) return;",
+            f"  const sep = {sep_js};",
+            f"  const dec = {decimals};",
+            "  const fmt = (v) => {",
+            "    const fixed = Number(v).toFixed(dec);",
+            '    const parts = fixed.split(".");',
+            "    parts[0] = parts[0].replace(/\\B(?=(\\d{3})+(?!\\d))/g, sep);",
+            '    return parts.join(".");',
+            "  };",
+            f"  const proxy = {{ v: {from_val!r} }};",
+            "  el.textContent = fmt(proxy.v);",
+            f'  tl.to(proxy, {{ v: {to_val!r}, duration: {count_dur:.3f}, ease: "power2.out", onUpdate: () => {{ el.textContent = fmt(proxy.v); }} }}, {t_in + 0.08:.3f});',
+            "})();",
+        ]
+    )
+    return markup, gsap
+
+
+def _render_dossier_stamp(
+    scene_id: str, props: dict[str, Any], start: float, dur: float
+) -> tuple[str, str]:
+    """Expediente documental estilizado con ficha estructurada y sello de tinta animado por impacto."""
+    title = html.escape(str(props.get("title", "HOJA DE SERVICIO")), quote=False)
+    subtitle = html.escape(str(props.get("subtitle", "")), quote=False)
+    raw_fields = props.get("fields") or [
+        {"label": "ESTADO", "value": "ACTIVO"},
+        {"label": "CLASIFICACIÓN", "value": "OFICIAL"},
+    ]
+    stamp_text = html.escape(str(props.get("stamp_text", "VERIFICADO")), quote=False)
+    stamp_tone = str(props.get("stamp_tone", "danger")).strip().lower()
+    if stamp_tone not in {"danger", "warning", "primary", "secondary"}:
+        stamp_tone = "danger"
+    stamp_delay = float(props.get("stamp_delay", 0.45))
+    stamp_delay = max(0.15, min(0.85, stamp_delay))
+    notes = html.escape(str(props.get("notes", "")), quote=False)
+
+    tone_var_map = {
+        "danger": "var(--accent-danger)",
+        "warning": "var(--accent-warning)",
+        "primary": "var(--scene-accent, var(--accent-primary))",
+        "secondary": "var(--accent-secondary)",
+    }
+    stamp_color = tone_var_map[stamp_tone]
+
+    field_rows: list[str] = []
+    for item in raw_fields[:6]:
+        if isinstance(item, dict):
+            f_label = html.escape(str(item.get("label", "")), quote=False)
+            f_val = html.escape(str(item.get("value", "")), quote=False)
+        else:
+            f_label = "CAMPO"
+            f_val = html.escape(str(item), quote=False)
+        field_rows.append(
+            f'<div class="ng-dossier-row">'
+            f'  <span class="ng-dossier-key">{f_label}</span>'
+            f'  <span class="ng-dossier-val">{f_val}</span>'
+            f"</div>"
+        )
+
+    sub_html = f'<div class="ng-dossier-sub">{subtitle}</div>' if subtitle else ""
+    notes_html = f'<div class="ng-dossier-notes">{notes}</div>' if notes else ""
+
+    markup = (
+        f'<div id="{scene_id}_dossier" class="ng-dossier-sheet" style="--dossier-stamp-color: {stamp_color};">'
+        f'  <div class="ng-dossier-band" data-layout-ignore></div>'
+        f'  <div class="ng-dossier-head">'
+        f'    <div class="ng-dossier-title">{title}</div>'
+        f"    {sub_html}"
+        f"  </div>"
+        f'  <div class="ng-dossier-fields">{"".join(field_rows)}</div>'
+        f"  {notes_html}"
+        f'  <div class="ng-dossier-stamp-zone">'
+        f'    <div id="{scene_id}_stamp" class="ng-dossier-stamp" style="opacity: 0;">{stamp_text}</div>'
+        f"  </div>"
+        f"</div>"
+    )
+
+    t_in = round(start + 0.08, 3)
+    t_stamp = round(start + max(0.35, dur * stamp_delay), 3)
+    imm_in = ", immediateRender: false" if t_in > 0.01 else ""
+
+    gsap = "\n".join(
+        [
+            f'tl.fromTo("#{scene_id}_dossier", {{ opacity: 0, y: 36, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.36, ease: "power3.out"{imm_in} }}, {t_in:.3f});',
+            f'tl.fromTo("#{scene_id}_stamp", {{ opacity: 0, scale: 2.15, rotation: -18 }}, {{ opacity: 1, scale: 1, rotation: -7, duration: 0.22, ease: "power4.out", immediateRender: false }}, {t_stamp:.3f});',
+            f'tl.to("#{scene_id}_dossier", {{ y: 7, duration: 0.07, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {t_stamp + 0.14:.3f});',
         ]
     )
     return markup, gsap

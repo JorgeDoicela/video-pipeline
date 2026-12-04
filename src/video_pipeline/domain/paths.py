@@ -13,7 +13,7 @@ from video_pipeline.domain.runtime import REPO_ROOT, resolve_project_dir
 
 WORKSPACE_ENV_VAR = "VIDEO_PIPELINE_WORKSPACE"
 VALID_ASSET_KINDS = frozenset(
-    {"icons", "maps", "images", "audio", "music", "models", "videos", "manim"}
+    {"icons", "maps", "images", "audio", "music", "models", "videos", "manim", "blender"}
 )
 _WINDOWS_RESERVED_NAMES = frozenset(
     {

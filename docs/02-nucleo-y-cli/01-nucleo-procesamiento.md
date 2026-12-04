@@ -268,6 +268,14 @@ El paquete [integrations/manim/](../../src/video_pipeline/integrations/manim/) p
 * **Biblioteca semilla (`examples/manim/`):** 5 escenas listas para usar y adaptar (`demo_sine_wave.py`, `fourier_series.py`, `neural_forward.py`, `matrix_transform.py`, `sorting_bars.py`) usando el helper limpio `build_scene_header()` y los 3 temas del pipeline.
 * **Integracion declarativa:** El componente `manim_clip` en `src/video_pipeline/scenes/` compila bajo demanda el `.py` si el video no existe o si cambiaron el script o `package.json`, y valida de forma *fail-fast* su existencia.
 
+### 5.4.1. Motor de Escenas 3D Narrativas en Blender EEVEE (`src/video_pipeline/integrations/blender/`)
+
+El paquete [integrations/blender/](../../src/video_pipeline/integrations/blender/) eleva Blender a motor de renderizado de planos 3D estilizados (EEVEE Next / EEVEE) integrado con el compositor HyperFrames:
+
+* **Comandos CLI:** `blender doctor [--json]`, `blender presets [--json]`, `blender list [-p/--project] [--channel] [--output-dir] [--json]`, `blender new <slug> --preset <crowd_formation|night_spotlight|corridor_flythrough|serpentine_queue>` y `blender render <preset|script> [--aspect 9:16|16:9] [--quality draft|hd|prod] [--duration <seg>] [--mood <sunset|night_city|daylight|studio_dark|editorial_warm>] [--params '<json>'] [--transparent] [--force]`.
+* **Primitivas reutilizables (`world.py` y `kit.py`):** Importacion diferida de `bpy` con 5 moods atmosfericos, multitudes instanciadas en grilla (`spawn_crowd_grid`) y curva serpenteante (`spawn_crowd_path`), camaras cinematograficas con seguimiento (`animate_camera_spline`, `clip_end=1000`), focos volumetricos (`add_spotlight_cone`) y banderas animadas (`add_waving_flag`).
+* **Determinismo y cache:** Renderizado en directorio temporal aislado a secuencia PNG, codificacion FFmpeg (`libx264` con `-g <fps>` o `libvpx-vp9` alfa) y cache SHA-256 (`.blender_cache.json`). Integrado declarativamente mediante `blender_clip`, `presentation: "full_bleed"`, `overlays` (`counter_hud`, `callout_tag`, `lower_third`) y el perfil `profiles/documentary_3d.json`.
+
 ### 5.5. Exportador Modular para Editores NLE (`src/video_pipeline/export/`)
 
 El paquete [export/](../../src/video_pipeline/export/) empaqueta cualquier proyecto renderizado (las 7 plantillas base y composiciones full-bleed) en un directorio autocontenido `<proyecto>/export_nle/` listo para importar en DaVinci Resolve (Free y Studio), Adobe Premiere Pro y Final Cut Pro:

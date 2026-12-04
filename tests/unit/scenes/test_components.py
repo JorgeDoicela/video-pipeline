@@ -64,7 +64,10 @@ def test_component_registry_includes_universal_primitives():
         "scene_3d",
         "video_clip",
         "manim_clip",
+        "blender_clip",
         "custom_scene",
+        "counter_hud",
+        "dossier_stamp",
     }
     assert expected == set(COMPONENT_REGISTRY.keys())
 

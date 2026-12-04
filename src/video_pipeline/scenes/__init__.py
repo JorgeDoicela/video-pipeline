@@ -1,4 +1,4 @@
-"""Motor Multi-Escena (Storyboard) y Librería de 30 Componentes Narrativos."""
+"""Motor Multi-Escena (Storyboard) y Librería de 32 Componentes Narrativos."""
 
 from __future__ import annotations
 
@@ -30,11 +30,16 @@ from video_pipeline.scenes.models import (
     ACCENT_TOKEN_MAP,
     VALID_ATMOSPHERES,
     VALID_CAPTION_POSITIONS,
+    VALID_OVERLAY_POSITIONS,
+    VALID_OVERLAY_TYPES,
+    VALID_PRESENTATIONS,
     VALID_TRANSITIONS,
     ComponentRenderer,
+    OverlaySpec,
     SceneSpec,
     StoryboardSpec,
 )
+from video_pipeline.scenes.overlays import OVERLAY_ALLOWED_PROPS, render_scene_overlays
 from video_pipeline.scenes.schemas import (
     COMPONENT_SCHEMAS,
     ComponentSchema,
@@ -54,11 +59,16 @@ __all__ = [
     "ACCENT_TOKEN_MAP",
     "COMPONENT_REGISTRY",
     "COMPONENT_SCHEMAS",
+    "OVERLAY_ALLOWED_PROPS",
     "VALID_ATMOSPHERES",
     "VALID_CAPTION_POSITIONS",
+    "VALID_OVERLAY_POSITIONS",
+    "VALID_OVERLAY_TYPES",
+    "VALID_PRESENTATIONS",
     "VALID_TRANSITIONS",
     "ComponentRenderer",
     "ComponentSchema",
+    "OverlaySpec",
     "PropSpec",
     "SceneSpec",
     "StoryboardSpec",
@@ -83,6 +93,7 @@ __all__ = [
     "inject_storyboard_into_html",
     "list_component_summaries",
     "load_storyboard",
+    "render_scene_overlays",
     "validate_storyboard",
     "validate_storyboard_file",
 ]

@@ -29,10 +29,14 @@ from video_pipeline.scenes.css import build_scenes_css
 from video_pipeline.scenes.models import (
     VALID_ATMOSPHERES,
     VALID_CAPTION_POSITIONS,
+    VALID_OVERLAY_POSITIONS,
+    VALID_PRESENTATIONS,
     VALID_TRANSITIONS,
+    OverlaySpec,
     SceneSpec,
     StoryboardSpec,
 )
+from video_pipeline.scenes.overlays import render_scene_overlays
 
 
 def load_storyboard(path: Path) -> StoryboardSpec:
@@ -75,6 +79,26 @@ def load_storyboard(path: Path) -> StoryboardSpec:
             )
         seen_ids.add(scene_id)
 
+        raw_overlays = item.get("overlays") or []
+        overlays: list[OverlaySpec] = []
+        for ov_item in raw_overlays:
+            if not isinstance(ov_item, dict):
+                continue
+            ov_type = str(ov_item.get("type", "")).strip()
+            ov_pos = str(ov_item.get("position", "center")).strip()
+            if ov_pos not in VALID_OVERLAY_POSITIONS:
+                ov_pos = "center"
+            ov_dur_raw = ov_item.get("duration")
+            overlays.append(
+                OverlaySpec(
+                    type=ov_type,
+                    props=dict(ov_item.get("props", {})),
+                    start_offset=float(ov_item.get("start_offset", 0.0)),
+                    duration=float(ov_dur_raw) if ov_dur_raw is not None else None,
+                    position=ov_pos,
+                )
+            )
+
         scenes.append(
             SceneSpec(
                 id=scene_id,
@@ -90,6 +114,7 @@ def load_storyboard(path: Path) -> StoryboardSpec:
                 cue_word=str(item["cue_word"]).strip() if item.get("cue_word") else None,
                 accent=str(item["accent"]).strip() if item.get("accent") else None,
                 atmosphere=str(sc_atmos) if sc_atmos else None,
+                overlays=overlays,
             )
         )
 
@@ -105,6 +130,10 @@ def load_storyboard(path: Path) -> StoryboardSpec:
     if caption_position not in VALID_CAPTION_POSITIONS:
         caption_position = "bottom"
 
+    presentation = str(raw.get("presentation", "standard")).strip()
+    if presentation not in VALID_PRESENTATIONS:
+        presentation = "standard"
+
     raw_wpg = raw.get("words_per_group")
     words_per_group = int(raw_wpg) if raw_wpg is not None else None
     raw_emph = raw.get("emphasis_words") or []
@@ -116,6 +145,7 @@ def load_storyboard(path: Path) -> StoryboardSpec:
         aspect_ratio=str(raw.get("aspect_ratio", "9:16")),
         atmosphere=atmosphere,
         caption_position=caption_position,
+        presentation=presentation,
         brand=str(raw["brand"]).strip() if raw.get("brand") else None,
         category=str(raw["category"]).strip() if raw.get("category") else None,
         ambient_bed=bool(raw.get("ambient_bed", False)),
@@ -205,6 +235,7 @@ def extract_sfx_events(
         "toggle_alert": ("powerdown", 0.65),
         "conveyor_factory": ("boom", 0.35),
         "cta_card": ("riser", 0.45),
+        "dossier_stamp": ("boom", 0.45),
     }
     for scene in storyboard.scenes:
         sfx_name = (scene.sfx or "").strip().lower()
@@ -266,6 +297,9 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
     for idx, scene in enumerate(storyboard.scenes):
         renderer = COMPONENT_REGISTRY[scene.component]
         comp_html, comp_gsap = renderer(scene.id, scene.props, scene.start, scene.duration)
+        overlays_html, overlays_gsap = render_scene_overlays(
+            scene.id, scene.overlays, scene.start, scene.duration
+        )
 
         badge_html = (
             f'<div class="hook-badge" data-layout-ignore>{html.escape(scene.badge, quote=False)}</div>'
@@ -292,10 +326,12 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
             else f"opacity: 0; display: none;{style_extra}"
         )
 
+        overlays_block = f"  {overlays_html}" if overlays_html else ""
         html_parts.append(
             f'<section id="{scene.id}" class="scene-node" style="{initial_style}">'
             f"  {header_block}"
             f'  <div class="scene-body">{comp_html}</div>'
+            f"{overlays_block}"
             f"</section>"
         )
 
@@ -329,6 +365,8 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
         gsap_parts.append(f'tl.set("#{scene.id}", {{ display: "flex" }}, {scene.start:.3f});')
         gsap_parts.append(f'tl.fromTo("#{scene.id}", {entry_from}, {entry_to}, {scene.start:.3f});')
         gsap_parts.append(comp_gsap)
+        if overlays_gsap:
+            gsap_parts.append(overlays_gsap)
 
         if idx < len(storyboard.scenes) - 1:
             t_out = max(scene.start + 0.25, scene.end - 0.18)
@@ -364,12 +402,13 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
     _sync_local_image_assets(html_path.parent, storyboard)
     _sync_local_3d_assets(html_path.parent, storyboard)
     _sync_local_video_assets(html_path.parent, storyboard)
-    used_components = {s.component for s in storyboard.scenes}
+    used_components = {s.component for s in storyboard.scenes} | {
+        ov.type for s in storyboard.scenes for ov in s.overlays if ov.type in COMPONENT_REGISTRY
+    }
     _sync_motion_path_plugin(html_path.parent, used_components)
     scenes_html, scenes_gsap = build_storyboard_html_and_gsap(
         storyboard, project_dir=html_path.parent
     )
-    used_components = {s.component for s in storyboard.scenes}
     scenes_css = build_scenes_css(used_components=used_components)
     content = html_path.read_text(encoding="utf-8")
 
@@ -430,10 +469,11 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
         else:
             has_real_captions = "<span" in cap_inner
 
-    # 4. Actualizar data-duration, data-atmosphere, data-caption-pos, data-has-captions y data-film-grain en #root
+    # 4. Actualizar data-duration, data-atmosphere, data-caption-pos, data-presentation, data-has-captions y data-film-grain en #root
     content = _set_root_attr(content, "data-duration", f"{storyboard.duration:.2f}")
     content = _set_root_attr(content, "data-atmosphere", storyboard.atmosphere)
     content = _set_root_attr(content, "data-caption-pos", storyboard.caption_position)
+    content = _set_root_attr(content, "data-presentation", storyboard.presentation)
     content = _set_root_attr(content, "data-has-captions", "true" if has_real_captions else "false")
     content = _set_root_attr(
         content, "data-film-grain", "true" if storyboard.film_grain else "false"

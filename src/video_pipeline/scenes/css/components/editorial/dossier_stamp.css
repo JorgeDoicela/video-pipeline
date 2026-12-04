@@ -1,0 +1,96 @@
+      .ng-dossier-sheet {
+        position: relative;
+        width: 100%;
+        max-width: 780px;
+        padding: 46px 48px 50px;
+        border-radius: var(--radius-md, 16px);
+        background: #f4efe4;
+        color: #1f1b16;
+        border: 2px solid #c9bda8;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .ng-dossier-band {
+        height: 14px;
+        width: 100%;
+        border-radius: 6px;
+        background: var(--scene-accent, var(--accent-primary));
+      }
+      .ng-dossier-head {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .ng-dossier-title {
+        font-family: var(--font-display);
+        font-size: 46px;
+        font-weight: 800;
+        color: #1f1b16;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      .ng-dossier-sub {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 600;
+        color: #574c40;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .ng-dossier-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .ng-dossier-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: rgba(31, 27, 22, 0.06);
+        border: 1px solid rgba(31, 27, 22, 0.14);
+      }
+      .ng-dossier-key {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        color: #574c40;
+        text-transform: uppercase;
+      }
+      .ng-dossier-val {
+        font-family: var(--font-display);
+        font-size: 32px;
+        font-weight: 800;
+        color: #1f1b16;
+        text-align: right;
+      }
+      .ng-dossier-notes {
+        font-family: var(--font-sans);
+        font-size: 28px;
+        line-height: 1.4;
+        color: #3d352c;
+      }
+      .ng-dossier-stamp-zone {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        padding-top: 16px;
+        min-height: 112px;
+      }
+      .ng-dossier-stamp {
+        padding: 12px 28px;
+        border: 6px solid var(--dossier-stamp-color, #b91c1c);
+        border-radius: 10px;
+        font-family: var(--font-mono);
+        font-size: 44px;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dossier-stamp-color, #b91c1c);
+        background: rgba(244, 239, 228, 0.92);
+        pointer-events: none;
+      }

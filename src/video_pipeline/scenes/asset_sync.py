@@ -13,7 +13,10 @@ from video_pipeline.domain.paths import (
     resolve_asset_search_dirs,
 )
 from video_pipeline.domain.runtime import REPO_ROOT
-from video_pipeline.scenes.components.media_3d import _resolve_manim_clip_filename
+from video_pipeline.scenes.components.media_3d import (
+    _resolve_blender_clip_filename,
+    _resolve_manim_clip_filename,
+)
 from video_pipeline.scenes.models import StoryboardSpec
 
 
@@ -251,7 +254,29 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
             pass
 
     for scene in storyboard.scenes:
-        if scene.component not in {"video_clip", "manim_clip"}:
+        if scene.component not in {"video_clip", "manim_clip", "blender_clip"}:
+            continue
+
+        if scene.component == "blender_clip" and (
+            scene.props.get("script") or scene.props.get("preset")
+        ):
+            from video_pipeline.integrations.blender import render_blender_scene
+
+            target_ref = str(scene.props.get("script") or scene.props.get("preset")).strip()
+            src_raw = _resolve_blender_clip_filename(scene.props)
+            render_blender_scene(
+                target_ref,
+                slug=Path(src_raw).stem,
+                aspect=str(scene.props.get("aspect") or storyboard.aspect_ratio or "9:16"),
+                quality=str(scene.props.get("quality") or "draft"),
+                duration=float(scene.props.get("duration") or scene.duration),
+                fps=scene.props.get("fps"),
+                mood=str(scene.props.get("mood") or "sunset"),
+                transparent=bool(scene.props.get("transparent", False)),
+                params=dict(scene.props.get("params") or {}),
+                project=project_dir,
+                force=bool(scene.props.get("force_render", False)),
+            )
             continue
 
         if scene.component == "manim_clip" and scene.props.get("script"):
@@ -308,11 +333,12 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
                 )
             continue
 
-        src_raw = (
-            _resolve_manim_clip_filename(scene.props)
-            if scene.component == "manim_clip"
-            else (str(scene.props.get("src", "cut.mp4")).strip() or "cut.mp4")
-        )
+        if scene.component == "manim_clip":
+            src_raw = _resolve_manim_clip_filename(scene.props)
+        elif scene.component == "blender_clip":
+            src_raw = _resolve_blender_clip_filename(scene.props)
+        else:
+            src_raw = str(scene.props.get("src", "cut.mp4")).strip() or "cut.mp4"
         if src_raw == "cut.mp4":
             dest_cut = project_dir / "cut.mp4"
             if not dest_cut.exists() and fallback_cut.exists():

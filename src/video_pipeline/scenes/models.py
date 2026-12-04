@@ -9,6 +9,17 @@ from typing import Any
 VALID_TRANSITIONS = {"snap", "zoom_in", "slide_up"}
 VALID_ATMOSPHERES = {"sunburst", "grid", "clean"}
 VALID_CAPTION_POSITIONS = {"bottom", "hero_top"}
+VALID_PRESENTATIONS = {"standard", "full_bleed"}
+VALID_OVERLAY_TYPES = {"counter_hud", "callout_tag", "lower_third"}
+VALID_OVERLAY_POSITIONS = {
+    "top",
+    "center",
+    "bottom",
+    "top_left",
+    "top_right",
+    "bottom_left",
+    "bottom_right",
+}
 
 ACCENT_TOKEN_MAP = {
     "primary": "var(--accent-primary)",
@@ -17,6 +28,17 @@ ACCENT_TOKEN_MAP = {
     "warning": "var(--accent-warning)",
     "danger": "var(--accent-danger)",
 }
+
+
+@dataclass(frozen=True)
+class OverlaySpec:
+    """Capa HUD declarativa superpuesta sobre cualquier escena (ej. contador, etiqueta, lower-third)."""
+
+    type: str
+    props: dict[str, Any] = field(default_factory=dict)
+    start_offset: float = 0.0
+    duration: float | None = None
+    position: str = "center"
 
 
 @dataclass(frozen=True)
@@ -36,6 +58,7 @@ class SceneSpec:
     cue_word: str | None = None
     accent: str | None = None
     atmosphere: str | None = None
+    overlays: list[OverlaySpec] = field(default_factory=list)
 
     @property
     def duration(self) -> float:
@@ -51,6 +74,7 @@ class StoryboardSpec:
     aspect_ratio: str = "9:16"
     atmosphere: str = "sunburst"
     caption_position: str = "bottom"
+    presentation: str = "standard"
     brand: str | None = None
     category: str | None = None
     ambient_bed: bool = False
