@@ -61,7 +61,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |
           uv build --wheel --out-dir dist-check
-          uv run --no-sync python -c "import zipfile, glob; z = zipfile.ZipFile(glob.glob('dist-check/*.whl')[0]); css = [n for n in z.namelist() if n.endswith('.css')]; assert len(css) == 28, f'Expected 28 CSS files, got {len(css)}'"
+          uv run --no-sync python -c "import zipfile, glob; z = zipfile.ZipFile(glob.glob('dist-check/*.whl')[0]); css = [n for n in z.namelist() if n.endswith('.css')]; assert len(css) == 30, f'Expected 30 CSS files, got {len(css)}'"
 
   template-quality:
     name: HyperFrames Templates Lint & Standards

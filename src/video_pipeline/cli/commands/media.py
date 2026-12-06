@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from video_pipeline.audio.beats import analyze_audio_rhythm, save_beat_analysis
 from video_pipeline.audio.sfx import (
     MUSIC_GENERATORS,
     SFX_GENERATORS,
@@ -157,6 +158,21 @@ def handle_sfx(args: argparse.Namespace) -> None:
     )
 
 
+def handle_beats(args: argparse.Namespace) -> None:
+    analysis = analyze_audio_rhythm(args.input)
+    if args.output:
+        out_path = save_beat_analysis(analysis, Path(args.output))
+        print(
+            f"[Beats] BPM={analysis.bpm:.1f} | {len(analysis.beats)} beats | "
+            f"{len(analysis.onsets)} onsets -> {out_path}"
+        )
+    else:
+        print(
+            f"[Beats] BPM={analysis.bpm:.1f} | {len(analysis.beats)} beats | "
+            f"{len(analysis.onsets)} onsets ({analysis.duration:.2f}s)"
+        )
+
+
 def register(subparsers: argparse._SubParsersAction) -> None:
     p_caps = subparsers.add_parser(
         "captions", help="Generar y sincronizar subtítulos desde transcript.json"
@@ -180,3 +196,11 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         "-f", "--force", action="store_true", help="Sobrescribir archivos existentes"
     )
     p_sfx.set_defaults(_handler=handle_sfx)
+
+    p_beats = subparsers.add_parser(
+        "beats",
+        help="Analizar BPM, rejilla de beats y onsets de un audio o video (local)",
+    )
+    p_beats.add_argument("-i", "--input", required=True, help="Ruta al archivo de audio o video")
+    p_beats.add_argument("-o", "--output", help="Ruta al archivo beats.json de salida")
+    p_beats.set_defaults(_handler=handle_beats)

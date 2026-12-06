@@ -1,0 +1,33 @@
+      .vp-kt-stage {
+        width: 100%;
+        max-width: 1120px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 24px;
+      }
+      .vp-kt-center {
+        align-items: center;
+        text-align: center;
+      }
+      .vp-kt-left {
+        align-items: flex-start;
+        text-align: left;
+      }
+      .vp-kt-right {
+        align-items: flex-end;
+        text-align: right;
+      }
+      .vp-kt-line {
+        font-family: var(--font-display);
+        font-size: 76px;
+        font-weight: 900;
+        line-height: 1.06;
+        letter-spacing: -0.025em;
+        color: var(--text-primary);
+        text-wrap: balance;
+      }
+      .vp-kt-line.kt-accent {
+        color: var(--scene-accent, var(--accent-primary));
+        text-shadow: 0 0 28px var(--accent-primary-soft, rgba(167, 139, 250, 0.35));
+      }

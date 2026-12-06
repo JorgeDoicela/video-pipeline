@@ -68,6 +68,8 @@ def test_component_registry_includes_universal_primitives():
         "custom_scene",
         "counter_hud",
         "dossier_stamp",
+        "code_ide_live",
+        "kinetic_typo",
     }
     assert expected == set(COMPONENT_REGISTRY.keys())
 

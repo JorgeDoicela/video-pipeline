@@ -31,6 +31,34 @@
         top: 150px;
         height: 1620px;
       }
+      #root[data-aspect="4:3"] {
+        width: 1440px;
+        height: 1080px;
+      }
+      #root[data-aspect="1:1"] {
+        width: 1080px;
+        height: 1080px;
+      }
+      #root[data-aspect="4:5"] {
+        width: 1080px;
+        height: 1350px;
+      }
+      #root[data-aspect="4:3"] #scenes-stage,
+      #root[data-aspect="1:1"] #scenes-stage,
+      #root[data-aspect="4:5"] #scenes-stage {
+        top: 64px;
+        left: 0;
+        right: 0;
+        bottom: 180px;
+        height: auto;
+      }
+      #root[data-aspect="4:3"][data-has-captions="false"] #scenes-stage,
+      #root[data-aspect="1:1"][data-has-captions="false"] #scenes-stage,
+      #root[data-aspect="4:5"][data-has-captions="false"] #scenes-stage {
+        top: 0;
+        bottom: 0;
+        height: 100%;
+      }
       #root[data-width="1920"][data-has-captions="false"] #scenes-stage {
         top: 0;
         height: auto;
@@ -232,4 +260,38 @@
         font-weight: 600;
         color: var(--ov-accent, var(--accent-primary));
         letter-spacing: 0.04em;
+      }
+      .vp-postfx-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 44;
+        overflow: hidden;
+      }
+      .vp-postfx-dof,
+      .vp-postfx-bloom,
+      .vp-postfx-ca,
+      .vp-postfx-vignette,
+      .vp-postfx-grain {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .vp-postfx-bloom {
+        background: radial-gradient(
+          ellipse 56% 48% at 50% 50%,
+          rgba(56, 189, 248, 0.24) 0%,
+          rgba(167, 139, 250, 0.10) 48%,
+          transparent 82%
+        );
+        mix-blend-mode: screen;
+      }
+      .vp-postfx-ca {
+        box-shadow:
+          inset 4px 0 18px rgba(56, 189, 248, 0.45),
+          inset -4px 0 18px rgba(244, 63, 94, 0.40);
+        mix-blend-mode: screen;
+      }
+      .vp-postfx-grain {
+        mix-blend-mode: overlay;
       }

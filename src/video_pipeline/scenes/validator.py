@@ -13,10 +13,12 @@ from typing import Any
 
 from video_pipeline.audio.sfx import SFX_GENERATORS
 from video_pipeline.domain.paths import find_asset_in_cascade
+from video_pipeline.scenes.camera import validate_camera_spec
 from video_pipeline.scenes.compiler import load_storyboard
 from video_pipeline.scenes.components import COMPONENT_REGISTRY
 from video_pipeline.scenes.models import (
     ACCENT_TOKEN_MAP,
+    VALID_ASPECT_RATIOS,
     VALID_ATMOSPHERES,
     VALID_CAPTION_POSITIONS,
     VALID_OVERLAY_POSITIONS,
@@ -26,6 +28,7 @@ from video_pipeline.scenes.models import (
     StoryboardSpec,
 )
 from video_pipeline.scenes.overlays import OVERLAY_ALLOWED_PROPS
+from video_pipeline.scenes.postfx import validate_postfx_spec
 from video_pipeline.scenes.schemas import COMPONENT_SCHEMAS
 
 
@@ -101,6 +104,16 @@ def validate_storyboard(
             )
         )
 
+    if spec.aspect_ratio and spec.aspect_ratio not in VALID_ASPECT_RATIOS:
+        errors.append(
+            ValidationIssue(
+                "error",
+                None,
+                "aspect_ratio",
+                f"aspect_ratio inválido '{spec.aspect_ratio}'. Válidos: {sorted(VALID_ASPECT_RATIOS)}.",
+            )
+        )
+
     if spec.atmosphere not in VALID_ATMOSPHERES:
         errors.append(
             ValidationIssue(
@@ -130,6 +143,14 @@ def validate_storyboard(
                 f"presentation inválido '{spec.presentation}'. Válidas: {sorted(VALID_PRESENTATIONS)}.",
             )
         )
+
+    if spec.camera is not None:
+        for field_name, msg in validate_camera_spec(spec.camera, field_prefix="camera"):
+            errors.append(ValidationIssue("error", None, field_name, msg))
+
+    if spec.postfx is not None:
+        for field_name, msg in validate_postfx_spec(spec.postfx, field_prefix="postfx"):
+            errors.append(ValidationIssue("error", None, field_name, msg))
 
     if not spec.scenes:
         errors.append(
@@ -306,6 +327,10 @@ def validate_storyboard(
                         f"duration de overlay inválido ({ov.duration}); debe ser > 0.",
                     )
                 )
+
+        if scene.camera is not None:
+            for field_name, msg in validate_camera_spec(scene.camera, field_prefix="camera"):
+                errors.append(ValidationIssue("error", sid, field_name, msg))
 
     return ValidationReport(errors=tuple(errors), warnings=tuple(warnings))
 

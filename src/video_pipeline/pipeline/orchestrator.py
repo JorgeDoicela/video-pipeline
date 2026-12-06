@@ -359,11 +359,15 @@ def produce_pipeline(
         print(f"\n--> [Storyboard] Sincronizando escenas y audio ({effective_sb_path.name})...")
         sb = preloaded_sb if preloaded_sb is not None else load_storyboard(effective_sb_path)
         if profile_obj:
-            sb_updates: dict[str, str] = {}
+            sb_updates: dict[str, object] = {}
             if not sb.brand and profile_obj.brand:
                 sb_updates["brand"] = profile_obj.brand
             if not sb.category and profile_obj.category:
                 sb_updates["category"] = profile_obj.category
+            if sb.postfx is None and profile_obj.postfx:
+                from video_pipeline.scenes.postfx import parse_postfx_spec
+
+                sb_updates["postfx"] = parse_postfx_spec(profile_obj.postfx)
             if sb_updates:
                 sb = replace(sb, **sb_updates)
         sb = align_storyboard_to_transcript(

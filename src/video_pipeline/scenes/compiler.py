@@ -18,6 +18,12 @@ from video_pipeline.scenes.asset_sync import (
     _sync_local_image_assets,
     _sync_local_video_assets,
     _sync_motion_path_plugin,
+    _sync_pipeline_js_runtimes,
+)
+from video_pipeline.scenes.camera import (
+    build_camera_svg_defs,
+    compile_camera_gsap,
+    parse_camera_spec,
 )
 from video_pipeline.scenes.components import COMPONENT_REGISTRY
 from video_pipeline.scenes.components._common import (
@@ -26,7 +32,9 @@ from video_pipeline.scenes.components._common import (
     _safe_id,
 )
 from video_pipeline.scenes.css import build_scenes_css
+from video_pipeline.scenes.events import resolve_storyboard_events
 from video_pipeline.scenes.models import (
+    ASPECT_DIMENSIONS,
     VALID_ATMOSPHERES,
     VALID_CAPTION_POSITIONS,
     VALID_OVERLAY_POSITIONS,
@@ -37,6 +45,7 @@ from video_pipeline.scenes.models import (
     StoryboardSpec,
 )
 from video_pipeline.scenes.overlays import render_scene_overlays
+from video_pipeline.scenes.postfx import parse_postfx_spec, render_postfx_markup
 
 
 def load_storyboard(path: Path) -> StoryboardSpec:
@@ -115,6 +124,7 @@ def load_storyboard(path: Path) -> StoryboardSpec:
                 accent=str(item["accent"]).strip() if item.get("accent") else None,
                 atmosphere=str(sc_atmos) if sc_atmos else None,
                 overlays=overlays,
+                camera=parse_camera_spec(item.get("camera")),
             )
         )
 
@@ -139,10 +149,15 @@ def load_storyboard(path: Path) -> StoryboardSpec:
     raw_emph = raw.get("emphasis_words") or []
     emphasis_words = [str(w).strip() for w in raw_emph if str(w).strip()]
 
+    raw_aspect = raw.get("aspect_ratio")
+    aspect_explicit = raw_aspect is not None and bool(str(raw_aspect).strip())
+    aspect_ratio = str(raw_aspect).strip() if aspect_explicit else "9:16"
+
     return StoryboardSpec(
         title=str(raw.get("title", "Storyboard")),
         duration=duration,
-        aspect_ratio=str(raw.get("aspect_ratio", "9:16")),
+        aspect_ratio=aspect_ratio,
+        aspect_ratio_explicit=aspect_explicit,
         atmosphere=atmosphere,
         caption_position=caption_position,
         presentation=presentation,
@@ -155,6 +170,8 @@ def load_storyboard(path: Path) -> StoryboardSpec:
         voice_polish=bool(raw.get("voice_polish", False)),
         words_per_group=words_per_group,
         emphasis_words=emphasis_words,
+        camera=parse_camera_spec(raw.get("camera")),
+        postfx=parse_postfx_spec(raw.get("postfx")),
         scenes=scenes,
     )
 
@@ -265,6 +282,16 @@ def build_storyboard_html_and_gsap(
 
 def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[str, str]:
     html_parts: list[str] = ["<!-- @scenes:start -->"]
+    blur_filter_ids: list[str] = []
+    if storyboard.camera is not None:
+        blur_filter_ids.append("vp-motion-blur-stage")
+    for sc in storyboard.scenes:
+        if sc.camera is not None or sc.component == "code_ide_live":
+            blur_filter_ids.append(f"vp-motion-blur-{sc.id}")
+    uses_camera_rig = bool(blur_filter_ids)
+    if uses_camera_rig:
+        html_parts.append(build_camera_svg_defs(blur_filter_ids))
+
     if storyboard.brand or storyboard.category:
         b_txt = html.escape(storyboard.brand or "", quote=False)
         c_txt = html.escape(storyboard.category or "", quote=False)
@@ -288,7 +315,17 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
             f'if (document.getElementById("atmosphere-rays")) {{ tl.to("#atmosphere-rays", {{ rotation: 36, duration: {storyboard.duration:.3f}, ease: "none" }}, 0); }}'
         )
 
-    if storyboard.camera_motion and storyboard.duration >= 1.5:
+    if storyboard.camera is not None:
+        gsap_parts.append(
+            compile_camera_gsap(
+                "#scenes-stage",
+                storyboard.camera,
+                base_start=0.0,
+                total_duration=storyboard.duration,
+                filter_id="vp-motion-blur-stage",
+            )
+        )
+    elif storyboard.camera_motion and storyboard.duration >= 1.5 and not uses_camera_rig:
         half_d = round(storyboard.duration / 2.0, 3)
         gsap_parts.append(
             f'tl.fromTo("#scenes-stage", {{ scale: 1.0 }}, {{ scale: 1.028, duration: {half_d:.3f}, yoyo: true, repeat: 1, ease: "sine.inOut", transformOrigin: "50% 50%" }}, 0);'
@@ -348,6 +385,21 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
         elif scene.transition == "slide_up":
             entry_from = "{ opacity: 0, y: 40 }"
             entry_to = '{ opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }'
+        elif scene.transition == "whip_left":
+            entry_from = "{ opacity: 0, x: 260, scale: 1.03 }"
+            entry_to = '{ opacity: 1, x: 0, scale: 1, duration: 0.30, ease: "power4.out" }'
+        elif scene.transition == "whip_right":
+            entry_from = "{ opacity: 0, x: -260, scale: 1.03 }"
+            entry_to = '{ opacity: 1, x: 0, scale: 1, duration: 0.30, ease: "power4.out" }'
+        elif scene.transition == "whip_up":
+            entry_from = "{ opacity: 0, y: 220, scale: 1.03 }"
+            entry_to = '{ opacity: 1, y: 0, scale: 1, duration: 0.30, ease: "power4.out" }'
+        elif scene.transition == "zoom_through":
+            entry_from = "{ opacity: 0, scale: 1.24 }"
+            entry_to = '{ opacity: 1, scale: 1, duration: 0.34, ease: "power3.out" }'
+        elif scene.transition == "clip_reveal":
+            entry_from = '{ opacity: 1, clipPath: "inset(0% 100% 0% 0%)" }'
+            entry_to = '{ opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 0.36, ease: "power3.inOut" }'
         else:
             entry_from = "{ opacity: 0 }"
             entry_to = '{ opacity: 1, duration: 0.18, ease: "power2.out" }'
@@ -365,6 +417,16 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
         gsap_parts.append(f'tl.set("#{scene.id}", {{ display: "flex" }}, {scene.start:.3f});')
         gsap_parts.append(f'tl.fromTo("#{scene.id}", {entry_from}, {entry_to}, {scene.start:.3f});')
         gsap_parts.append(comp_gsap)
+        if scene.camera is not None:
+            gsap_parts.append(
+                compile_camera_gsap(
+                    f"#{scene.id} .scene-body",
+                    scene.camera,
+                    base_start=scene.start,
+                    total_duration=scene.duration,
+                    filter_id=f"vp-motion-blur-{scene.id}",
+                )
+            )
         if overlays_gsap:
             gsap_parts.append(overlays_gsap)
 
@@ -376,6 +438,8 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
             gsap_parts.append(f'tl.set("#{scene.id}", {{ display: "none" }}, {scene.end:.3f});')
 
     html_parts.append("</div>")
+    if storyboard.postfx is not None and storyboard.postfx.is_active:
+        html_parts.append(render_postfx_markup(storyboard.postfx))
     html_parts.append("<!-- @scenes:end -->")
     gsap_parts.append("// @scenes-gsap:end")
     return "\n".join(html_parts), "\n".join(gsap_parts)
@@ -399,6 +463,7 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
     if not html_path.exists():
         raise FileNotFoundError(f"No se encontró el archivo HTML: {html_path}")
 
+    storyboard = resolve_storyboard_events(storyboard, project_dir=html_path.parent)
     _sync_local_image_assets(html_path.parent, storyboard)
     _sync_local_3d_assets(html_path.parent, storyboard)
     _sync_local_video_assets(html_path.parent, storyboard)
@@ -406,16 +471,19 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
         ov.type for s in storyboard.scenes for ov in s.overlays if ov.type in COMPONENT_REGISTRY
     }
     _sync_motion_path_plugin(html_path.parent, used_components)
+    extra_vendor_scripts = _sync_pipeline_js_runtimes(html_path.parent, storyboard)
     scenes_html, scenes_gsap = build_storyboard_html_and_gsap(
         storyboard, project_dir=html_path.parent
     )
     scenes_css = build_scenes_css(used_components=used_components)
     content = html_path.read_text(encoding="utf-8")
 
-    # 0. Runtime scripts (MotionPathPlugin / Three.js importmap) y CSS de componentes (tree-shaking)
+    # 0. Runtime scripts (MotionPathPlugin / Cámara / IDE / Three.js importmap) y CSS de componentes (tree-shaking)
     from video_pipeline.design.renderer import resolve_external_css_target
 
-    content = _ensure_runtime_scripts(content, used_components)
+    content = _ensure_runtime_scripts(
+        content, used_components, extra_vendor_scripts=extra_vendor_scripts
+    )
     external_scenes_css = resolve_external_css_target(content, html_path, "scenes")
     if external_scenes_css is not None:
         external_scenes_css.parent.mkdir(parents=True, exist_ok=True)
@@ -453,7 +521,7 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
         cap_inner = cap_match.group(2)
         is_factory_placeholder = (
             "Narración" in cap_inner and "multi-escena" in cap_inner and "sincronizada" in cap_inner
-        )
+        ) or ("Narrativa" in cap_inner and "multi-escena" in cap_inner and "16:9" in cap_inner)
         if is_factory_placeholder:
             empty_cap = (
                 '\n        <div id="captions-container" class="caption-bar"></div>\n        '
@@ -469,8 +537,19 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
         else:
             has_real_captions = "<span" in cap_inner
 
-    # 4. Actualizar data-duration, data-atmosphere, data-caption-pos, data-presentation, data-has-captions y data-film-grain en #root
+    # 4. Actualizar data-duration, data-aspect/dimensiones, data-atmosphere, data-caption-pos, data-presentation, data-has-captions y data-film-grain en #root
     content = _set_root_attr(content, "data-duration", f"{storyboard.duration:.2f}")
+    if storyboard.aspect_ratio_explicit and storyboard.aspect_ratio in ASPECT_DIMENSIONS:
+        target_w, target_h = ASPECT_DIMENSIONS[storyboard.aspect_ratio]
+        content = _set_root_attr(content, "data-width", str(target_w))
+        content = _set_root_attr(content, "data-height", str(target_h))
+        content = _set_root_attr(content, "data-aspect", storyboard.aspect_ratio)
+        content = re.sub(
+            r'<meta\s+name="viewport"\s+content="[^"]*"\s*/?>',
+            f'<meta name="viewport" content="width={target_w}, height={target_h}" />',
+            content,
+            count=1,
+        )
     content = _set_root_attr(content, "data-atmosphere", storyboard.atmosphere)
     content = _set_root_attr(content, "data-caption-pos", storyboard.caption_position)
     content = _set_root_attr(content, "data-presentation", storyboard.presentation)

@@ -35,6 +35,13 @@ AVAILABLE_TEMPLATES: dict[str, str] = {
     "talking_head_16_9": "Video horizontal 16:9 (1920x1080) con presentador, lower-third animado y subtítulos cinéticos",
 }
 VALID_TEMPLATES: tuple[str, ...] = tuple(AVAILABLE_TEMPLATES.keys())
+VALID_PROFILE_POSTFX: tuple[str, ...] = (
+    "none",
+    "cinematic_dark",
+    "studio_code",
+    "editorial_film",
+    "neon_glow",
+)
 
 
 @dataclass(frozen=True)
@@ -65,6 +72,7 @@ class ChannelProfile:
     whisper_hotwords: str | None = None
     replacements: dict[str, str] = field(default_factory=dict)
     output_root: str | None = None
+    postfx: str | None = None
 
 
 def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> ChannelProfile:
@@ -132,6 +140,16 @@ def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> Chann
         if wpg <= 0:
             raise ValueError(f"Perfil '{slug}': 'words_per_group' debe ser mayor a 0.")
 
+    postfx_raw = data.get("postfx")
+    postfx_val: str | None = None
+    if postfx_raw is not None and str(postfx_raw).strip():
+        postfx_val = str(postfx_raw).strip().lower()
+        if postfx_val not in VALID_PROFILE_POSTFX:
+            raise ValueError(
+                f"Perfil '{slug}': postfx '{postfx_val}' inválido. "
+                f"Opciones: {', '.join(VALID_PROFILE_POSTFX)}."
+            )
+
     return ChannelProfile(
         slug=slug,
         name=name,
@@ -159,6 +177,7 @@ def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> Chann
         ),
         replacements=replacements,
         output_root=str(data["output_root"]).strip() if data.get("output_root") else None,
+        postfx=postfx_val,
     )
 
 

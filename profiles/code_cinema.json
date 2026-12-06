@@ -1,0 +1,27 @@
+{
+  "slug": "code_cinema",
+  "name": "Code Cinema 2.5D/3D",
+  "description": "Perfil cinematográfico para showcases de código vivo, lyric-code y demos SaaS con cámara 3D, motion blur direccional y óptica studio_code.",
+  "channel": "code-cinema",
+  "template": "explainer_scenes_16_9",
+  "design": "cinematic",
+  "style": "dark_violet",
+  "layout": "standard",
+  "motion": "snappy",
+  "caption_style": "minimal_clean",
+  "overrides": {
+    "bg": "#060d14",
+    "accent_primary": "#38bdf8",
+    "accent_secondary": "#4ade80"
+  },
+  "brand": "",
+  "category": "",
+  "music": "tech_minimal",
+  "music_volume": 0.22,
+  "postfx": "studio_code",
+  "ambient_bed": false,
+  "voice_polish": true,
+  "words_per_group": 5,
+  "whisper_model": "base",
+  "language": "es"
+}

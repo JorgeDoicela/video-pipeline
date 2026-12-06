@@ -6,10 +6,30 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-VALID_TRANSITIONS = {"snap", "zoom_in", "slide_up"}
+from video_pipeline.scenes.camera import CameraRigSpec
+from video_pipeline.scenes.postfx import PostFxSpec
+
+VALID_TRANSITIONS = {
+    "snap",
+    "zoom_in",
+    "slide_up",
+    "whip_left",
+    "whip_right",
+    "whip_up",
+    "zoom_through",
+    "clip_reveal",
+}
 VALID_ATMOSPHERES = {"sunburst", "grid", "clean"}
 VALID_CAPTION_POSITIONS = {"bottom", "hero_top"}
 VALID_PRESENTATIONS = {"standard", "full_bleed"}
+ASPECT_DIMENSIONS: dict[str, tuple[int, int]] = {
+    "9:16": (1080, 1920),
+    "16:9": (1920, 1080),
+    "4:3": (1440, 1080),
+    "1:1": (1080, 1080),
+    "4:5": (1080, 1350),
+}
+VALID_ASPECT_RATIOS = set(ASPECT_DIMENSIONS.keys())
 VALID_OVERLAY_TYPES = {"counter_hud", "callout_tag", "lower_third"}
 VALID_OVERLAY_POSITIONS = {
     "top",
@@ -59,6 +79,7 @@ class SceneSpec:
     accent: str | None = None
     atmosphere: str | None = None
     overlays: list[OverlaySpec] = field(default_factory=list)
+    camera: CameraRigSpec | None = None
 
     @property
     def duration(self) -> float:
@@ -72,6 +93,7 @@ class StoryboardSpec:
     title: str
     duration: float
     aspect_ratio: str = "9:16"
+    aspect_ratio_explicit: bool = False
     atmosphere: str = "sunburst"
     caption_position: str = "bottom"
     presentation: str = "standard"
@@ -84,6 +106,8 @@ class StoryboardSpec:
     voice_polish: bool = False
     words_per_group: int | None = None
     emphasis_words: list[str] = field(default_factory=list)
+    camera: CameraRigSpec | None = None
+    postfx: PostFxSpec | None = None
     scenes: list[SceneSpec] = field(default_factory=list)
 
 

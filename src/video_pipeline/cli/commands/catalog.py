@@ -16,11 +16,15 @@ from video_pipeline.design.catalog import (
 )
 from video_pipeline.integrations.blender import BLENDER_PRESETS, WORLD_MOODS
 from video_pipeline.pipeline.scaffold import AVAILABLE_TEMPLATES
+from video_pipeline.scenes.camera import VALID_CAMERA_EASES
 from video_pipeline.scenes.models import (
+    VALID_ASPECT_RATIOS,
     VALID_OVERLAY_POSITIONS,
     VALID_OVERLAY_TYPES,
     VALID_PRESENTATIONS,
+    VALID_TRANSITIONS,
 )
+from video_pipeline.scenes.postfx import VALID_POSTFX_PRESETS
 from video_pipeline.scenes.schemas import (
     COMPONENT_SCHEMAS,
     describe_components,
@@ -38,6 +42,10 @@ def build_catalog_summary() -> dict[str, Any]:
         "motions": list(MOTION_PROFILES.keys()),
         "caption_styles": list(CAPTION_STYLES.keys()),
         "presentations": sorted(VALID_PRESENTATIONS),
+        "aspect_ratios": sorted(VALID_ASPECT_RATIOS),
+        "transitions": sorted(VALID_TRANSITIONS),
+        "camera_eases": sorted(VALID_CAMERA_EASES),
+        "postfx_presets": sorted(VALID_POSTFX_PRESETS),
         "overlay_types": sorted(VALID_OVERLAY_TYPES),
         "overlay_positions": sorted(VALID_OVERLAY_POSITIONS),
         "blender_presets": sorted(BLENDER_PRESETS.keys()),

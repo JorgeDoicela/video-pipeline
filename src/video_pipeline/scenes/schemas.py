@@ -694,6 +694,87 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
             "stamp_tone": "secondary",
         },
     ),
+    "code_ide_live": ComponentSchema(
+        name="code_ide_live",
+        category="live_motion",
+        summary="IDE vivo en perspectiva 3D con tipeo carácter a carácter, syntax highlighting, IntelliSense y motion blur.",
+        props=(
+            _p("filename", "str", "Nombre de archivo en la pestaña activa.", default="main.ts"),
+            _p(
+                "secondary_tab",
+                "str",
+                "Pestaña secundaria decorativa opcional.",
+                default="styles.css",
+            ),
+            _p("breadcrumb", "str", "Ruta superior del editor.", default="src > main.ts"),
+            _p(
+                "theme",
+                "str",
+                "Paleta interna del IDE.",
+                default="neon_dark",
+                choices=("neon_dark", "midnight", "editorial_light"),
+            ),
+            _p("initial_lines", "list[str]", "Líneas iniciales ya visibles al segundo 0."),
+            _p(
+                "steps",
+                "list[dict]",
+                "Pasos declarativos ({at, duration, line, text, append?, suggest?, annotation?, diagnostic?, camera_move_duration?}).",
+            ),
+            _p(
+                "follow_camera",
+                "bool",
+                "Sigue la línea activa en 3D con motion blur.",
+                default=True,
+            ),
+            _p("tilt_x", "float", "Inclinación X inicial en grados.", default=6.0),
+            _p("tilt_y", "float", "Inclinación Y inicial en grados.", default=-13.0),
+            _p("tilt_z", "float", "Rotación Z inicial en grados.", default=-1.8),
+            _p("zoom", "float", "Zoom base del rig 3D.", default=1.08),
+            _p("line_height", "int", "Altura por línea en píxeles.", default=62),
+            _p(
+                "motion_blur",
+                "bool",
+                "Activa motion blur direccional al desplazar cámara.",
+                default=True,
+            ),
+            _p("motion_blur_strength", "float", "Intensidad del motion blur (0..5).", default=1.25),
+        ),
+        example={
+            "filename": "Darkside.js",
+            "secondary_tab": "neon.css",
+            "initial_lines": ["// Studio Live IDE"],
+            "steps": [
+                {
+                    "at": 0.3,
+                    "duration": 1.4,
+                    "line": 2,
+                    "text": 'const theme = "dark-neon";',
+                }
+            ],
+        },
+    ),
+    "kinetic_typo": ComponentSchema(
+        name="kinetic_typo",
+        category="live_motion",
+        summary="Tipografía cinética limpia sincronizada por timestamps o beats (sin cajas ni pastillas).",
+        props=(
+            _p("items", "list[dict|str]", "Líneas cinéticas ({text, at?, accent?, scale?})."),
+            _p(
+                "align",
+                "str",
+                "Alineación horizontal del bloque tipográfico.",
+                default="center",
+                choices=("left", "center", "right"),
+            ),
+        ),
+        example={
+            "align": "center",
+            "items": [
+                {"text": "CONTROL TOTAL", "at": 0.0},
+                {"text": "SIN PARCHES", "at": 0.8, "accent": True, "scale": 1.15},
+            ],
+        },
+    ),
 }
 
 

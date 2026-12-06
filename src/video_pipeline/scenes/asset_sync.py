@@ -193,13 +193,58 @@ def _sync_motion_path_plugin(project_dir: Path, used_components: set[str]) -> bo
     )
 
 
-def _ensure_runtime_scripts(content: str, used_components: set[str]) -> str:
-    """Inyecta de forma idempotente MotionPathPlugin local y el importmap local de Three.js cuando son requeridos."""
+def _storyboard_uses_camera(storyboard: StoryboardSpec) -> bool:
+    """Devuelve True si el storyboard o alguna escena declara cámara 2.5D/3D o usa componentes live-camera."""
+    if storyboard.camera is not None:
+        return True
+    return any(s.camera is not None or s.component == "code_ide_live" for s in storyboard.scenes)
+
+
+def _sync_pipeline_js_runtimes(project_dir: Path, storyboard: StoryboardSpec) -> set[str]:
+    """Sincroniza runtimes JS deterministas bajo demanda (`pipeline-camera.js`, `pipeline-ide.js`)."""
+    needed: set[str] = set()
+    if _storyboard_uses_camera(storyboard):
+        needed.add("pipeline-camera.js")
+    if any(s.component == "code_ide_live" for s in storyboard.scenes):
+        needed.add("pipeline-ide.js")
+    if not needed:
+        return needed
+
+    vendor_dir = project_dir / "assets" / "vendor"
+    vendor_dir.mkdir(parents=True, exist_ok=True)
+    js_dir = REPO_ROOT / "src" / "video_pipeline" / "scenes" / "js"
+    for fname in sorted(needed):
+        src = js_dir / fname
+        if src.is_file():
+            _link_or_copy(src, vendor_dir / fname)
+    return needed
+
+
+def _ensure_runtime_scripts(
+    content: str,
+    used_components: set[str],
+    extra_vendor_scripts: set[str] | None = None,
+) -> str:
+    """Inyecta de forma idempotente MotionPathPlugin, runtimes de cámara/IDE e importmap Three.js."""
     if (used_components & {"infinite_canvas", "svg_draw"}) and "MotionPathPlugin" not in content:
         gsap_tag = r'(<script\s+src="[^"]*gsap(?:\.min)?\.js"[^>]*></script>)'
         mp_tag = '\n    <script src="./assets/vendor/MotionPathPlugin.min.js"></script>'
         if re.search(gsap_tag, content):
             content = re.sub(gsap_tag, lambda m: m.group(1) + mp_tag, content, count=1)
+
+    vp_pattern = r"\s*<!-- @vp-runtimes:start -->.*?<!-- @vp-runtimes:end -->"
+    if extra_vendor_scripts:
+        tags = "\n".join(
+            f'    <script src="./assets/vendor/{fname}"></script>'
+            for fname in sorted(extra_vendor_scripts)
+        )
+        vp_block = f"\n    <!-- @vp-runtimes:start -->\n{tags}\n    <!-- @vp-runtimes:end -->"
+        if re.search(vp_pattern, content, flags=re.DOTALL):
+            content = re.sub(vp_pattern, lambda _: vp_block, content, count=1, flags=re.DOTALL)
+        elif "</head>" in content:
+            content = content.replace("</head>", f"{vp_block}\n  </head>", 1)
+    elif re.search(vp_pattern, content, flags=re.DOTALL):
+        content = re.sub(vp_pattern, "", content, count=1, flags=re.DOTALL)
 
     three_pattern = r"\s*<!-- @three-runtime:start -->.*?<!-- @three-runtime:end -->"
     if "scene_3d" in used_components:

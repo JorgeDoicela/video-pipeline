@@ -40,6 +40,7 @@ EXPECTED_CLI_COMMANDS = (
     "export-nle",
     "profiles",
     "sfx",
+    "beats",
     "history",
 )
 
@@ -77,22 +78,24 @@ EXPECTED_COMPONENTS = (
     "custom_scene",
     "counter_hud",
     "dossier_stamp",
+    "code_ide_live",
+    "kinetic_typo",
 )
 
 GOLDEN_STORYBOARD_HASHES = {
     "explainer_scenes_9_16": {
         "html": "55761832cd33a16b91cb72c945863751aa09718cf21540f099ae68fc263a9d7a",
         "gsap": "fcbe407d69075e6d068ef539bc045f1f6aad3fdce0b51fd1f33ee806ec02f14f",
-        "css": "b958d48f87685c6e78cf3a3ffe498879c50765be2a6bd0b92b95b87fe8fe2741",
+        "css": "9301166c423bee77ccf302141f405540795c9ed8241d6635d1811a3eca14e9ea",
     },
     "explainer_scenes_16_9": {
         "html": "a365600cc24995a29be794b7e6ca43bcb9c3578693aa2d68c8badefcb1e0d094",
         "gsap": "fe95a9bc718deba5d2575be072e688e70d59b3dfbbaf5234f36ed14d2642b22f",
-        "css": "8b50e614e9186fe7f313e6a5b74c939d80456c0963efc7d00e635472d13b6520",
+        "css": "8e35424af388ebb41a099f0e0497d92ca9c23e8e61033e54cb91ffcdae458d08",
     },
 }
 
-GOLDEN_ALL_SCENES_CSS_HASH = "c04fa83c5b1b68458190f7fbf4d2e75f8d49a8b6004babd85672aebea02e6ba8"
+GOLDEN_ALL_SCENES_CSS_HASH = "a0e3d4ec5c9c4461b2d2547ef8fcd154ff096d9b4e6eafad5d29a7f325fa40ce"
 
 GOLDEN_STYLE_HASHES = {
     "cinematic:clean_light": "c3df49ea4134a7a75a6c886b256b83ee13aa81748ce8421e6aa2d35a259ccfa5",
@@ -115,7 +118,7 @@ def _sha256(content: str) -> str:
 
 def test_component_registry_exact_contract() -> None:
     assert tuple(scenes.COMPONENT_REGISTRY.keys()) == EXPECTED_COMPONENTS
-    assert len(scenes.COMPONENT_REGISTRY) == 33
+    assert len(scenes.COMPONENT_REGISTRY) == 35
 
 
 @pytest.mark.parametrize("template_name", ["explainer_scenes_9_16", "explainer_scenes_16_9"])

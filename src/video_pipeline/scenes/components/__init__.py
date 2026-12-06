@@ -13,6 +13,10 @@ from video_pipeline.scenes.components.editorial import (
     _render_stat_callout,
     _render_timeline_steps,
 )
+from video_pipeline.scenes.components.live_motion import (
+    _render_code_ide_live,
+    _render_kinetic_typo,
+)
 from video_pipeline.scenes.components.media_3d import (
     _render_blender_clip,
     _render_image_cutout,
@@ -83,6 +87,8 @@ COMPONENT_REGISTRY: dict[str, ComponentRenderer] = {
     "custom_scene": _render_custom_scene,
     "counter_hud": _render_counter_hud,
     "dossier_stamp": _render_dossier_stamp,
+    "code_ide_live": _render_code_ide_live,
+    "kinetic_typo": _render_kinetic_typo,
 }
 
 __all__ = [
