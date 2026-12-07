@@ -7,6 +7,8 @@ import sys
 
 from video_pipeline.integrations.image import (
     ASPECT_PRESETS,
+    DEFAULT_ONNX_MODEL,
+    ONNX_MODELS,
     _parse_crop_box,
     process_image_pipeline,
 )
@@ -66,7 +68,7 @@ def register_image_subparsers(
     # 3. Subcomando: rembg
     p_bg = sub.add_parser(
         "rembg",
-        help="Eliminar el fondo (por IA local ONNX IS-Net 1024x1024 o extracción cromática) y generar cutout con borde/sombra",
+        help="Eliminar el fondo (por IA local ONNX BiRefNet/IS-Net o extracción cromática) y generar cutout con borde/sombra",
     )
     p_bg.add_argument("-i", "--input", required=True, help="Imagen de entrada")
     p_bg.add_argument(
@@ -77,7 +79,23 @@ def register_image_subparsers(
         "--method",
         choices=["ai", "color"],
         default="ai",
-        help="Método: 'ai' (red neuronal ONNX IS-Net 1024x1024 de estudio, defecto) o 'color' (fondo sólido/chroma)",
+        help="Método: 'ai' (red neuronal ONNX local, defecto) o 'color' (fondo sólido/chroma)",
+    )
+    p_bg.add_argument(
+        "--model",
+        choices=list(ONNX_MODELS.keys()),
+        default=DEFAULT_ONNX_MODEL,
+        help=f"Modelo ONNX para modo 'ai' (defecto: {DEFAULT_ONNX_MODEL})",
+    )
+    p_bg.add_argument(
+        "--no-fill-holes",
+        action="store_true",
+        help="Desactivar el relleno automático de agujeros internos en la máscara IA",
+    )
+    p_bg.add_argument(
+        "--non-contiguous",
+        action="store_true",
+        help="En modo 'color', eliminar el color clave en toda la imagen en lugar de solo el fondo conectado a los bordes",
     )
     p_bg.add_argument(
         "--color", help="Color hexadecimal del fondo a eliminar en modo color (ej. '#ffffff')"
@@ -144,6 +162,9 @@ def dispatch_image_action(
             input_path=args.input,
             output_path=args.output,
             remove_bg=args.method,
+            bg_model=args.model,
+            fill_holes=not args.no_fill_holes,
+            contiguous=not args.non_contiguous,
             key_color=args.color,
             tolerance=args.tolerance,
             feather=args.feather,

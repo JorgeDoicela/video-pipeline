@@ -1,13 +1,20 @@
-"""Procesador local de imágenes (rembg ONNX IS-Net, color key, crop, trim y cutout)."""
+"""Procesador local de imágenes (rembg ONNX BiRefNet/IS-Net, color key, crop, trim y cutout)."""
 
 from __future__ import annotations
 
 from video_pipeline.integrations.image.processor import (
     ASPECT_PRESETS,
+    BIREFNET_LITE_MODEL_FILENAME,
+    BIREFNET_LITE_MODEL_URL,
+    DEFAULT_ONNX_MODEL,
     ISNET_INPUT_SIZE,
     ISNET_MODEL_FILENAME,
     ISNET_MODEL_URL,
+    ONNX_MODELS,
+    RMBG14_MODEL_FILENAME,
+    RMBG14_MODEL_URL,
     USER_AGENT,
+    OnnxModelSpec,
     _parse_crop_box,
     _parse_hex_rgb,
     apply_cutout_outline_and_shadow,
@@ -23,9 +30,16 @@ from video_pipeline.integrations.image.processor import (
 
 __all__ = [
     "ASPECT_PRESETS",
+    "BIREFNET_LITE_MODEL_FILENAME",
+    "BIREFNET_LITE_MODEL_URL",
+    "DEFAULT_ONNX_MODEL",
     "ISNET_INPUT_SIZE",
     "ISNET_MODEL_FILENAME",
     "ISNET_MODEL_URL",
+    "ONNX_MODELS",
+    "OnnxModelSpec",
+    "RMBG14_MODEL_FILENAME",
+    "RMBG14_MODEL_URL",
     "USER_AGENT",
     "_parse_crop_box",
     "_parse_hex_rgb",

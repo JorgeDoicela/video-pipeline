@@ -139,6 +139,69 @@ def test_remove_background_onnx_inference_pipeline(tmp_path: Path, monkeypatch):
     assert arr[60, 80, 3] == 255
 
 
+def test_remove_background_color_key_contiguous_preserves_white_interior():
+    """Con contiguous=True, un interior blanco encerrado (ej. plato/arroz) no debe borrarse."""
+    img = Image.new("RGB", (200, 200), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    # Aro gris/marrón oscuro que encierra un centro blanco puro
+    draw.ellipse((40, 40, 160, 160), fill=(120, 60, 30))
+    draw.ellipse((70, 70, 130, 130), fill=(255, 255, 255))
+
+    cut_contig = remove_background_color_key(
+        img, key_color=None, tolerance=25.0, feather=10.0, contiguous=True
+    )
+    arr_c = np.asarray(cut_contig)
+    assert arr_c[0, 0, 3] == 0
+    assert arr_c[100, 100, 3] == 255  # interior blanco preservado
+
+    cut_global = remove_background_color_key(
+        img, key_color=None, tolerance=25.0, feather=10.0, contiguous=False
+    )
+    arr_g = np.asarray(cut_global)
+    assert arr_g[0, 0, 3] == 0
+    assert arr_g[100, 100, 3] == 0  # interior blanco eliminado solo con contiguous=False
+
+
+def test_remove_background_onnx_birefnet_sigmoid_and_fill_holes(tmp_path: Path, monkeypatch):
+    src = _make_sample_subject_on_white((160, 120))
+    fake_model = tmp_path / "birefnet.onnx"
+    fake_model.write_bytes(b"FAKE_ONNX")
+
+    class FakeInput:
+        name = "input_image"
+
+    class FakeSession:
+        def __init__(self, path: str, providers: list[str]):
+            self.path = path
+
+        def get_inputs(self):
+            return [FakeInput()]
+
+        def run(self, output_names, feed):
+            tensor = feed["input_image"]
+            _, _, h, w = tensor.shape
+            # Logits tipo BiRefNet: fondo -8.0, sujeto +8.0, con un agujero interno -8.0
+            logits = np.full((1, 1, h, w), -8.0, dtype=np.float32)
+            logits[:, :, h // 4 : (3 * h) // 4, w // 4 : (3 * w) // 4] = 8.0
+            logits[:, :, (3 * h) // 8 : (5 * h) // 8, (3 * w) // 8 : (5 * w) // 8] = -8.0
+            return [logits]
+
+    monkeypatch.setattr("onnxruntime.InferenceSession", FakeSession)
+
+    filled = remove_background_onnx(
+        src, model_path=fake_model, model_name="birefnet-lite", fill_holes=True
+    )
+    arr_f = np.asarray(filled)
+    assert arr_f[0, 0, 3] <= 2
+    assert arr_f[60, 80, 3] == 255  # agujero interno rellenado
+
+    unfilled = remove_background_onnx(
+        src, model_path=fake_model, model_name="birefnet-lite", fill_holes=False
+    )
+    arr_u = np.asarray(unfilled)
+    assert arr_u[60, 80, 3] <= 2
+
+
 def test_image_cutout_scene_component():
     sb = StoryboardSpec(
         title="Cutout Test",

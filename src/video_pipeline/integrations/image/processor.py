@@ -6,11 +6,16 @@ Capacidades 100% locales (cero APIs en la nube):
   1. Conversión de formatos (PNG, WEBP, JPG, ICO, AVIF) preservando canal alfa y calidad.
   2. Recorte y encuadre inteligente (crop por caja x,y,w,h, aspect-ratio 9:16 / 16:9 / 1:1,
      resize con filtro Lanczos y modes 'contain' / 'cover', más auto-trim de bordes vacíos).
-  3. Eliminación de fondo (Background Removal) con un único modelo neuronal de estudio:
-     - 'ai' (defecto): Red neuronal DIS IS-Net General Use (isnet-general-use.onnx, 1024x1024)
-       ejecutada localmente sobre ONNX Runtime con descarga y caché única en .cache/models/.
-     - 'color': Extracción cromática determinista en espacio RGB/Euclidiano con feathering suave
-       para fondos sólidos o chroma.
+  3. Eliminación de fondo (Background Removal) 100% local:
+     - 'ai' (defecto): Red neuronal ONNX de alta resolución (1024x1024) con soporte para:
+       * 'birefnet-lite' (defecto): BiRefNet Swin-Tiny (excelente en productos, vajilla blanca
+         sobre fondo blanco y bordes complejos).
+       * 'isnet': DIS IS-Net General Use (alternativa ligera).
+       Incluye relleno automático de agujeros internos cerrados (fill_holes) para evitar
+       recortes huecos en objetos claros.
+     - 'color': Extracción cromática determinista en espacio RGB/Euclidiano con flood-fill
+       conectado a los bordes exteriores (contiguous=True por defecto) y feathering suave,
+       evitando borrar zonas claras interiores del sujeto.
   4. Acabado de estudio para composiciones: contorno tipo sticker/cutout editorial y sombra paralela
      suave, listos para incrustar en escenas de HyperFrames (`assets/images/`).
 """
@@ -22,6 +27,8 @@ import shutil
 import tempfile
 import urllib.error
 import urllib.request
+from collections import deque
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,11 +37,66 @@ from PIL import Image, ImageFilter, ImageOps
 
 from video_pipeline.domain.runtime import REPO_ROOT as _REPO_ROOT
 
+
+@dataclass(frozen=True)
+class OnnxModelSpec:
+    """Especificación de un modelo ONNX local de eliminación de fondo."""
+
+    name: str
+    filename: str
+    url: str
+    input_size: tuple[int, int]
+    mean: tuple[float, float, float]
+    std: tuple[float, float, float]
+    apply_sigmoid: bool
+
+
 ISNET_MODEL_FILENAME = "isnet-general-use.onnx"
 ISNET_MODEL_URL = (
     "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx"
 )
 ISNET_INPUT_SIZE: tuple[int, int] = (1024, 1024)
+
+BIREFNET_LITE_MODEL_FILENAME = "BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx"
+BIREFNET_LITE_MODEL_URL = (
+    "https://github.com/danielgatis/rembg/releases/download/v0.0.0/"
+    "BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx"
+)
+RMBG14_MODEL_FILENAME = "bria-rmbg-1.4.onnx"
+RMBG14_MODEL_URL = "https://huggingface.co/briaai/RMBG-1.4/resolve/main/onnx/model.onnx"
+
+DEFAULT_ONNX_MODEL = "rmbg-1.4"
+
+ONNX_MODELS: dict[str, OnnxModelSpec] = {
+    "rmbg-1.4": OnnxModelSpec(
+        name="rmbg-1.4",
+        filename=RMBG14_MODEL_FILENAME,
+        url=RMBG14_MODEL_URL,
+        input_size=(1024, 1024),
+        mean=(0.5, 0.5, 0.5),
+        std=(1.0, 1.0, 1.0),
+        apply_sigmoid=False,
+    ),
+    "birefnet-lite": OnnxModelSpec(
+        name="birefnet-lite",
+        filename=BIREFNET_LITE_MODEL_FILENAME,
+        url=BIREFNET_LITE_MODEL_URL,
+        input_size=(1024, 1024),
+        mean=(0.485, 0.456, 0.406),
+        std=(0.229, 0.224, 0.225),
+        apply_sigmoid=True,
+    ),
+    "isnet": OnnxModelSpec(
+        name="isnet",
+        filename=ISNET_MODEL_FILENAME,
+        url=ISNET_MODEL_URL,
+        input_size=ISNET_INPUT_SIZE,
+        mean=(0.5, 0.5, 0.5),
+        std=(1.0, 1.0, 1.0),
+        apply_sigmoid=False,
+    ),
+}
+
 USER_AGENT = "video-pipeline-image-tools/1.0 (local-onnx-pillow)"
 
 ASPECT_PRESETS: dict[str, tuple[int, int]] = {
@@ -197,15 +259,88 @@ def _parse_hex_rgb(hex_color: str) -> tuple[int, int, int]:
     return int(raw[0:2], 16), int(raw[2:4], 16), int(raw[4:6], 16)
 
 
+def _border_connected_mask(candidate: np.ndarray) -> np.ndarray:
+    """
+    Devuelve una máscara booleana con los píxeles de `candidate` conectados (4-vecindad)
+    a cualquiera de los 4 bordes exteriores de la imagen mediante scanline flood-fill.
+    """
+    h, w = candidate.shape
+    if h == 0 or w == 0:
+        return np.zeros_like(candidate, dtype=bool)
+
+    visited = np.zeros((h, w), dtype=bool)
+    queue: deque[tuple[int, int]] = deque()
+
+    # Semillas en los 4 bordes
+    for x in np.flatnonzero(candidate[0]):
+        queue.append((0, int(x)))
+    if h > 1:
+        for x in np.flatnonzero(candidate[h - 1]):
+            queue.append((h - 1, int(x)))
+    for y in np.flatnonzero(candidate[:, 0]):
+        queue.append((int(y), 0))
+    if w > 1:
+        for y in np.flatnonzero(candidate[:, w - 1]):
+            queue.append((int(y), w - 1))
+
+    while queue:
+        y, x = queue.popleft()
+        if visited[y, x] or not candidate[y, x]:
+            continue
+        row_cand = candidate[y]
+        row_vis = visited[y]
+        lx = x
+        while lx > 0 and row_cand[lx - 1] and not row_vis[lx - 1]:
+            lx -= 1
+        rx = x
+        while rx + 1 < w and row_cand[rx + 1] and not row_vis[rx + 1]:
+            rx += 1
+        row_vis[lx : rx + 1] = True
+
+        for ny in (y - 1, y + 1):
+            if 0 <= ny < h:
+                span = candidate[ny, lx : rx + 1] & ~visited[ny, lx : rx + 1]
+                if np.any(span):
+                    # Encolar solo el inicio de cada segmento contiguo
+                    idxs = np.flatnonzero(span)
+                    prev = -2
+                    for idx in idxs:
+                        if int(idx) > prev + 1:
+                            queue.append((ny, lx + int(idx)))
+                        prev = int(idx)
+
+    return visited
+
+
+def _fill_internal_mask_holes(mask_u8: np.ndarray, bg_threshold: int = 240) -> np.ndarray:
+    """
+    Rellena agujeros internos cerrados en una máscara alfa (0-255):
+    conserva intacto el fondo exterior y su antialiasing conectado a los bordes,
+    y eleva a 255 cualquier hueco interior (incluida su transición semitransparente)
+    encerrado completamente por el sujeto (ej. interior de platos blancos o bowls).
+    """
+    bg_candidate = mask_u8 < bg_threshold
+    exterior_bg = _border_connected_mask(bg_candidate)
+    internal_holes = bg_candidate & ~exterior_bg
+    if not np.any(internal_holes):
+        return mask_u8
+    filled = mask_u8.copy()
+    filled[internal_holes] = 255
+    return filled
+
+
 def remove_background_color_key(
     img: Image.Image,
     key_color: str | tuple[int, int, int] | None = None,
     tolerance: float = 34.0,
     feather: float = 16.0,
+    contiguous: bool = True,
 ) -> Image.Image:
     """
     Elimina un fondo sólido o cromático de forma determinista con transición suave (feathering).
     Si key_color es None, muestrea automáticamente la mediana de las 4 esquinas de la imagen.
+    Con contiguous=True (defecto), elimina únicamente el fondo conectado a los bordes exteriores,
+    protegiendo áreas claras interiores del sujeto (platos blancos, arroz, texto interno).
     """
     rgba = img.convert("RGBA")
     arr = np.asarray(rgba, dtype=np.float32).copy()
@@ -232,31 +367,47 @@ def remove_background_color_key(
     high = max(low + 1.0, low + float(feather))
 
     alpha_factor = np.clip((dist - low) / (high - low), 0.0, 1.0)
+    if contiguous:
+        exterior_bg = _border_connected_mask(dist < high)
+        alpha_factor = np.where(exterior_bg, alpha_factor, 1.0)
+
     arr[:, :, 3] = arr[:, :, 3] * alpha_factor
     return Image.fromarray(arr.astype(np.uint8), mode="RGBA")
 
 
-def ensure_onnx_rembg_model(model_dir: Path | None = None) -> Path:
-    """Garantiza que el modelo ONNX de estudio IS-Net (1024x1024) esté cacheado localmente."""
+def _resolve_onnx_model_spec(model_name: str) -> OnnxModelSpec:
+    spec = ONNX_MODELS.get(model_name)
+    if spec is None:
+        valid = ", ".join(ONNX_MODELS)
+        raise ValueError(f"Modelo ONNX '{model_name}' inválido. Válidos: {valid}")
+    return spec
+
+
+def ensure_onnx_rembg_model(
+    model_dir: Path | None = None,
+    model_name: str = DEFAULT_ONNX_MODEL,
+) -> Path:
+    """Garantiza que el modelo ONNX solicitado esté cacheado localmente."""
+    spec = _resolve_onnx_model_spec(model_name)
     target_dir = model_dir or (_REPO_ROOT / ".cache" / "models")
     target_dir.mkdir(parents=True, exist_ok=True)
-    model_path = target_dir / ISNET_MODEL_FILENAME
+    model_path = target_dir / spec.filename
     if model_path.exists() and model_path.stat().st_size > 100_000:
         return model_path
 
-    print(f"[ImageTools] Descargando modelo ONNX de estudio ({ISNET_MODEL_FILENAME})...")
+    print(f"[ImageTools] Descargando modelo ONNX de estudio ({spec.filename})...")
     from video_pipeline.integrations.assets._http import _SafeRedirectHandler, _validate_http_url
 
-    _validate_http_url(ISNET_MODEL_URL)
-    req = urllib.request.Request(ISNET_MODEL_URL, headers={"User-Agent": USER_AGENT})
+    _validate_http_url(spec.url)
+    req = urllib.request.Request(spec.url, headers={"User-Agent": USER_AGENT})
     opener = urllib.request.build_opener(_SafeRedirectHandler())
     tmp_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            dir=target_dir, prefix=".isnet_", suffix=".tmp", delete=False
+            dir=target_dir, prefix=f".{spec.name}_", suffix=".tmp", delete=False
         ) as tmp_fh:
             tmp_path = Path(tmp_fh.name)
-            with opener.open(req, timeout=120.0) as resp:  # noqa: S310
+            with opener.open(req, timeout=180.0) as resp:  # noqa: S310
                 shutil.copyfileobj(resp, tmp_fh, length=1024 * 1024)
         if tmp_path.stat().st_size <= 100_000:
             raise RuntimeError(
@@ -266,9 +417,7 @@ def ensure_onnx_rembg_model(model_dir: Path | None = None) -> Path:
     except urllib.error.URLError as exc:
         if tmp_path is not None and tmp_path.exists():
             tmp_path.unlink(missing_ok=True)
-        raise RuntimeError(
-            f"No se pudo descargar el modelo ONNX desde {ISNET_MODEL_URL}: {exc}"
-        ) from exc
+        raise RuntimeError(f"No se pudo descargar el modelo ONNX desde {spec.url}: {exc}") from exc
     except Exception:
         if tmp_path is not None and tmp_path.exists():
             tmp_path.unlink(missing_ok=True)
@@ -279,7 +428,7 @@ def ensure_onnx_rembg_model(model_dir: Path | None = None) -> Path:
 
 @lru_cache(maxsize=2)
 def _get_onnx_session(model_path_str: str):
-    """Carga y cachea la sesión ONNX Runtime por ruta de modelo (evita recargar 176 MB en lote)."""
+    """Carga y cachea la sesión ONNX Runtime por ruta de modelo (evita recargar en lote)."""
     import onnxruntime as ort
 
     return ort.InferenceSession(model_path_str, providers=["CPUExecutionProvider"])
@@ -288,35 +437,45 @@ def _get_onnx_session(model_path_str: str):
 def remove_background_onnx(
     img: Image.Image,
     model_path: Path | None = None,
+    model_name: str = DEFAULT_ONNX_MODEL,
+    fill_holes: bool = True,
 ) -> Image.Image:
     """
-    Elimina el fondo de retratos, objetos o fotografías ejecutando el modelo de estudio
-    DIS IS-Net (1024x1024) directamente sobre ONNX Runtime en local (cero llamadas a la nube).
+    Elimina el fondo de retratos, productos o fotografías ejecutando el modelo ONNX
+    seleccionado ('birefnet-lite' por defecto, o 'isnet') localmente sobre ONNX Runtime.
     """
+    spec = _resolve_onnx_model_spec(model_name)
     resolved_model = (
-        model_path if (model_path and model_path.exists()) else ensure_onnx_rembg_model()
+        model_path
+        if (model_path and model_path.exists())
+        else ensure_onnx_rembg_model(model_name=spec.name)
     )
     rgba = img.convert("RGBA")
     orig_w, orig_h = rgba.size
 
-    in_w, in_h = ISNET_INPUT_SIZE
+    in_w, in_h = spec.input_size
     resized = rgba.convert("RGB").resize((in_w, in_h), resample=Image.Resampling.BILINEAR)
-    arr = np.asarray(resized, dtype=np.float32)
-    max_val = float(arr.max())
-    if max_val > 0.0:
-        arr = arr / max_val
-    norm = arr - 0.5
+    arr = np.asarray(resized, dtype=np.float32) / 255.0
+    mean = np.array(spec.mean, dtype=np.float32).reshape(1, 1, 3)
+    std = np.array(spec.std, dtype=np.float32).reshape(1, 1, 3)
+    norm = (arr - mean) / std
     tensor = np.transpose(norm, (2, 0, 1))[np.newaxis, :, :, :].astype(np.float32)
 
     sess = _get_onnx_session(str(resolved_model.resolve()))
     input_name = sess.get_inputs()[0].name
     outputs = sess.run(None, {input_name: tensor})
-    pred = np.squeeze(outputs[0])
+    pred = np.squeeze(outputs[-1] if spec.apply_sigmoid else outputs[0]).astype(np.float32)
 
     p_min, p_max = float(pred.min()), float(pred.max())
-    if p_max > p_min:
+    if spec.apply_sigmoid and (p_min < 0.0 or p_max > 1.0):
+        pred = 1.0 / (1.0 + np.exp(-np.clip(pred, -40.0, 40.0)))
+    elif p_max > p_min:
         pred = (pred - p_min) / (p_max - p_min)
+
     mask_u8 = (np.clip(pred, 0.0, 1.0) * 255.0).astype(np.uint8)
+    if fill_holes:
+        mask_u8 = _fill_internal_mask_holes(mask_u8, bg_threshold=240)
+
     mask_img = Image.fromarray(mask_u8, mode="L").resize(
         (orig_w, orig_h), resample=Image.Resampling.LANCZOS
     )
@@ -397,6 +556,9 @@ def process_image_pipeline(
     input_path: Path | str,
     output_path: Path | str,
     remove_bg: str | None = None,
+    bg_model: str = DEFAULT_ONNX_MODEL,
+    fill_holes: bool = True,
+    contiguous: bool = True,
     key_color: str | None = None,
     tolerance: float = 34.0,
     feather: float = 16.0,
@@ -420,10 +582,18 @@ def process_image_pipeline(
 
     if remove_bg == "color":
         img = remove_background_color_key(
-            img, key_color=key_color, tolerance=tolerance, feather=feather
+            img,
+            key_color=key_color,
+            tolerance=tolerance,
+            feather=feather,
+            contiguous=contiguous,
         )
     elif remove_bg == "ai":
-        img = remove_background_onnx(img)
+        img = remove_background_onnx(
+            img,
+            model_name=bg_model,
+            fill_holes=fill_holes,
+        )
     elif remove_bg is not None:
         raise ValueError(f"Modo remove_bg '{remove_bg}' inválido. Usa 'ai' o 'color'.")
 
