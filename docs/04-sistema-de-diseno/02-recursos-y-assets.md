@@ -178,15 +178,16 @@ El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/
 
 El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/video_pipeline/integrations/image/processor.py) (integrado como subcomando `video-pipeline image`) procesa imágenes estáticas, capturas y fotografías de manera 100% local hacia `assets/images/` para utilizarlas en el componente narrativo `image_cutout` o en plantillas HTML:
 
-1. **Eliminación de Fondo (`rembg`) — IA Local ONNX (`isnet-general-use.onnx`, 1024x1024) o Extracción Cromática (`color`):**
-   * `--method ai` *(Defecto)*: Ejecuta el modelo de estudio **DIS IS-Net (`isnet-general-use.onnx`, `1024x1024`)** sobre `onnxruntime` en local (descarga y cachea el modelo una sola vez en `.cache/models/isnet-general-use.onnx`), garantizando nitidez en bordes finos, cabello, hardware y capturas de alta definición 1080p.
-   * `--method color`: Extracción cromática determinista con suavizado de bordes (`--feather`), detectando automáticamente el color de fondo en las 4 esquinas o usando `--color "#ffffff"`, ideal para logos planos, diagramas o capturas con fondo sólido.
+1. **Eliminación de Fondo (`rembg`) — IA Local ONNX (`rmbg-1.4` por defecto, `birefnet-lite`, `isnet`) o Extracción Cromática Contigua (`color`):**
+   * `--method ai` *(Defecto)*: Ejecuta segmentación ONNX local en `.cache/models/` seleccionable mediante `--model`: `rmbg-1.4` *(defecto, BRIA RMBG-1.4 1024x1024, preserva interiores claros como platos/arroz/ropa blanca)*, `birefnet-lite` *(alta precisión en bordes complejos/cabello)* o `isnet` *(DIS IS-Net general)*. Aplica relleno automático de huecos interiores (`--no-fill-holes` para desactivar).
+   * `--method color`: Extracción cromática determinista por inundación contigua desde los bordes (`--non-contiguous` para modo global) con suavizado de bordes (`--feather`), detectando automáticamente el color de fondo en las 4 esquinas o usando `--color "#ffffff"`, ideal para logos planos, diagramas o capturas con fondo sólido sin perforar detalles blancos internos.
    * **Acabado de estudio (Sticker / Cutout):** Soporta `--trim` (ajuste automático al sujeto), `--outline <px>` (borde perimetral uniforme mediante dilatación morfológica) y `--shadow <px>` (sombra paralela difuminada).
    ```bash
-   # Quitar fondo con IA de estudio (IS-Net 1024x1024 por defecto), recortar márgenes y añadir borde + sombra
+   # Quitar fondo con IA local (BRIA RMBG-1.4 por defecto), recortar márgenes y añadir borde + sombra
    uv run video-pipeline image rembg -i foto.jpg -o assets/images/sujeto.png --trim --outline 6 --shadow 10
 
-   # Quitar fondo sólido de un logo o captura y generar sticker limpio
+   # Seleccionar modelo BiRefNet-lite o extracción cromática contigua para logos
+   uv run video-pipeline image rembg -i retrato.jpg -o assets/images/retrato.png --model birefnet-lite --trim
    uv run video-pipeline image rembg -i logo.png -o assets/images/logo_cutout.png -m color --trim --outline 4
    ```
 

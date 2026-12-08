@@ -36,7 +36,7 @@ Directrices maestras de estética limpia, composición CSS/SVG/GSAP y flujo CLI.
 ---
 
 ## 4. Storyboard Multi-Escena (`explainer_scenes_9_16` / `16_9`)
-* **Opciones raíz en `storyboard.json`:** `presentation` (`"standard"` o `"full_bleed"`), `caption_position` (`"hero_top"` 68px para Shorts o `"bottom"`), `brand`, `category`, `atmosphere` (`"sunburst" | "grid" | "clean"`), `ambient_bed` (`drone.wav` + ducking), `music` (`"tension_pulse" | "tech_minimal" | "editorial_warm"` o ruta), `camera_motion` (`true` por defecto), `film_grain`, `voice_polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor`, `loudnorm -14 LUFS`), `words_per_group` (`6`), `emphasis_words`.
+* **Opciones raíz en `storyboard.json`:** `presentation` (`"standard"` o `"full_bleed"`), `caption_position` (`"hero_top"` 68px para Shorts o `"bottom"`), `brand`, `category`, `atmosphere` (`"sunburst" | "grid" | "clean"`), `ambient_bed` (`drone.wav` + ducking), `music` (`"tension_pulse" | "tech_minimal" | "editorial_warm" | "worship_pad" | "commercial_upbeat" | "cinematic_ambient"` o ruta), `camera_motion` (`true` por defecto), `film_grain`, `voice_polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor`, `loudnorm -14 LUFS`), `words_per_group` (`6`), `emphasis_words`.
 * **Por escena:** `cue_word` (alineación automática con Whisper), `accent` (`"primary" | "secondary" | "tertiary" | "warning" | "danger"`), `atmosphere` por escena, `overlays` (`counter_hud`, `callout_tag`, `lower_third`).
 * **33 componentes en `COMPONENT_REGISTRY`:**
   * *Tech UI:* `phone_mockup`, `keyboard_type`, `desktop_monitor`, `file_cards`, `terminal_grid`, `code_spotlight`.

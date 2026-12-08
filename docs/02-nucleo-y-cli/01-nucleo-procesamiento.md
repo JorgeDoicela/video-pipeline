@@ -192,7 +192,7 @@ El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap l
 | Subcomando | Dominio / Módulo | Función |
 | :--- | :--- | :--- |
 | `produce` | `pipeline/orchestrator.py` | Pipeline end-to-end (scaffold, corte, transcripción, storyboard, subtítulos, mezcla, check y render opcional). |
-| `scaffold` | `pipeline/scaffold.py` | Crea un proyecto nuevo desde cualquiera de las 7 plantillas con diseño y perfil de canal. |
+| `scaffold` | `pipeline/scaffold.py` | Crea un proyecto nuevo desde cualquiera de las 9 plantillas con diseño y perfil de canal. |
 | `cut` | `audio/silence.py` | Recorta silencios de audio o video con FFmpeg (`silencedetect` + `concat`). |
 | `transcribe` | `audio/transcribe.py` + `audio/align.py` | Transcribe con `faster-whisper` (`int8`), alineación contra guion (`--script`) y reemplazos de vocabulario técnico. |
 | `captions` | `captions/sync.py` | Agrupa palabras, inyecta subtítulos cinéticos HTML/GSAP y exporta SRT/VTT. |
@@ -200,11 +200,11 @@ El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap l
 | `storyboard` | `scenes/` + `audio/mix.py` | Valida (`--validate`), compila `storyboard.json` en `index.html`/`styles/scenes.css` y mezcla voz, SFX y música con ducking. |
 | `catalog` | `scenes/schemas.py` | Introspección compacta (`catalog [--json]` y `catalog describe <comp...> [--json]`) de plantillas, diseños, SFX y esquemas tipados de los 30 componentes. |
 | `preview-sheet` | `export/preview.py` | Genera una hoja de contacto (`preview_sheet.jpg`) con N fotogramas clave en grid FFmpeg `tile` para revisión visual económica. |
-| `sfx` | `audio/sfx.py` | Verifica o regenera (`--force`) los 15 SFX WAV y 3 camas musicales semilla en `assets/`. |
+| `sfx` | `audio/sfx.py` | Verifica o regenera (`--force`) los 15 SFX WAV y 6 camas musicales semilla en `assets/`. |
 | `check` | `pipeline/orchestrator.py` | Ejecuta `hyperframes check` resolviendo el proyecto de forma agnóstica al CWD (con `--json` guarda log en `.logs/check.log`). |
 | `render` | `pipeline/orchestrator.py` | Ejecuta `hyperframes render` a MP4 y registra el evento en `catalog.jsonl`. |
 | `assets` | `integrations/assets/` | Gestiona iconos Iconify, mapas Natural Earth CC0, audio CC0 y modelos 3D glTF/GLB (`list`, `seed-icons`, `icon`, `map`, `audio`, `model`, `seed-models`). |
-| `image` | `integrations/image/` | Quita fondo (`rembg` IS-Net ONNX o color), recorta (`crop`) y convierte (`convert`). |
+| `image` | `integrations/image/` | Quita fondo (`rembg` BRIA RMBG-1.4 / BiRefNet-lite / IS-Net ONNX o color contiguo), recorta (`crop`) y convierte (`convert`). |
 | `manim` | `integrations/manim/` | Diagnóstico, presets, biblioteca semilla, creación y renderizado de escenas Manim (`doctor`, `presets`, `seed`, `list`, `new`, `render`). |
 | `genai` | `integrations/genai/` | Conector opcional Google Gemini API (`doctor`, `models`, `image`, `video`, `tts`, `music`) con `--quality draft|prod` y caché SHA-256 (`--no-cache`/`--force`). |
 | `export-nle` | `export/` | Empaqueta clips por escena, capas alfa ProRes/WebM, stems WAV, subtítulos y `timeline.fcpxml`. |
@@ -240,7 +240,7 @@ El subcomando `storyboard` compila un guion declarativo `storyboard.json` en esc
 * **Cámara virtual, textura cinematográfica y Tree-Shaking CSS:** `camera_motion: true` aplica un push-in determinista sobre `#scenes-stage`, `film_grain: true` activa viñeta radial profunda y grano sutil (`data-film-grain="true"`), y `build_scenes_css()` inyecta únicamente el CSS de los componentes utilizados en el storyboard.
 * **Generación automática semántica (`build_storyboard_from_transcript`):** Construye un `storyboard.json` editable desde los segmentos de `transcript.json` mediante `--auto-storyboard`, eligiendo componentes según el contenido.
 * **Atmósfera y color dinámicos por escena:** Cada escena puede conmutar `atmosphere` (`sunburst`, `grid`, `clean`) y `accent` (`primary`, `danger`, `secondary`, `warning`, `tertiary` o color hex), con cortes `snap`, `zoom_in`, `slide_up`.
-* **Mezcla procedural de 15 SFX, limpieza vocal y bases musicales con ducking (`src/video_pipeline/audio/mix.py`):** Posiciona los 15 SFX base y cualquier `.wav` personalizado autodescubierto en `assets/audio/` (importable y normalizable a WAV 48 kHz 16-bit con `assets audio <nombre> --file <ruta>|--url <url>|--freesound <consulta> --type sfx|music`), soporta sub-eventos intra-escena y supresión por escena (`sfx: "none"` o `--no-sfx`) con `adelay`, aplica opcionalmente la cadena de limpieza vocal de estudio `--voice-polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor` y `loudnorm=I=-14:TP=-1.5:LRA=11`) antes del *sidechain*, y mezcla `--music` (presets `tension_pulse`, `tech_minimal`, `editorial_warm` o cualquier pista `.wav` personalizada en `assets/music/` referenciada por slug) o `--ambient-bed` (`drone.wav`) aplicando *ducking* automático con `sidechaincompress` y `alimiter=limit=0.95`. También vincula automáticamente la pista de audio en plantillas sin storyboard (`talking_head_9_16`, `talking_head_16_9`, etc.).
+* **Mezcla procedural de 15 SFX, limpieza vocal y bases musicales con ducking (`src/video_pipeline/audio/mix.py`):** Posiciona los 15 SFX base y cualquier `.wav` personalizado autodescubierto en `assets/audio/` (importable y normalizable a WAV 48 kHz 16-bit con `assets audio <nombre> --file <ruta>|--url <url>|--freesound <consulta> --type sfx|music`), soporta sub-eventos intra-escena y supresión por escena (`sfx: "none"` o `--no-sfx`) con `adelay`, aplica opcionalmente la cadena de limpieza vocal de estudio `--voice-polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor` y `loudnorm=I=-14:TP=-1.5:LRA=11`) antes del *sidechain*, y mezcla `--music` (presets `tension_pulse`, `tech_minimal`, `editorial_warm`, `worship_pad`, `commercial_upbeat`, `cinematic_ambient` o cualquier pista `.wav` personalizada en `assets/music/` referenciada por slug) o `--ambient-bed` (`drone.wav`) aplicando *ducking* automático con `sidechaincompress` y `alimiter=limit=0.95`. También vincula automáticamente la pista de audio en plantillas sin storyboard (`talking_head_9_16`, `talking_head_16_9`, etc.).
 
 ```bash
 uv run video-pipeline storyboard mi-explainer --mix-sfx
@@ -279,7 +279,7 @@ El paquete [integrations/blender/](../../src/video_pipeline/integrations/blender
 
 ### 5.5. Exportador Modular para Editores NLE (`src/video_pipeline/export/`)
 
-El paquete [export/](../../src/video_pipeline/export/) empaqueta cualquier proyecto renderizado (las 7 plantillas base y composiciones full-bleed) en un directorio autocontenido `<proyecto>/export_nle/` listo para importar en DaVinci Resolve (Free y Studio), Adobe Premiere Pro y Final Cut Pro:
+El paquete [export/](../../src/video_pipeline/export/) empaqueta cualquier proyecto renderizado (las 9 plantillas base y composiciones full-bleed) en un directorio autocontenido `<proyecto>/export_nle/` listo para importar en DaVinci Resolve (Free y Studio), Adobe Premiere Pro y Final Cut Pro:
 
 | Artefacto | Descripcion tecnica |
 | :--- | :--- |

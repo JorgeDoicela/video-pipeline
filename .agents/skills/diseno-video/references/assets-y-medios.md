@@ -14,9 +14,10 @@ Leer este documento cuando se incorporen iconos, mapas, audio CC0, recortes de i
   uv run --no-sync video-pipeline assets audio cine_hit --file ./mi_impacto.mp3 --type sfx
   uv run --no-sync video-pipeline assets audio shutter_org --freesound "camera shutter" --type sfx
   ```
-* **Eliminación de fondo (IA local ONNX IS-Net 1024x1024), recorte y conversión (`assets/images/`):**
+* **Eliminación de fondo (IA local ONNX `--model rmbg-1.4` por defecto, `birefnet-lite`, `isnet`, relleno automático de huecos `--no-fill-holes` y extracción cromática contigua `-m color` / `--non-contiguous`), recorte y conversión (`assets/images/`):**
   ```bash
   uv run --no-sync video-pipeline image rembg -i foto.jpg -o assets/images/sujeto.png --trim --outline 6 --shadow 10
+  uv run --no-sync video-pipeline image rembg -i logo.png -o assets/images/logo.png -m color --trim
   uv run --no-sync video-pipeline image crop -i captura.png -o assets/images/captura.webp --aspect 9:16 --width 1080 --height 1920
   uv run --no-sync video-pipeline image convert -i raw.png -o assets/images/opt.webp --width 840 --quality 92
   ```
