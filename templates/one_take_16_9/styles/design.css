@@ -1,0 +1,290 @@
+/* @theme:start */
+      /* Design: cinematic | Theme: dark_violet | Layout: standard */
+      :root {
+        --design-slug: "cinematic";
+        --theme-slug: "dark_violet";
+        --layout-slug: "standard";
+        --bg: #09090b;
+        --bg-gradient: radial-gradient(circle at 50% 20%, rgba(167, 139, 250, 0.14) 0%, transparent 70%);
+        --surface: rgba(24, 24, 27, 0.90);
+        --surface-elevated: rgba(255, 255, 255, 0.04);
+        --border: rgba(167, 139, 250, 0.26);
+        --border-strong: rgba(167, 139, 250, 0.65);
+        --divider: rgba(255, 255, 255, 0.08);
+        --shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+        --text-primary: #fafafa;
+        --text-secondary: #e4e4e7;
+        --text-muted: #a1a1aa;
+        --title-gradient: linear-gradient(135deg, #fafafa 40%, #a78bfa 100%);
+        --font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+        --accent-primary: #a78bfa;
+        --accent-primary-soft: rgba(167, 139, 250, 0.14);
+        --accent-primary-glow: rgba(167, 139, 250, 0.35);
+        --accent-secondary: #34d399;
+        --accent-secondary-soft: rgba(52, 211, 153, 0.14);
+        --accent-tertiary: #f472b6;
+        --accent-warning: #fbbf24;
+        --accent-danger: #fb7185;
+        --node-fill: #18181b;
+        --cable-idle: #3f3f46;
+        --caption-bg: transparent;
+        --caption-text: #fafafa;
+        --caption-active: #a78bfa;
+        --caption-shadow: 0 4px 20px rgba(0, 0, 0, 0.9);
+        --caption-glow: 0 0 16px #a78bfa;
+        /* Tokens estructurales de Diseño Macro y Layout */
+        --radius-lg: 28px;
+        --radius-md: 16px;
+        --radius-sm: 999px;
+        --border-width: 1px;
+        --panel-backdrop: blur(24px);
+        --stage-padding: 80px 100px;
+        --stage-gap: 40px;
+        --split-columns: 1fr 1fr;
+        --header-align: left;
+        --caption-bottom: 220px;
+        --caption-size: 52px;
+        /* Alias de compatibilidad con plantillas existentes */
+        --card: var(--surface);
+        --card-bg: var(--surface);
+        --panel-bg: var(--surface);
+        --border-color: var(--border);
+        --card-border: var(--border);
+        --panel-border: var(--border);
+        --text: var(--text-primary);
+        --text-sub: var(--text-muted);
+        --text-code: var(--text-secondary);
+        --cyan: var(--accent-primary);
+        --cyan-glow: var(--accent-primary-glow);
+        --green: var(--accent-secondary);
+        --purple: var(--accent-tertiary);
+        --gold: var(--accent-warning);
+        --red: var(--accent-danger);
+      }
+      /* @theme:end */
+
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background-color: var(--bg);
+        font-family: var(--font-sans);
+        color: var(--text-primary);
+        position: relative;
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        background: var(--bg);
+        overflow: hidden;
+      }
+
+      .atmosphere-bg {
+        position: absolute;
+        inset: 0;
+        background: var(--bg-gradient);
+        pointer-events: none;
+      }
+
+      #atmosphere-rays {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 2400px;
+        height: 1600px;
+        margin-left: -1200px;
+        margin-top: -800px;
+        background:
+          radial-gradient(ellipse 42% 40% at 30% 34%, var(--accent-primary-glow) 0%, transparent 68%),
+          radial-gradient(ellipse 38% 36% at 72% 66%, var(--accent-secondary-soft) 0%, transparent 70%);
+        filter: blur(72px);
+        opacity: 0.72;
+        pointer-events: none;
+        display: none;
+      }
+      #atmosphere-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, var(--divider) 1px, transparent 1px),
+          linear-gradient(to bottom, var(--divider) 1px, transparent 1px);
+        background-size: 64px 64px;
+        -webkit-mask-image: radial-gradient(ellipse 76% 68% at 50% 48%, rgba(0, 0, 0, 0.85) 0%, transparent 78%);
+        mask-image: radial-gradient(ellipse 76% 68% at 50% 48%, rgba(0, 0, 0, 0.85) 0%, transparent 78%);
+        pointer-events: none;
+        display: none;
+      }
+      #root[data-atmosphere="sunburst"] #atmosphere-rays,
+      #root:not([data-atmosphere]) #atmosphere-rays {
+        display: block;
+      }
+      #root[data-atmosphere="grid"] #atmosphere-grid {
+        display: block;
+      }
+
+      #progress-bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 6px;
+        background: var(--accent-primary);
+        transform-origin: left center;
+        z-index: 40;
+      }
+
+      #scenes-stage {
+        position: absolute;
+        inset: 0;
+        padding: 72px 140px 180px 140px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+      }
+
+      .scene-node {
+        position: absolute;
+        inset: 72px 140px 180px 140px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .scene-header {
+        width: 100%;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .hook-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: transparent;
+        border: none;
+        padding: 0;
+        color: var(--accent-primary);
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .scene-headline {
+        font-size: 58px;
+        font-weight: 900;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        text-transform: uppercase;
+        text-shadow: 0 6px 28px var(--accent-primary-glow);
+      }
+
+      .scene-body {
+        width: 100%;
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Subtítulos Cinéticos */
+      #caption-zone {
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        bottom: var(--caption-bottom);
+        display: flex;
+        justify-content: center;
+        z-index: 30;
+        pointer-events: none;
+      }
+      /* @caption-style:start */
+      /* Caption Style: minimal_clean */
+      .caption-phrase {
+        display: inline-block;
+        max-width: 780px;
+        text-wrap: balance;
+        background: transparent;
+        padding: 0;
+        border: none;
+      }
+      #root[data-width="1920"] .caption-phrase {
+        max-width: 1180px;
+      }
+      .word {
+        display: inline-block;
+        opacity: 0.4;
+        color: var(--caption-text);
+        margin: 0 4px;
+      }
+      .word.active {
+        opacity: 1;
+        color: var(--caption-active);
+        text-shadow: var(--caption-shadow);
+      }
+      .word.word-emphasis.active {
+        color: var(--accent-secondary);
+        opacity: 1;
+        background: transparent;
+        border: none;
+        padding: 0;
+        text-shadow: var(--caption-shadow);
+      }
+      /* @caption-style:end */
+      /* @design-system:start */
+      /* Macro Design: cinematic | Layout: standard */
+      h1, h2, .main-title, .scene-headline, .ng-quote-text, .quote-text {
+        font-family: var(--font-display);
+      }
+      .panel, #main-card {
+        border-radius: var(--radius-lg);
+        border: var(--border-width) solid var(--border);
+        box-shadow: var(--shadow);
+        backdrop-filter: var(--panel-backdrop);
+      }
+      .badge, .hook-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: transparent;
+        border: none;
+        padding: 0;
+        color: var(--accent-primary);
+        font-weight: 800;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+      .badge svg, .hook-badge svg {
+        background: transparent;
+        border: none;
+        padding: 0;
+      }
+      .split-stage {
+        grid-template-columns: var(--split-columns);
+        gap: var(--stage-gap);
+      }
+      .caption-bar {
+        bottom: var(--caption-bottom);
+        font-size: var(--caption-size);
+      }
+      .lower-third {
+        left: 80px;
+        right: auto;
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius-md);
+      }
+      /* @design-system:end */

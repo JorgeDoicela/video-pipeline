@@ -6,6 +6,7 @@ import argparse
 from pathlib import Path
 
 from video_pipeline.audio.beats import analyze_audio_rhythm, save_beat_analysis
+from video_pipeline.audio.mix import mix_from_manifest
 from video_pipeline.audio.sfx import (
     MUSIC_GENERATORS,
     SFX_GENERATORS,
@@ -30,6 +31,7 @@ from video_pipeline.captions.sync import (
 )
 from video_pipeline.cli.commands._common import WHISPER_MODELS
 from video_pipeline.design.facade import CAPTION_STYLES, DEFAULT_CAPTION_STYLE
+from video_pipeline.domain.runtime import resolve_project_dir
 
 
 def register_cut_arguments(parser: argparse.ArgumentParser) -> None:
@@ -178,6 +180,16 @@ def handle_beats(args: argparse.Namespace) -> None:
         )
 
 
+def handle_mix(args: argparse.Namespace) -> None:
+    project_dir = resolve_project_dir(args.project) if args.project else None
+    mix_from_manifest(
+        args.manifest,
+        args.output,
+        project_dir=project_dir,
+        duration_override=args.duration,
+    )
+
+
 def register(subparsers: argparse._SubParsersAction) -> None:
     p_caps = subparsers.add_parser(
         "captions", help="Generar y sincronizar subtítulos desde transcript.json"
@@ -209,3 +221,25 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_beats.add_argument("-i", "--input", required=True, help="Ruta al archivo de audio o video")
     p_beats.add_argument("-o", "--output", help="Ruta al archivo beats.json de salida")
     p_beats.set_defaults(_handler=handle_beats)
+
+    p_mix = subparsers.add_parser(
+        "mix",
+        help="Mezclar voz, música con sidechain ducking y eventos SFX desde un manifiesto JSON (-14 LUFS)",
+    )
+    p_mix.add_argument(
+        "-m",
+        "--manifest",
+        required=True,
+        help="Ruta al archivo JSON de mezcla (ej. audio_mix.json)",
+    )
+    p_mix.add_argument(
+        "-o", "--output", required=True, help="Ruta al archivo WAV maestro de salida"
+    )
+    p_mix.add_argument("-p", "--project", help="Proyecto opcional para resolver assets en cascada")
+    p_mix.add_argument(
+        "--duration",
+        type=float,
+        default=None,
+        help="Sobrescribir la duración total definida en el manifiesto (segundos)",
+    )
+    p_mix.set_defaults(_handler=handle_mix)

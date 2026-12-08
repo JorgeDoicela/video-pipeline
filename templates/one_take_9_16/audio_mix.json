@@ -1,0 +1,16 @@
+{
+  "duration": 12.0,
+  "target_lufs": -14.0,
+  "music": {
+    "src": "tech_minimal",
+    "gain_db": -16.0,
+    "fade_in": 0.4,
+    "fade_out": 1.2,
+    "ducking": true
+  },
+  "sfx": [
+    { "name": "whoosh", "at": 2.4, "gain_db": -12.0 },
+    { "name": "whoosh", "at": 5.8, "gain_db": -12.0 },
+    { "name": "sub_hit", "at": 8.6, "gain_db": -10.0 }
+  ]
+}

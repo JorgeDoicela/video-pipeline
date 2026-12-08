@@ -12,6 +12,30 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from video_pipeline.audio.mix import resolve_ffmpeg
+from video_pipeline.domain.runtime import REPO_ROOT
+
+
+def _resolve_drawtext_fontfile() -> str | None:
+    """Resuelve una fuente TTF/OTF local para evitar dependencia de Fontconfig en Windows/Linux."""
+    candidates: list[Path] = []
+    fonts_dir = REPO_ROOT / "assets" / "fonts"
+    if fonts_dir.is_dir():
+        candidates.extend(sorted(fonts_dir.glob("*.ttf")))
+        candidates.extend(sorted(fonts_dir.glob("*.otf")))
+    candidates.extend(
+        [
+            Path("C:/Windows/Fonts/segoeui.ttf"),
+            Path("C:/Windows/Fonts/arial.ttf"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+            Path("/usr/share/fonts/TTF/DejaVuSans.ttf"),
+            Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+        ]
+    )
+    for cand in candidates:
+        if cand.is_file():
+            # Escapar ':' y '\' según sintaxis de filtro FFmpeg drawtext
+            return str(cand).replace("\\", "/").replace(":", r"\:")
+    return None
 
 
 @dataclass(frozen=True)
@@ -140,6 +164,7 @@ def build_preview_sheet_command(
     *,
     cols: int = 2,
     width: int = 1280,
+    stamp_timestamps: bool = False,
 ) -> tuple[list[str], str]:
     """Construye el comando FFmpeg que extrae N frames por seek rápido y los une en 1 grid."""
     if not times or len(times) > MAX_PREVIEW_FRAMES:
@@ -166,10 +191,20 @@ def build_preview_sheet_command(
 
     filter_parts: list[str] = []
     stream_labels: list[str] = []
-    for idx in range(n):
+    for idx, t in enumerate(times):
         lbl = f"v{idx}"
+        stamp_filter = ""
+        if stamp_timestamps:
+            label_text = f"t={t:.2f}s".replace(":", r"\:")
+            font_spec = _resolve_drawtext_fontfile()
+            font_arg = f"fontfile='{font_spec}':" if font_spec else ""
+            stamp_filter = (
+                f",drawtext={font_arg}text='{label_text}':x=10:y=10:fontsize=20:"
+                "fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=5"
+            )
         filter_parts.append(
-            f"[{idx}:v]trim=end_frame=1,setpts=PTS-STARTPTS,scale={cell_width}:-2:flags=lanczos,setsar=1[{lbl}]"
+            f"[{idx}:v]trim=end_frame=1,setpts=PTS-STARTPTS,"
+            f"scale={cell_width}:-2:flags=lanczos,setsar=1{stamp_filter}[{lbl}]"
         )
         stream_labels.append(f"[{lbl}]")
 
@@ -204,6 +239,7 @@ def generate_preview_sheet(
     count: int = 4,
     cols: int = 2,
     width: int = 1280,
+    stamp_timestamps: bool = False,
 ) -> PreviewSheetResult:
     """Genera una hoja de contacto única para inspección visual rápida y económica."""
     ffmpeg_bin = resolve_ffmpeg()
@@ -225,6 +261,7 @@ def generate_preview_sheet(
         selected_times,
         cols=cols,
         width=width,
+        stamp_timestamps=stamp_timestamps,
     )
     proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
     if proc.returncode != 0:

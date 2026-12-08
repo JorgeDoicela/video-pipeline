@@ -28,7 +28,10 @@ from video_pipeline.domain.paths import (
 )
 from video_pipeline.domain.profiles import AVAILABLE_TEMPLATES, load_profile
 from video_pipeline.domain.runtime import REPO_ROOT
-from video_pipeline.scenes.asset_sync import sync_three_vendor_assets
+from video_pipeline.scenes.asset_sync import (
+    sync_gsap_vendor_assets,
+    sync_three_vendor_assets,
+)
 
 
 def sanitize_project_name(name: str) -> str:
@@ -178,6 +181,8 @@ def create_project(
 
     if effective_template in {"cinema_full_bleed_16_9", "cinema_full_bleed_9_16"}:
         sync_three_vendor_assets(target_path, include_addons=True)
+    elif effective_template in {"one_take_16_9", "one_take_9_16"}:
+        sync_gsap_vendor_assets(target_path, include_camera=True)
 
     # Actualizar metadatos del proyecto en package.json antes de aplicar el estado de diseño
     pkg_file = target_path / "package.json"

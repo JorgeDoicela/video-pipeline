@@ -12,7 +12,7 @@ from video_pipeline.domain.paths import (
     find_asset_in_cascade,
     resolve_asset_search_dirs,
 )
-from video_pipeline.domain.runtime import REPO_ROOT
+from video_pipeline.domain.runtime import REPO_ROOT, resolve_gsap_vendor
 from video_pipeline.scenes.components.media_3d import (
     _resolve_blender_clip_filename,
     _resolve_manim_clip_filename,
@@ -167,27 +167,62 @@ def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool
 
 def _find_local_motion_path_plugin(repo_root: Path) -> Path | None:
     """Localiza MotionPathPlugin.min.js dentro de node_modules local (HyperFrames o GSAP)."""
-    direct_candidates = [
-        repo_root / "node_modules" / "gsap" / "dist" / "MotionPathPlugin.min.js",
-        repo_root
-        / "node_modules"
-        / "hyperframes"
-        / "dist"
-        / "vendor"
-        / "npm"
-        / "gsap@3.15.0"
-        / "dist"
-        / "MotionPathPlugin.min.js",
-    ]
-    for candidate in direct_candidates:
-        if candidate.is_file():
-            return candidate
-    vendor_npm = repo_root / "node_modules" / "hyperframes" / "dist" / "vendor" / "npm"
-    if vendor_npm.is_dir():
-        for match in sorted(vendor_npm.glob("gsap*/dist/MotionPathPlugin.min.js")):
-            if match.is_file():
-                return match
-    return None
+    return resolve_gsap_vendor("MotionPathPlugin.min.js", repo_root=repo_root)
+
+
+def sync_gsap_vendor_assets(
+    project_dir: Path,
+    *,
+    plugins: tuple[str, ...] | list[str] = (),
+    include_camera: bool = False,
+    repo_root: Path | None = None,
+) -> list[Path]:
+    """
+    Sincroniza `gsap.min.js`, plugins opcionales (ej. `MotionPathPlugin`) y opcionalmente
+    `pipeline-camera.js` hacia `<project_dir>/assets/vendor/` para renderizado offline.
+    """
+    root = repo_root or REPO_ROOT
+    vendor_dir = project_dir / "assets" / "vendor"
+    vendor_dir.mkdir(parents=True, exist_ok=True)
+
+    targets = ["gsap.min.js"]
+    for raw_plugin in plugins:
+        clean = raw_plugin.strip()
+        if not clean:
+            continue
+        fname = clean if clean.endswith(".js") else f"{clean}.min.js"
+        if fname not in targets:
+            targets.append(fname)
+
+    synced: list[Path] = []
+    missing: list[str] = []
+    for fname in targets:
+        src = resolve_gsap_vendor(fname, repo_root=root)
+        dst = vendor_dir / fname
+        if src is not None and src.is_file():
+            _link_or_copy(src, dst)
+            synced.append(dst)
+        elif dst.is_file():
+            synced.append(dst)
+        else:
+            missing.append(fname)
+
+    if missing:
+        raise FileNotFoundError(
+            f"No se encontraron los bundles GSAP ({', '.join(missing)}) en node_modules local. "
+            "Ejecuta 'pnpm install' en la raíz del repositorio antes de sincronizar vendor."
+        )
+
+    if include_camera:
+        cam_src = root / "src" / "video_pipeline" / "scenes" / "js" / "pipeline-camera.js"
+        if not cam_src.is_file():
+            cam_src = REPO_ROOT / "src" / "video_pipeline" / "scenes" / "js" / "pipeline-camera.js"
+        if cam_src.is_file():
+            cam_dst = vendor_dir / "pipeline-camera.js"
+            _link_or_copy(cam_src, cam_dst)
+            synced.append(cam_dst)
+
+    return synced
 
 
 def _sync_motion_path_plugin(project_dir: Path, used_components: set[str]) -> bool:

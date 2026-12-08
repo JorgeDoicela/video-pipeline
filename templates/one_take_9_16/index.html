@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>One-Take Modular 9:16</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles/design.css" data-pipeline-css="design" />
+    <link rel="stylesheet" href="styles/one-take.css" />
+    <script src="./assets/vendor/gsap.min.js"></script>
+    <script src="./assets/vendor/pipeline-camera.js"></script>
+  </head>
+  <body>
+    <div
+      id="stage"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="12"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div id="camera-world" data-layout-allow-overflow>
+        <div class="world-tile" data-layout-ignore>
+          <div class="tile-card">
+            <div class="tile-metric">01</div>
+            <div class="tile-label">Macro inicial</div>
+          </div>
+        </div>
+        <div class="world-tile" data-layout-ignore>
+          <div class="tile-card">
+            <div class="tile-metric">30 fps</div>
+            <div class="tile-label">Render determinista</div>
+          </div>
+        </div>
+        <div class="world-tile" data-layout-ignore>
+          <div class="tile-card">
+            <div class="tile-metric">9:16</div>
+            <div class="tile-label">Cámara vertical</div>
+          </div>
+        </div>
+
+        <div class="world-tile" data-layout-ignore>
+          <div class="tile-card">
+            <div class="tile-metric">GSAP</div>
+            <div class="tile-label">Timeline pausado</div>
+          </div>
+        </div>
+        <div class="world-tile hero-tile">
+          <div class="eyebrow" data-layout-ignore>ONE-TAKE MOTION</div>
+          <h1 class="hero-title">Una sola cámara continua</h1>
+          <p class="hero-subtitle" data-layout-ignore>
+            Zoom macro, UI interactiva y mosaico expandido sin cortes.
+          </p>
+        </div>
+        <div class="world-tile" data-layout-ignore>
+          <div class="tile-card">
+            <div class="tile-metric">-14 LUFS</div>
+            <div class="tile-label">Mezcla declarativa</div>
+          </div>
+        </div>
+
+        <div class="world-tile" data-layout-ignore>
+          <div class="tile-card">
+            <div class="tile-metric">02</div>
+            <div class="tile-label">Zoom-out fluido</div>
+          </div>
+        </div>
+        <div class="world-tile" data-layout-ignore>
+          <div class="tile-card">
+            <div class="tile-metric">WCAG AA</div>
+            <div class="tile-label">Contraste verificado</div>
+          </div>
+        </div>
+        <div class="world-tile" data-layout-ignore>
+          <div class="tile-card">
+            <div class="tile-metric">03</div>
+            <div class="tile-label">Cierre de marca</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="outro-layer">
+        <div id="outro-brand">video-pipeline</div>
+        <div id="outro-claim">Producción audiovisual determinista.</div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+        window.__timelines["main"] = tl;
+
+        const cam = window.__vpCamera.createOneTakeCamera(tl, "#camera-world", {
+          width: 1080,
+          height: 1920,
+        });
+
+        cam.setFocus({ cx: 1620, cy: 2880, scale: 1.75 });
+        tl.from(".hero-title", { opacity: 0, y: 24, duration: 0.7, ease: "power3.out" }, 0.15);
+        tl.from(".hero-subtitle", { opacity: 0, y: 18, duration: 0.6, ease: "power3.out" }, 0.65);
+
+        cam.focusOn({
+          cx: 1620,
+          cy: 2880,
+          scale: 1.0,
+          at: 2.4,
+          duration: 1.1,
+          ease: "expo.inOut",
+          blurPeak: 3.5,
+        });
+
+        cam.focusOn({
+          cx: 1620,
+          cy: 2880,
+          scale: 0.34,
+          at: 5.8,
+          duration: 1.4,
+          ease: "power3.inOut",
+          blurPeak: 2.5,
+        });
+
+        tl.to("#camera-world", { opacity: 0, duration: 0.35, ease: "power2.in" }, 8.45);
+        tl.fromTo(
+          "#outro-layer",
+          { opacity: 0 },
+          { opacity: 1, duration: 0.55, ease: "power2.out", immediateRender: false },
+          8.6
+        );
+        tl.fromTo(
+          "#outro-brand",
+          { opacity: 0, y: 26 },
+          { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", immediateRender: false },
+          8.85
+        );
+        tl.fromTo(
+          "#outro-claim",
+          { opacity: 0, y: 18 },
+          { opacity: 1, y: 0, duration: 0.55, ease: "power3.out", immediateRender: false },
+          9.25
+        );
+
+        tl.to({}, { duration: 0.01 }, 11.99);
+        tl.seek(0);
+      })();
+    </script>
+  </body>
+</html>

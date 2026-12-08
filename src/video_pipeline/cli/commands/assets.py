@@ -16,7 +16,10 @@ from video_pipeline.integrations.assets import (
     list_local_assets,
     prepare_video_for_hyperframes,
 )
-from video_pipeline.scenes.asset_sync import sync_three_vendor_assets
+from video_pipeline.scenes.asset_sync import (
+    sync_gsap_vendor_assets,
+    sync_three_vendor_assets,
+)
 
 
 def register_assets_subparsers(
@@ -178,6 +181,25 @@ def register_assets_subparsers(
         help="Omitir addons de carga glTF (GLTFLoader, BufferGeometryUtils, SkeletonUtils)",
     )
 
+    p_sync_vendor = sub.add_parser(
+        "sync-vendor",
+        help="Sincronizar gsap.min.js y plugins GSAP locales en <proyecto>/assets/vendor/ para render offline",
+    )
+    p_sync_vendor.add_argument(
+        "project",
+        help="Ruta o slug del proyecto destino (resuelto contra VIDEO_PIPELINE_WORKSPACE)",
+    )
+    p_sync_vendor.add_argument(
+        "--plugins",
+        default="",
+        help="Lista opcional de plugins GSAP separados por coma (ej. 'MotionPathPlugin')",
+    )
+    p_sync_vendor.add_argument(
+        "--camera",
+        action="store_true",
+        help="Incluir también el runtime determinista pipeline-camera.js (createOneTakeCamera)",
+    )
+
     p_seed_models = sub.add_parser(
         "seed-models",
         help="Generar los 6 modelos 3D universales base (.glb) en assets/models/ usando Blender headless",
@@ -230,6 +252,17 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
         print(
             f"[Assets:3D] {len(synced)} archivos Three.js sincronizados en {target_dir / 'assets' / 'vendor'}"
         )
+    elif act == "sync-vendor":
+        target_dir = resolve_project_dir(args.project)
+        plugins = [p.strip() for p in (args.plugins or "").split(",") if p.strip()]
+        synced = sync_gsap_vendor_assets(
+            target_dir,
+            plugins=plugins,
+            include_camera=bool(getattr(args, "camera", False)),
+        )
+        print(
+            f"[Assets:Vendor] {len(synced)} archivos GSAP sincronizados en {target_dir / 'assets' / 'vendor'}"
+        )
     elif act == "map":
         fetch_map(
             country_queries=args.country,
@@ -240,21 +273,6 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
             project=proj_arg,
             channel=ch_arg,
             workspace_root=ws_arg,
-        )
-    elif act == "prep-video":
-        prepare_video_for_hyperframes(
-            args.input,
-            args.output,
-            fps=args.fps,
-            gop=args.gop,
-            strip_audio=not args.keep_audio,
-            crf=args.crf,
-        )
-    elif act == "sync-3d":
-        target_dir = resolve_project_dir(args.project)
-        synced = sync_three_vendor_assets(target_dir, include_addons=not args.no_addons)
-        print(
-            f"[Assets:3D] {len(synced)} archivos Three.js sincronizados en {target_dir / 'assets' / 'vendor'}"
         )
     elif act == "audio":
         fetch_audio_cc0(
@@ -269,21 +287,6 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
             channel=ch_arg,
             workspace_root=ws_arg,
         )
-    elif act == "prep-video":
-        prepare_video_for_hyperframes(
-            args.input,
-            args.output,
-            fps=args.fps,
-            gop=args.gop,
-            strip_audio=not args.keep_audio,
-            crf=args.crf,
-        )
-    elif act == "sync-3d":
-        target_dir = resolve_project_dir(args.project)
-        synced = sync_three_vendor_assets(target_dir, include_addons=not args.no_addons)
-        print(
-            f"[Assets:3D] {len(synced)} archivos Three.js sincronizados en {target_dir / 'assets' / 'vendor'}"
-        )
     elif act == "model":
         fetch_model(
             name=args.name,
@@ -295,21 +298,6 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
             project=proj_arg,
             channel=ch_arg,
             workspace_root=ws_arg,
-        )
-    elif act == "prep-video":
-        prepare_video_for_hyperframes(
-            args.input,
-            args.output,
-            fps=args.fps,
-            gop=args.gop,
-            strip_audio=not args.keep_audio,
-            crf=args.crf,
-        )
-    elif act == "sync-3d":
-        target_dir = resolve_project_dir(args.project)
-        synced = sync_three_vendor_assets(target_dir, include_addons=not args.no_addons)
-        print(
-            f"[Assets:3D] {len(synced)} archivos Three.js sincronizados en {target_dir / 'assets' / 'vendor'}"
         )
 
 

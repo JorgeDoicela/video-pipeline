@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 import tempfile
 import urllib.error
 import urllib.request
@@ -36,6 +37,7 @@ import numpy as np
 from PIL import Image, ImageFilter, ImageOps
 
 from video_pipeline.domain.runtime import REPO_ROOT as _REPO_ROOT
+from video_pipeline.domain.runtime import resolve_ffmpeg
 
 
 @dataclass(frozen=True)
@@ -619,3 +621,54 @@ def process_image_pipeline(
     out = save_image(img, output_path, quality=quality)
     print(f"[ImageTools] Procesada: {out} ({img.width}x{img.height}px, {img.mode})")
     return out
+
+
+def extract_video_frame(
+    video_path: Path | str,
+    output_path: Path | str,
+    *,
+    at_seconds: float = 0.0,
+    width: int | None = None,
+    quality: int = 2,
+) -> Path:
+    """
+    Extrae un fotograma exacto de un clip de video (.mp4/.mov/.webm) mediante FFmpeg
+    para reutilizarlo como avatar, portada o referencia visual.
+    """
+    src = Path(video_path)
+    if not src.is_file():
+        raise FileNotFoundError(f"No se encontró el video fuente: '{src}'.")
+    if at_seconds < 0:
+        raise ValueError(f"El instante --at debe ser >= 0 (recibido: {at_seconds}).")
+    if width is not None and width <= 0:
+        raise ValueError(f"El ancho --width debe ser positivo (recibido: {width}).")
+
+    dest = Path(output_path)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg_bin = resolve_ffmpeg()
+
+    cmd: list[str] = [ffmpeg_bin, "-y"]
+    if at_seconds > 0:
+        cmd.extend(["-ss", f"{at_seconds:.3f}"])
+    cmd.extend(["-i", str(src), "-frames:v", "1", "-update", "1"])
+    if width is not None:
+        cmd.extend(["-vf", f"scale={width}:-2"])
+    if dest.suffix.lower() in {".jpg", ".jpeg"}:
+        cmd.extend(["-q:v", str(max(1, min(31, int(quality))))])
+    cmd.append(str(dest))
+
+    try:
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    except subprocess.CalledProcessError as exc:
+        err_tail = (exc.stderr or b"").decode("utf-8", errors="replace").strip().splitlines()[-6:]
+        detail = "\n".join(err_tail) if err_tail else str(exc)
+        raise RuntimeError(
+            f"Error de FFmpeg extrayendo fotograma de '{src.name}':\n{detail}"
+        ) from exc
+
+    if not dest.is_file() or dest.stat().st_size == 0:
+        raise RuntimeError(
+            f"FFmpeg no generó el fotograma solicitado en t={at_seconds:.3f}s para '{src.name}'."
+        )
+    print(f"[ImageTools] Fotograma extraído (t={at_seconds:.2f}s) -> {dest}")
+    return dest

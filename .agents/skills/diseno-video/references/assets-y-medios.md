@@ -27,10 +27,15 @@ Leer este documento cuando se incorporen iconos, mapas, audio CC0, recortes de i
   uv run --no-sync video-pipeline assets model mi_modelo --blender-script script_bpy.py
   uv run --no-sync video-pipeline assets model cordero --file ruta/al/cordero.blend --decimate 0.5
   ```
+* **Extracción de fotogramas desde video (`assets/images/`):**
+  `uv run --no-sync video-pipeline image frame -i clip.mp4 --at 0.0 -o assets/images/avatar.jpg [--width 512]`
 * **Normalización de video para HyperFrames (`assets/videos/*.mp4`):**
   `uv run --no-sync video-pipeline assets prep-video -i clip_24fps.mp4 [-o salida.mp4] [--fps 30] [--gop 30] [--keep-audio]`
-* **Runtime Three.js offline (`assets/vendor/`):**
+* **Runtime Three.js y GSAP offline (`assets/vendor/`):**
   `uv run --no-sync video-pipeline assets sync-3d <proyecto> [--no-addons]`
+  `uv run --no-sync video-pipeline assets sync-vendor <proyecto> [--plugins MotionPathPlugin] [--camera]`
+* **Mezcla declarativa de audio (`audio_mix.json` -> WAV 48kHz -14 LUFS con sidechain ducking + SFX):**
+  `uv run --no-sync video-pipeline mix -m audio_mix.json -o assets/audio/master_audio.wav [-p <proyecto>] [--duration <seg>]`
 * **Inventario local (con soporte multi-negocio):**
   `uv run --no-sync video-pipeline assets list [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]`
 

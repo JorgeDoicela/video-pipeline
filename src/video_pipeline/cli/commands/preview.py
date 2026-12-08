@@ -4,25 +4,43 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 from video_pipeline.domain.runtime import resolve_project_dir
 from video_pipeline.export.preview import generate_preview_sheet, parse_times_argument
 
 
 def handle_preview_sheet(args: argparse.Namespace) -> None:
-    p_dir = resolve_project_dir(args.project).resolve()
-    if not p_dir.is_dir():
-        raise FileNotFoundError(f"El directorio del proyecto '{p_dir}' no existe.")
+    explicit_video = getattr(args, "video", None)
+    raw_project = getattr(args, "project", None)
+
+    if raw_project:
+        candidate = Path(raw_project)
+        if candidate.is_file() and candidate.suffix.lower() in {".mp4", ".mov", ".webm", ".mkv"}:
+            p_dir = candidate.resolve().parent
+            explicit_video = str(candidate.resolve())
+        else:
+            p_dir = resolve_project_dir(raw_project).resolve()
+            if not p_dir.is_dir():
+                raise FileNotFoundError(f"El directorio del proyecto '{p_dir}' no existe.")
+    elif explicit_video:
+        vid_path = Path(explicit_video).resolve()
+        if not vid_path.is_file():
+            raise FileNotFoundError(f"Video no encontrado: '{vid_path}'.")
+        p_dir = vid_path.parent
+    else:
+        raise ValueError("Debes indicar un proyecto o pasar --mp4 / --video <ruta.mp4>.")
 
     times = parse_times_argument(args.times) if args.times else None
     result = generate_preview_sheet(
         p_dir,
-        video_path=args.video,
+        video_path=explicit_video,
         output_path=args.output,
         times=times,
         count=args.count,
         cols=args.cols,
         width=args.width,
+        stamp_timestamps=bool(getattr(args, "stamp", False)),
     )
     if getattr(args, "global_json", False):
         print(json.dumps(result.to_dict(), ensure_ascii=False, separators=(",", ":")))
@@ -39,8 +57,18 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         "preview-sheet",
         help="Generar una hoja de contacto (grid) de fotogramas clave para revisión visual económica",
     )
-    p_prev.add_argument("project", help="Ruta o nombre del proyecto")
-    p_prev.add_argument("--video", help="Ruta explícita al video MP4 (defecto: video_<slug>.mp4)")
+    p_prev.add_argument(
+        "project",
+        nargs="?",
+        default=None,
+        help="Ruta o nombre del proyecto (o archivo .mp4 directo)",
+    )
+    p_prev.add_argument(
+        "--video",
+        "--mp4",
+        dest="video",
+        help="Ruta explícita al video MP4 (defecto: video_<slug>.mp4)",
+    )
     p_prev.add_argument(
         "-o",
         "--output",
@@ -48,7 +76,14 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     )
     p_prev.add_argument(
         "--times",
+        "--timestamps",
+        dest="times",
         help="Timestamps en segundos separados por coma (ej. 2,10,18,26). Si se omite, se calculan automáticamente",
+    )
+    p_prev.add_argument(
+        "--stamp",
+        action="store_true",
+        help="Estampar la marca de tiempo (t=X.XXs) en la esquina superior izquierda de cada celda",
     )
     p_prev.add_argument(
         "--count",

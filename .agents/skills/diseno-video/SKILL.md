@@ -62,10 +62,16 @@ uv run --no-sync video-pipeline catalog --json
 uv run --no-sync video-pipeline catalog describe scene_3d infinite_canvas --json
 uv run --no-sync video-pipeline --json storyboard projects/<slug> --validate
 
-# Auditoría obligatoria, contact sheet visual (1 imagen) y render final
+# Auditoría rápida (preflight estático <0.2s), validación HyperFrames, contact sheet etiquetado y render final
+uv run --no-sync video-pipeline --json check projects/<slug> --preflight-only
 uv run --no-sync video-pipeline --json check projects/<slug>
 pnpm exec hyperframes render projects/<slug> -o projects/<slug>/video_<slug>.mp4
-uv run --no-sync video-pipeline --json preview-sheet projects/<slug> --count 4 --cols 2
+uv run --no-sync video-pipeline --json preview-sheet projects/<slug> --count 4 --cols 2 --stamp
+uv run --no-sync video-pipeline --json preview-sheet --mp4 ruta/video.mp4 --timestamps 1.2,3.8,6.5,9.5 --cols 2 --stamp
+
+# Flujo One-Take continuo (`one_take_16_9` / `one_take_9_16`) + mezcla declarativa (`audio_mix.json`)
+uv run --no-sync video-pipeline scaffold <slug> -t one_take_16_9 --title "Mi Producto"
+uv run --no-sync video-pipeline mix -m projects/<slug>/audio_mix.json -o projects/<slug>/assets/audio/master_audio.wav -p <slug>
 ```
 
 ---

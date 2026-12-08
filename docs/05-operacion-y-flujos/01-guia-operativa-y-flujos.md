@@ -393,12 +393,33 @@ uv run --no-sync video-pipeline --json catalog describe scene_3d infinite_canvas
 # 2. Validar storyboard.json antes de compilar o renderizar
 uv run --no-sync video-pipeline --json storyboard projects/<slug> --validate
 
-# 3. Auditar, renderizar y generar hoja de contacto visual en una sola imagen
+# 3. Auditar (preflight estático <0.2s + HyperFrames), renderizar y generar hoja de contacto visual con timestamps
+uv run --no-sync video-pipeline --json check projects/<slug> --preflight-only
 uv run --no-sync video-pipeline --json check projects/<slug>
 uv run --no-sync video-pipeline --json render projects/<slug>
-uv run --no-sync video-pipeline --json preview-sheet projects/<slug> --count 4 --cols 2
+uv run --no-sync video-pipeline --json preview-sheet projects/<slug> --count 4 --cols 2 --stamp
 ```
 Con `--json`, la salida completa de subprocesos (`hyperframes`, `ffmpeg`) se archiva con redacción automática de secretos en `<proyecto>/.logs/<subcomando>.log` y stdout emite únicamente un objeto JSON de una línea.
+
+### 4.7. Flujo One-Take de Cámara Continua (`one_take_16_9` / `one_take_9_16` y `mix`)
+Para producir comerciales o demos UI en una sola toma continua sin cortes entre actos:
+```bash
+# 1. Crear proyecto modular con gsap.min.js, pipeline-camera.js y audio_mix.json
+uv run --no-sync video-pipeline scaffold mi-onetake -t one_take_16_9 --title "Mi Producto"
+
+# 2. (Opcional) Generar locución por turnos con <slug>.timeline.json automático y extraer avatares
+uv run --no-sync video-pipeline genai tts --turns-json turns.json --per-turn --turn-gap 0.4 -p mi-onetake --slug voiceover
+uv run --no-sync video-pipeline image frame -i projects/mi-onetake/assets/videos/clip.mp4 --at 0.0 -o projects/mi-onetake/assets/images/avatar.jpg
+
+# 3. Mezclar voz + música con ducking + eventos SFX desde audio_mix.json (-14 LUFS)
+uv run --no-sync video-pipeline mix -m projects/mi-onetake/audio_mix.json -o projects/mi-onetake/assets/audio/master_audio.wav -p mi-onetake
+
+# 4. Preflight estático rápido, auditoría HyperFrames, render y contact sheet etiquetado
+uv run --no-sync video-pipeline --json check projects/mi-onetake --preflight-only
+uv run --no-sync video-pipeline --json check projects/mi-onetake
+pnpm exec hyperframes render projects/mi-onetake -o projects/mi-onetake/video_mi-onetake.mp4
+uv run --no-sync video-pipeline --json preview-sheet --mp4 projects/mi-onetake/video_mi-onetake.mp4 --timestamps 1.2,3.8,6.5,9.5 --cols 2 --stamp
+```
 
 ### 4.6. Flujo Documental 3D Narrativo (`--profile documentary_3d` y `blender_clip`)
 Para producir piezas verticales (`9:16`) u horizontales (`16:9`) combinando planos 3D estilizados en Blender EEVEE con inserts 2D (`dossier_stamp`) y capas HUD (`overlays`: `counter_hud`, `callout_tag`, `lower_third`):

@@ -13,6 +13,7 @@ from video_pipeline.domain.paths import infer_workspace_root_from_project
 from video_pipeline.domain.runtime import REPO_ROOT, resolve_project_dir
 from video_pipeline.pipeline.orchestrator import resolve_pnpm, run_command
 from video_pipeline.pipeline.scaffold import AVAILABLE_TEMPLATES, create_project
+from video_pipeline.scenes.preflight import run_composition_preflight
 
 
 def register_scaffold_arguments(parser: argparse.ArgumentParser) -> None:
@@ -77,6 +78,30 @@ def handle_check(args: argparse.Namespace) -> None:
     p_dir = resolve_project_dir(args.project).resolve()
     if not p_dir.is_dir():
         raise FileNotFoundError(f"El directorio del proyecto '{p_dir}' no existe.")
+
+    if not getattr(args, "skip_preflight", False):
+        report = run_composition_preflight(p_dir)
+        if getattr(args, "preflight_only", False):
+            if getattr(args, "global_json", False):
+                print(json.dumps(report.to_dict(), ensure_ascii=False, separators=(",", ":")))
+            else:
+                for issue in report.issues:
+                    tag = "ERROR" if issue.level == "error" else "WARN"
+                    print(f"[Preflight:{tag}] ({issue.code}) {issue.file}: {issue.message}")
+                if report.ok:
+                    print(f"[Preflight] OK ({len(report.warnings)} advertencia(s)) -> {p_dir.name}")
+            if not report.ok:
+                raise RuntimeError(
+                    f"Preflight estático falló con {len(report.errors)} error(es) en '{p_dir.name}'."
+                )
+            return
+
+        if not report.ok:
+            summary = "; ".join(f"[{i.code}] {i.message}" for i in report.errors)
+            raise RuntimeError(
+                f"Preflight estático detectó {len(report.errors)} error(es) antes de HyperFrames: {summary}"
+            )
+
     run_command([resolve_pnpm(), "exec", "hyperframes", "check", str(p_dir)], cwd=REPO_ROOT)
 
 
@@ -126,8 +151,20 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     register_scaffold_arguments(p_sc)
     p_sc.set_defaults(_handler=handle_scaffold)
 
-    p_chk = subparsers.add_parser("check", help="Auditar proyecto con HyperFrames linter")
+    p_chk = subparsers.add_parser(
+        "check", help="Auditar proyecto con preflight estático y HyperFrames linter"
+    )
     p_chk.add_argument("project", help="Ruta o nombre del proyecto")
+    p_chk.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="Ejecutar únicamente el preflight estático rápido (<0.2s) sin lanzar Chromium",
+    )
+    p_chk.add_argument(
+        "--skip-preflight",
+        action="store_true",
+        help="Omitir el preflight estático y delegar directamente a hyperframes check",
+    )
     p_chk.set_defaults(_handler=handle_check)
 
     p_rnd = subparsers.add_parser("render", help="Renderizar proyecto a MP4")

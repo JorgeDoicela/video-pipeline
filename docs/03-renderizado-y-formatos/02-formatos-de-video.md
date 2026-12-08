@@ -158,9 +158,9 @@ El pipeline permite renderizar en cualquier relacion de aspecto ajustando los at
 | **Square (Cuadrado)** | `1080x1080` | 1:1 | Instagram Feed, LinkedIn Feed | Lectura equilibrada en timelines de escritorio y movil. Maxima atencion en publicaciones estaticas con video integrado. |
 | **Feed Portrait** | `1080x1350` | 4:5 | Instagram Post Feed | Maxima cobertura vertical dentro del feed estandar de Instagram sin entrar al visor de Reels. |
 
-### 4.1. Catálogo Completo de las 9 Plantillas Esenciales en `templates/`
+### 4.1. Catálogo Completo de las 11 Plantillas Esenciales en `templates/`
 
-Para cubrir producción vertical (TikTok/Reels/Shorts) y horizontal (YouTube/Presentaciones) sin sobrecarga operativa, el directorio `templates/` proporciona **9 plantillas esenciales**, todas integradas al 100% con el motor de 3 niveles de diseño ([`src/video_pipeline/design/facade.py`](../../src/video_pipeline/design/facade.py)):
+Para cubrir producción vertical (TikTok/Reels/Shorts) y horizontal (YouTube/Presentaciones) sin sobrecarga operativa, el directorio `templates/` proporciona **11 plantillas esenciales**, todas integradas al 100% con el motor de 3 niveles de diseño ([`src/video_pipeline/design/facade.py`](../../src/video_pipeline/design/facade.py)):
 
 | Plantilla (`-t`) | Resolución / Ratio | Categoría | Componentes y Estructura Visual |
 | :--- | :--- | :--- | :--- |
@@ -173,6 +173,8 @@ Para cubrir producción vertical (TikTok/Reels/Shorts) y horizontal (YouTube/Pre
 | `explainer_scenes_16_9` | `1920x1080` (16:9) | Explainer Widescreen Faceless / Híbrido / Documental 3D | Mismo motor multi-escena de 33 componentes con modo `full_bleed` y `overlays` en formato horizontal 16:9 para ensayos, documentales 3D, tutoriales, historia, comparativas y métricas. |
 | `cinema_full_bleed_16_9` | `1920x1080` (16:9) | Full-Bleed 3D Cinematográfico | Escenario WebGL Three.js determinista (`preserveDrawingBuffer: true`, sin `requestAnimationFrame`), sincronización automática de `assets/vendor/` (`three.module.js`, `pipeline-3d.js`, `GLTFLoader.js`), 3 actos continuos con revelado por máscara y tarjeta CTA con borde SVG simétrico. |
 | `cinema_full_bleed_9_16` | `1080x1920` (9:16) | Full-Bleed 3D Vertical | Mismo motor WebGL 3D determinista y 3 actos continuos optimizado para Shorts/Reels/TikTok con subtítulos `minimal_clean` en zona superior. |
+| `one_take_16_9` | `1920x1080` (16:9) | One-Take Cámara Continua | Escenario modular sin cortes en mundo 2D/2.5D (`5760x3240`) conducido por `window.__vpCamera.createOneTakeCamera()` (`pipeline-camera.js`), `gsap.min.js` offline en `assets/vendor/` y manifiesto `audio_mix.json`. |
+| `one_take_9_16` | `1080x1920` (9:16) | One-Take Vertical | Mismo controlador determinista de cámara continua (`3240x5760`) calibrado para piezas verticales 9:16 con transiciones de escala y *motion blur* en pico de velocidad. |
 
 ---
 

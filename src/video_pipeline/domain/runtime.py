@@ -176,6 +176,37 @@ def resolve_ffmpeg() -> str:
     return resolved
 
 
+def resolve_gsap_vendor(
+    filename: str = "gsap.min.js",
+    repo_root: Path | None = None,
+) -> Path | None:
+    """
+    Localiza un bundle distribuido de GSAP (`gsap.min.js`, `MotionPathPlugin.min.js`, etc.)
+    dentro de `node_modules/` de forma agnóstica a npm/pnpm y sistema operativo.
+    """
+    if Path(filename).name != filename or not filename.endswith(".js"):
+        raise ValueError(f"Nombre de archivo vendor GSAP inválido: '{filename}'.")
+    root = (repo_root or REPO_ROOT).resolve()
+    nm = root / "node_modules"
+    if not nm.is_dir():
+        return None
+
+    direct = nm / "gsap" / "dist" / filename
+    if direct.is_file():
+        return direct
+
+    glob_patterns = (
+        f"hyperframes/dist/vendor/npm/gsap*/dist/{filename}",
+        f".pnpm/hyperframes@*/node_modules/hyperframes/dist/vendor/npm/gsap*/dist/{filename}",
+        f".pnpm/gsap@*/node_modules/gsap/dist/{filename}",
+    )
+    for pattern in glob_patterns:
+        for match in sorted(nm.glob(pattern)):
+            if match.is_file():
+                return match
+    return None
+
+
 def set_quiet_capture_active(active: bool) -> bool:
     """Actualiza el modo de captura silenciosa de subprocesos y retorna el valor previo."""
     global _QUIET_CAPTURE_ACTIVE

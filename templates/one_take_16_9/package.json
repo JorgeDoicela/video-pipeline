@@ -1,0 +1,20 @@
+{
+  "name": "template-one-take-16-9",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "hyperframes preview",
+    "render": "hyperframes render",
+    "check": "hyperframes check"
+  },
+  "videoStyle": "dark_violet",
+  "captionStyle": "minimal_clean",
+  "videoDesign": {
+    "design": "cinematic",
+    "style": "dark_violet",
+    "layout": "standard",
+    "motion": "snappy",
+    "captionStyle": "minimal_clean",
+    "overrides": {}
+  }
+}

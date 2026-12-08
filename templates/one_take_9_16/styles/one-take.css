@@ -1,0 +1,137 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: var(--bg, #09090b);
+  color: var(--text-primary, #ffffff);
+  font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: var(--bg, #09090b);
+}
+
+/* Mundo continuo 3x3 vertical (3240x5760): bloque central en x=1080..2160, y=1920..3840 */
+#camera-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3240px;
+  height: 5760px;
+  display: grid;
+  grid-template-columns: repeat(3, 1080px);
+  grid-template-rows: repeat(3, 1920px);
+  background: var(--bg, #09090b);
+  will-change: transform, filter;
+}
+
+.world-tile {
+  width: 1080px;
+  height: 1920px;
+  padding: 72px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  background: var(--surface, #111114);
+  border: 2px solid var(--border, rgba(255, 255, 255, 0.12));
+}
+
+.world-tile.hero-tile {
+  background: radial-gradient(
+    ellipse 85% 85% at 50% 45%,
+    var(--surface-elevated, #18181b) 0%,
+    var(--bg, #09090b) 100%
+  );
+  align-items: center;
+  text-align: center;
+}
+
+.eyebrow {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-primary, #a78bfa);
+}
+
+.hero-title {
+  font-size: 76px;
+  font-weight: 800;
+  line-height: 1.08;
+  color: var(--text-primary, #ffffff);
+  max-width: 900px;
+}
+
+.hero-subtitle {
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--text-secondary, #d4d4d8);
+  max-width: 860px;
+}
+
+.tile-card {
+  flex: 1;
+  border-radius: var(--radius-lg, 24px);
+  padding: 56px;
+  background: var(--surface-elevated, #18181b);
+  border: 2px solid var(--border, rgba(255, 255, 255, 0.12));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+}
+
+.tile-metric {
+  font-size: 72px;
+  font-weight: 800;
+  color: var(--accent-secondary, #34d399);
+}
+
+.tile-label {
+  font-size: 36px;
+  font-weight: 600;
+  color: var(--text-primary, #ffffff);
+}
+
+#outro-layer {
+  position: absolute;
+  inset: 0;
+  width: 1080px;
+  height: 1920px;
+  background: var(--bg, #09090b);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  z-index: 20;
+  opacity: 0;
+  text-align: center;
+  padding: 0 72px;
+}
+
+#outro-brand {
+  font-size: 76px;
+  font-weight: 800;
+  color: var(--text-primary, #ffffff);
+}
+
+#outro-claim {
+  font-size: 36px;
+  font-weight: 500;
+  color: var(--text-secondary, #d4d4d8);
+}

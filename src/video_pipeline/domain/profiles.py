@@ -35,6 +35,8 @@ AVAILABLE_TEMPLATES: dict[str, str] = {
     "talking_head_16_9": "Video horizontal 16:9 (1920x1080) con presentador, lower-third animado y subtítulos cinéticos",
     "cinema_full_bleed_16_9": "Formato horizontal 16:9 (1920x1080) full-bleed con capa Three.js WebGL determinista, 3 actos continuos y CTA SVG simétrico",
     "cinema_full_bleed_9_16": "Formato vertical 9:16 (1080x1920) full-bleed con capa Three.js WebGL determinista, 3 actos continuos y CTA SVG simétrico",
+    "one_take_16_9": "Formato horizontal 16:9 (1920x1080) de cámara continua One-Take 2D/2.5D con runtime pipeline-camera.js y manifiesto audio_mix.json",
+    "one_take_9_16": "Formato vertical 9:16 (1080x1920) de cámara continua One-Take 2D/2.5D con runtime pipeline-camera.js y manifiesto audio_mix.json",
 }
 VALID_TEMPLATES: tuple[str, ...] = tuple(AVAILABLE_TEMPLATES.keys())
 VALID_PROFILE_POSTFX: tuple[str, ...] = (

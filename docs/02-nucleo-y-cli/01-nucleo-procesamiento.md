@@ -187,24 +187,25 @@ El módulo [sync.py](../../src/video_pipeline/captions/sync.py) convierte el arc
 
 ## 5. Orquestador Maestro de Producción (`src/video_pipeline/cli/app.py`)
 
-El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry** con frontera global de errores y flags globales `--debug`, `--json` y `--quiet` gestionados por [output.py](../../src/video_pipeline/cli/output.py)) que centraliza los **19 subcomandos** del ecosistema (`uv run --no-sync video-pipeline`), delegando registro de argumentos y ejecución a los **13 módulos de dominio** en `src/video_pipeline/cli/commands/`:
+El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry** con frontera global de errores y flags globales `--debug`, `--json` y `--quiet` gestionados por [output.py](../../src/video_pipeline/cli/output.py)) que centraliza los **20 subcomandos** del ecosistema (`uv run --no-sync video-pipeline`), delegando registro de argumentos y ejecución a los **13 módulos de dominio** en `src/video_pipeline/cli/commands/`:
 
 | Subcomando | Dominio / Módulo | Función |
 | :--- | :--- | :--- |
 | `produce` | `pipeline/orchestrator.py` | Pipeline end-to-end (scaffold, corte, transcripción, storyboard, subtítulos, mezcla, check y render opcional). |
-| `scaffold` | `pipeline/scaffold.py` | Crea un proyecto nuevo desde cualquiera de las 9 plantillas con diseño y perfil de canal. |
+| `scaffold` | `pipeline/scaffold.py` | Crea un proyecto nuevo desde cualquiera de las 11 plantillas con diseño y perfil de canal (auto-sincroniza `assets/vendor/` en `cinema_full_bleed_*` y `one_take_*`). |
 | `cut` | `audio/silence.py` | Recorta silencios de audio o video con FFmpeg (`silencedetect` + `concat`). |
 | `transcribe` | `audio/transcribe.py` + `audio/align.py` | Transcribe con `faster-whisper` (`int8`), alineación contra guion (`--script`) y reemplazos de vocabulario técnico. |
 | `captions` | `captions/sync.py` | Agrupa palabras, inyecta subtítulos cinéticos HTML/GSAP y exporta SRT/VTT. |
 | `style` | `design/facade.py` | Lista catálogo (`--list`), inspecciona (`--inspect`) o conmuta diseño 3 niveles (`-d`, `-s`, `--layout`, `--motion`, `--set`) en `<style>` inline o `styles/design.css`. |
 | `storyboard` | `scenes/` + `audio/mix.py` | Valida (`--validate`), compila `storyboard.json` en `index.html`/`styles/scenes.css` y mezcla voz, SFX y música con ducking. |
-| `catalog` | `scenes/schemas.py` | Introspección compacta (`catalog [--json]` y `catalog describe <comp...> [--json]`) de plantillas, diseños, SFX y esquemas tipados de los 30 componentes. |
-| `preview-sheet` | `export/preview.py` | Genera una hoja de contacto (`preview_sheet.jpg`) con N fotogramas clave en grid FFmpeg `tile` para revisión visual económica. |
+| `mix` | `audio/mix.py` | Mezcla declarativa desde `audio_mix.json` (voz con polish opcional, música con *sidechain ducking*, eventos SFX con `adelay` en ms y `loudnorm` `-14 LUFS`). |
+| `catalog` | `scenes/schemas.py` | Introspección compacta (`catalog [--json]` y `catalog describe <comp...> [--json]`) de plantillas, diseños, SFX y esquemas tipados de los 33 componentes. |
+| `preview-sheet` | `export/preview.py` | Genera una hoja de contacto (`preview_sheet.jpg`) desde proyecto o `--mp4` directo con `--timestamps` y sello `--stamp` (`t=X.XXs`) en grid FFmpeg `tile`. |
 | `sfx` | `audio/sfx.py` | Verifica o regenera (`--force`) los 15 SFX WAV y 6 camas musicales semilla en `assets/`. |
-| `check` | `pipeline/orchestrator.py` | Ejecuta `hyperframes check` resolviendo el proyecto de forma agnóstica al CWD (con `--json` guarda log en `.logs/check.log`). |
+| `check` | `scenes/preflight.py` + `pipeline/orchestrator.py` | Ejecuta preflight estático rápido (`<0.2s`, opcional `--preflight-only` o `--skip-preflight`) seguido de `hyperframes check` resolviendo el proyecto de forma agnóstica al CWD. |
 | `render` | `pipeline/orchestrator.py` | Ejecuta `hyperframes render` a MP4 y registra el evento en `catalog.jsonl`. |
-| `assets` | `integrations/assets/` | Gestiona iconos Iconify, mapas Natural Earth CC0, audio CC0 y modelos 3D glTF/GLB (`list`, `seed-icons`, `icon`, `map`, `audio`, `model`, `seed-models`). |
-| `image` | `integrations/image/` | Quita fondo (`rembg` BRIA RMBG-1.4 / BiRefNet-lite / IS-Net ONNX o color contiguo), recorta (`crop`) y convierte (`convert`). |
+| `assets` | `integrations/assets/` + `scenes/asset_sync.py` | Gestiona iconos Iconify, mapas Natural Earth CC0, audio CC0, modelos 3D glTF/GLB y runtimes offline (`list`, `seed-icons`, `icon`, `map`, `audio`, `model`, `seed-models`, `prep-video`, `sync-3d`, `sync-vendor`). |
+| `image` | `integrations/image/` | Quita fondo (`rembg` BRIA RMBG-1.4 / BiRefNet-lite / IS-Net ONNX o color contiguo), recorta (`crop`), convierte (`convert`) y extrae fotogramas de video (`frame`). |
 | `manim` | `integrations/manim/` | Diagnóstico, presets, biblioteca semilla, creación y renderizado de escenas Manim (`doctor`, `presets`, `seed`, `list`, `new`, `render`). |
 | `genai` | `integrations/genai/` | Conector opcional Google Gemini API (`doctor`, `models`, `image`, `video`, `tts`, `music`) con `--quality draft|prod` y caché SHA-256 (`--no-cache`/`--force`). |
 | `export-nle` | `export/` | Empaqueta clips por escena, capas alfa ProRes/WebM, stems WAV, subtítulos y `timeline.fcpxml`. |
@@ -299,7 +300,7 @@ El paquete [integrations/genai/](../../src/video_pipeline/integrations/genai/) e
 | `genai models [--json]` | — | Lista modelos actuales por modalidad rechazando identificadores obsoletos (`gemini-2.5-*`, `omni-1.1`, `3.1-flash-image`). |
 | `genai image <prompt>` | `gemini-nano-banana-2.1` | Genera o edita imagenes con hasta 14 referencias (`-i`), relacion de aspecto (`--aspect-ratio`), tamaño (`--size 1K\|2K\|4K`) y edicion por turnos (`--previous-interaction-id`). Guarda en `assets/images/`. |
 | `genai video <prompt>` | `gemini-omni-1.2-flash` | Sube referencias via `Files API` (polling `ACTIVE`), valida duracion (`3..15s`, `3..10s` en transicion dos frames o extension) y descarga MP4 (`360p` a `4k`) hacia `assets/videos/`. Soporta `--first-frame`, `--last-frame`, `--image`, `--video`, `--extend` y `--strip-audio`. Por defecto normaliza el resultado para HyperFrames (`30 fps`, `GOP=30`, `yuv420p`, sin audio; usar `--raw` o `--keep-audio` para conservar el original). |
-| `genai tts [texto]` | `gemini-3.8-flash-tts` | Locucion `v1beta` con `speech_metadata` para 1 locutor (`--voice`, `--style`) o dialogo multi-personaje (`--speakers "A=Puck,B=Kore"` o `--turns-json`), normalizado a WAV PCM 48 kHz 16-bit en `assets/audio/`. Soporta `--per-turn` (síntesis y caché SHA-256 individual por turno en `.tts_turns/`), `--turn-gap` (pausa entre turnos) y `--regenerate-turn 1,3` para re-grabar turnos puntuales sin perder tomas aprobadas. |
+| `genai tts [texto]` | `gemini-3.8-flash-tts` | Locucion `v1beta` con `speech_metadata` para 1 locutor (`--voice`, `--style`) o dialogo multi-personaje (`--speakers "A=Puck,B=Kore"` o `--turns-json`), normalizado a WAV PCM 48 kHz 16-bit en `assets/audio/`. Soporta `--per-turn` (síntesis y caché SHA-256 individual por turno en `.tts_turns/`, con emisión automática de `<slug>.timeline.json`), `--turn-gap` (pausa entre turnos) y `--regenerate-turn 1,3` para re-grabar turnos puntuales sin perder tomas aprobadas. |
 | `genai music <prompt>` | `lyria-3.5` | Compone pistas en `v1beta` desde descripcion o imagen de referencia (`-i`) hacia `assets/music/` normalizadas opcionalmente a WAV 48 kHz listas para `--music`. |
 
 > [!NOTE]

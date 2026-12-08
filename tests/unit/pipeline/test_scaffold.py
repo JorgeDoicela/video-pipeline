@@ -25,6 +25,8 @@ def test_available_templates_catalog():
         "explainer_scenes_16_9",
         "cinema_full_bleed_9_16",
         "cinema_full_bleed_16_9",
+        "one_take_9_16",
+        "one_take_16_9",
     }
 
 

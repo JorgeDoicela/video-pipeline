@@ -166,9 +166,95 @@
     customEvaluators[selector] = fn;
   }
 
+  /**
+   * Controlador determinista de cámara continua One-Take 2D/2.5D.
+   *
+   * Garantiza `transform-origin: 0px 0px` y `data-layout-allow-overflow` sobre el contenedor
+   * objetivo, y expone `setFocus()` / `focusOn()` con centrado matemático exacto:
+   *   x = viewportWidth / 2 - cx * scale
+   *   y = viewportHeight / 2 - cy * scale
+   */
+  function createOneTakeCamera(tl, selector, opts) {
+    const cfg = opts || {};
+    const viewportW = Number(cfg.width || 1920);
+    const viewportH = Number(cfg.height || 1080);
+    const el = typeof selector === "string" ? document.querySelector(selector) : selector;
+    if (!el) {
+      throw new Error("createOneTakeCamera: no se encontró el nodo de cámara '" + selector + "'.");
+    }
+    el.setAttribute("data-layout-allow-overflow", "");
+    el.style.transformOrigin = "0px 0px";
+
+    function coords(cx, cy, scale) {
+      const s = Number(scale == null ? 1 : scale);
+      return {
+        x: viewportW / 2 - Number(cx) * s,
+        y: viewportH / 2 - Number(cy) * s,
+        scale: s,
+      };
+    }
+
+    function setFocus(params) {
+      const p = params || {};
+      const c = coords(
+        p.cx == null ? viewportW / 2 : p.cx,
+        p.cy == null ? viewportH / 2 : p.cy,
+        p.scale == null ? 1 : p.scale
+      );
+      window.gsap.set(el, {
+        x: c.x,
+        y: c.y,
+        scale: c.scale,
+        rotation: p.rotation || 0,
+      });
+      return c;
+    }
+
+    function focusOn(params) {
+      const p = params || {};
+      const at = Number(p.at || 0);
+      const duration = Math.max(0.05, Number(p.duration || 0.85));
+      const ease = p.ease || "expo.inOut";
+      const blurPeak = Number(p.blurPeak || 0);
+      const c = coords(
+        p.cx == null ? viewportW / 2 : p.cx,
+        p.cy == null ? viewportH / 2 : p.cy,
+        p.scale == null ? 1 : p.scale
+      );
+      const tweenVars = {
+        x: c.x,
+        y: c.y,
+        scale: c.scale,
+        duration: duration,
+        ease: ease,
+      };
+      if (p.rotation != null) {
+        tweenVars.rotation = Number(p.rotation);
+      }
+      tl.to(el, tweenVars, at);
+
+      if (blurPeak > 0) {
+        const rampIn = duration * 0.28;
+        const rampOut = duration * 0.34;
+        const peakStart = at + duration * 0.16;
+        tl.to(el, { filter: "blur(" + blurPeak.toFixed(1) + "px)", duration: rampIn, ease: "power2.in" }, peakStart);
+        tl.to(el, { filter: "blur(0px)", duration: rampOut, ease: "power2.out" }, peakStart + rampIn);
+      }
+      return c;
+    }
+
+    return {
+      el,
+      coords,
+      setFocus,
+      focusOn,
+    };
+  }
+
   window.__vpCamera = {
     bindRig,
     registerEvaluator,
     evaluateKeyframes,
+    createOneTakeCamera,
   };
 })();

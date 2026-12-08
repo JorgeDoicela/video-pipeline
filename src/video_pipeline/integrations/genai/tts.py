@@ -7,6 +7,7 @@ import hashlib
 import json
 import shutil
 import subprocess
+import wave
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +45,102 @@ def parse_turn_indices(raw: str | None) -> set[int]:
             )
         indices.add(idx)
     return indices
+
+
+def probe_audio_duration(audio_path: Path) -> float:
+    """Mide la duración exacta en segundos de un WAV vía wave (PCM) o ffprobe."""
+    if audio_path.suffix.lower() == ".wav":
+        try:
+            with wave.open(str(audio_path), "rb") as wf:
+                frames = wf.getnframes()
+                rate = wf.getframerate()
+                if rate > 0:
+                    return round(frames / float(rate), 3)
+        except (wave.Error, OSError):
+            pass
+    ffprobe_bin = shutil.which("ffprobe")
+    if ffprobe_bin and "ffprobe" in Path(ffprobe_bin).stem.lower():
+        proc = subprocess.run(
+            [
+                ffprobe_bin,
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                str(audio_path),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        stdout_val = getattr(proc, "stdout", None)
+        if (
+            getattr(proc, "returncode", 1) == 0
+            and isinstance(stdout_val, str)
+            and stdout_val.strip()
+        ):
+            try:
+                return round(float(stdout_val.strip()), 3)
+            except ValueError:
+                pass
+    return 0.0
+
+
+def build_turns_timeline(
+    turns: list[dict[str, str]],
+    turn_wavs: list[Path],
+    *,
+    turn_gap: float = 0.35,
+    durations: list[float] | None = None,
+) -> list[dict[str, Any]]:
+    """Construye la tabla cronológica determinista de turnos [{index, speaker, voice, text, start, end, duration}]."""
+    resolved_durs = (
+        [max(0.0, float(d)) for d in durations]
+        if durations is not None
+        else [probe_audio_duration(w) for w in turn_wavs]
+    )
+    cursor = 0.0
+    entries: list[dict[str, Any]] = []
+    last_idx = len(turns) - 1
+    for idx, (turn, dur) in enumerate(zip(turns, resolved_durs, strict=False)):
+        start_s = round(cursor, 3)
+        end_s = round(cursor + dur, 3)
+        entries.append(
+            {
+                "index": idx + 1,
+                "speaker": turn.get("speaker", "Narrador"),
+                "voice": turn.get("voice", ""),
+                "text": turn.get("text", ""),
+                "start": start_s,
+                "end": end_s,
+                "duration": round(dur, 3),
+            }
+        )
+        cursor += dur
+        if idx < last_idx and turn_gap > 0.0:
+            cursor += turn_gap
+    return entries
+
+
+def write_turns_timeline(
+    dest_wav: Path,
+    turns_timeline: list[dict[str, Any]],
+    *,
+    turn_gap: float,
+) -> Path:
+    """Persiste `<dest_wav.stem>.timeline.json` junto al WAV concatenado."""
+    timeline_path = dest_wav.with_suffix(".timeline.json")
+    total_dur = turns_timeline[-1]["end"] if turns_timeline else 0.0
+    payload = {
+        "audio": dest_wav.name,
+        "turn_gap": round(float(turn_gap), 3),
+        "total_duration": round(float(total_dur), 3),
+        "turns": turns_timeline,
+    }
+    timeline_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    return timeline_path
 
 
 def _compute_turn_hash(model: str, voice: str, style: str, text: str) -> str:
@@ -351,9 +448,13 @@ def generate_genai_tts(
                 detail = "\n".join(err_tail) if err_tail else str(exc)
                 raise RuntimeError(f"Error de FFmpeg concatenando turnos TTS:\n{detail}") from exc
 
+        turns_timeline = build_turns_timeline(normalized_turns, turn_wavs, turn_gap=turn_gap)
+        timeline_path = write_turns_timeline(dest, turns_timeline, turn_gap=turn_gap)
+
         print(
             f"[GenAI:TTS] Locución por turnos ({clean_model}: {len(turn_wavs)} turnos, "
-            f"{generated_count} generados, {reused_count} desde caché, gap={turn_gap:.2f}s) -> {dest}"
+            f"{generated_count} generados, {reused_count} desde caché, gap={turn_gap:.2f}s) "
+            f"-> {dest} (timeline: {timeline_path.name})"
         )
         return GenAIMediaResult(
             kind="tts",

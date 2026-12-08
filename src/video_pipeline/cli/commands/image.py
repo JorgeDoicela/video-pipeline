@@ -10,6 +10,7 @@ from video_pipeline.integrations.image import (
     DEFAULT_ONNX_MODEL,
     ONNX_MODELS,
     _parse_crop_box,
+    extract_video_frame,
     process_image_pipeline,
 )
 
@@ -125,6 +126,34 @@ def register_image_subparsers(
         help="Radio de desenfoque de sombra paralela (0 = sin sombra)",
     )
 
+    # 4. Subcomando: frame
+    p_frame = sub.add_parser(
+        "frame",
+        help="Extraer un fotograma exacto de un video (.mp4/.mov) como imagen (.jpg/.png/.webp)",
+    )
+    p_frame.add_argument("-i", "--input", required=True, help="Video fuente (.mp4, .mov, .webm)")
+    p_frame.add_argument(
+        "-o", "--output", required=True, help="Ruta de salida de la imagen (.jpg, .png, .webp)"
+    )
+    p_frame.add_argument(
+        "--at",
+        type=float,
+        default=0.0,
+        help="Instante en segundos del fotograma a extraer (defecto: 0.0)",
+    )
+    p_frame.add_argument(
+        "--width",
+        type=int,
+        default=None,
+        help="Ancho opcional de salida en píxeles (mantiene relación de aspecto)",
+    )
+    p_frame.add_argument(
+        "--quality",
+        type=int,
+        default=2,
+        help="Calidad JPEG FFmpeg (1=máxima .. 31=baja, defecto: 2)",
+    )
+
 
 def dispatch_image_action(
     args: argparse.Namespace,
@@ -173,6 +202,14 @@ def dispatch_image_action(
             outline_width=args.outline,
             outline_color=args.outline_color,
             shadow_blur=args.shadow,
+        )
+    elif img_act == "frame":
+        extract_video_frame(
+            video_path=args.input,
+            output_path=args.output,
+            at_seconds=args.at,
+            width=args.width,
+            quality=args.quality,
         )
 
 
