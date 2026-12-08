@@ -103,10 +103,10 @@
           height: 1080,
         });
 
-        // Acto 1 (0.0s -> 2.4s): Macro cerrado sobre el titular central (cx=2880, cy=1620)
+        // Acto 1 (0.0s -> 2.4s): Macro cerrado con titular visible desde frame 0
         cam.setFocus({ cx: 2880, cy: 1620, scale: 1.85 });
-        tl.from(".hero-title", { opacity: 0, y: 24, duration: 0.7, ease: "power3.out" }, 0.15);
-        tl.from(".hero-subtitle", { opacity: 0, y: 18, duration: 0.6, ease: "power3.out" }, 0.65);
+        tl.from(".hero-title", { y: 16, scale: 0.96, duration: 0.65, ease: "power3.out" }, 0.0);
+        tl.from(".hero-subtitle", { y: 14, opacity: 0.35, duration: 0.6, ease: "power3.out" }, 0.25);
 
         // Acto 2 (2.4s -> 5.8s): Zoom-out al plano completo del bloque central
         cam.focusOn({
@@ -130,13 +130,13 @@
           blurPeak: 2.5,
         });
 
-        // Acto 4 (8.6s -> 12.0s): Salida del mundo y cierre limpio de marca
-        tl.to("#camera-world", { opacity: 0, duration: 0.35, ease: "power2.in" }, 8.45);
+        // Acto 4 (8.6s -> 12.0s): Salida completa del mundo antes del cierre de marca
+        tl.to("#camera-world", { opacity: 0, duration: 0.35, ease: "power2.in" }, 8.20);
         tl.fromTo(
           "#outro-layer",
           { opacity: 0 },
           { opacity: 1, duration: 0.55, ease: "power2.out", immediateRender: false },
-          8.6
+          8.60
         );
         tl.fromTo(
           "#outro-brand",

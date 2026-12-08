@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 
 from video_pipeline.brief import (
@@ -150,16 +152,23 @@ def dispatch_brief_action(
         return
 
     if action == "ingest":
+        as_json = bool(getattr(args, "json", False) or getattr(args, "global_json", False))
+        if as_json:
+            with contextlib.redirect_stdout(io.StringIO()):
+                report = ingest_brief_inbox(
+                    target,
+                    dry_run=bool(getattr(args, "dry_run", False)),
+                    overwrite=bool(getattr(args, "overwrite", False)),
+                    keep_inbox=bool(getattr(args, "keep_inbox", False)),
+                )
+            print(json.dumps(report.to_dict(), ensure_ascii=False, separators=(",", ":")))
+            return
         report = ingest_brief_inbox(
             target,
             dry_run=bool(getattr(args, "dry_run", False)),
             overwrite=bool(getattr(args, "overwrite", False)),
             keep_inbox=bool(getattr(args, "keep_inbox", False)),
         )
-        as_json = bool(getattr(args, "json", False) or getattr(args, "global_json", False))
-        if as_json:
-            print(json.dumps(report.to_dict(), ensure_ascii=False, separators=(",", ":")))
-            return
         mode_tag = "DRY-RUN" if report.dry_run else "INGEST"
         print(
             f"[Brief:{mode_tag}] {len(report.ingested)} procesado(s), "
@@ -175,6 +184,19 @@ def dispatch_brief_action(
     if action == "fulfill":
         only_ids = [x.strip() for x in (getattr(args, "only", "") or "").split(",") if x.strip()]
         kinds = [x.strip() for x in (getattr(args, "kind", "") or "").split(",") if x.strip()]
+        as_json = bool(getattr(args, "json", False) or getattr(args, "global_json", False))
+        if as_json:
+            with contextlib.redirect_stdout(io.StringIO()):
+                report = fulfill_brief_with_api(
+                    target,
+                    only_ids=only_ids or None,
+                    kinds=kinds or None,
+                    quality=getattr(args, "quality", "prod"),
+                    dry_run=bool(getattr(args, "dry_run", False)),
+                    force=bool(getattr(args, "force", False)),
+                )
+            print(json.dumps(report.to_dict(), ensure_ascii=False, separators=(",", ":")))
+            return
         report = fulfill_brief_with_api(
             target,
             only_ids=only_ids or None,
@@ -183,10 +205,6 @@ def dispatch_brief_action(
             dry_run=bool(getattr(args, "dry_run", False)),
             force=bool(getattr(args, "force", False)),
         )
-        as_json = bool(getattr(args, "json", False) or getattr(args, "global_json", False))
-        if as_json:
-            print(json.dumps(report.to_dict(), ensure_ascii=False, separators=(",", ":")))
-            return
         mode_tag = "DRY-RUN" if report.dry_run else "FULFILL"
         print(
             f"[Brief:{mode_tag}] {report.generated_count} a generar/generado(s), "

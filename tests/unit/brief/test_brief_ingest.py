@@ -14,6 +14,7 @@ from video_pipeline.brief import (
     AssetsBrief,
     BriefAssetSpec,
     evaluate_brief_status,
+    export_prompts_md,
     ingest_brief_inbox,
     save_assets_brief,
 )
@@ -101,7 +102,10 @@ def test_ingest_normalizes_video_audio_and_image_and_archives_inbox(tmp_path: Pa
     )
     save_assets_brief(brief, proj / "assets_brief.json")
 
-    # Simular descargas crudas del usuario en inbox/
+    # Simular descargas crudas del usuario en inbox/ y PROMPTS.md previo
+    export_prompts_md(proj)
+    assert "## 01. `dani_call` — [ ] PENDING" in (proj / "PROMPTS.md").read_text(encoding="utf-8")
+
     _make_24fps_video_with_audio(inbox / "01_dani_call.mp4")
     _make_mono_wav(inbox / "bg_music.wav", rate=22050)
     Image.new("RGB", (400, 400), color=(37, 211, 102)).save(inbox / "03_caller_3.png", format="PNG")
@@ -164,10 +168,13 @@ def test_ingest_normalizes_video_audio_and_image_and_archives_inbox(tmp_path: Pa
     assert (inbox / ".processed" / "03_caller_3.png").is_file()
     assert not (inbox / "01_dani_call.mp4").exists()
 
-    # Estado posterior: 3 READY, 1 PENDING
+    # Estado posterior: 3 READY, 1 PENDING y PROMPTS.md refrescado automáticamente
     status = evaluate_brief_status(proj)
     assert status.ready_count == 3
     assert status.pending_count == 1
+    prompts_after = (proj / "PROMPTS.md").read_text(encoding="utf-8")
+    assert "## 01. `dani_call` — [x] READY" in prompts_after
+    assert "## 04. `missing_vo` — [ ] PENDING" in prompts_after
 
 
 def test_cli_parses_brief_ingest() -> None:

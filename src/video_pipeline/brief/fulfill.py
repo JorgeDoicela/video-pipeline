@@ -237,6 +237,13 @@ def fulfill_brief_with_api(
             )
             continue
 
+        if spec.kind == "tts" and spec.turns_file:
+            turns_path = (project_dir / spec.turns_file).resolve()
+            if not turns_path.is_file():
+                raise FileNotFoundError(
+                    f"Asset '{spec.id}': no se encontró turns_file '{spec.turns_file}'."
+                )
+
         if dry_run:
             preset = _genai.resolve_quality_preset(
                 spec.kind,

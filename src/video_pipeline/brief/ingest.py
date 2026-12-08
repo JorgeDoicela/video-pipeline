@@ -8,9 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from video_pipeline.brief.exporter import render_prompts_markdown
 from video_pipeline.brief.models import (
     INBOX_DIRNAME,
+    PROMPTS_FILENAME,
     BriefAssetSpec,
+    evaluate_brief_status,
     find_inbox_match_for_spec,
     load_assets_brief,
     resolve_brief_path,
@@ -207,6 +210,12 @@ def ingest_brief_inbox(
             continue
         if candidate.resolve() not in consumed_sources:
             unmatched.append(candidate.name)
+
+    # Sincronizar PROMPTS.md si ya existe para reflejar los nuevos checkboxes [x] READY
+    prompts_file = project_dir / PROMPTS_FILENAME
+    if not dry_run and ingested and prompts_file.is_file():
+        updated_status = evaluate_brief_status(brief_path)
+        prompts_file.write_text(render_prompts_markdown(brief, updated_status), encoding="utf-8")
 
     return BriefIngestReport(
         project_dir=project_dir,

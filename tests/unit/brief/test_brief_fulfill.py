@@ -89,6 +89,25 @@ def test_fulfill_skips_ready_items_and_respects_dry_run_and_filters(tmp_path: Pa
         fulfill_brief_with_api(proj, only_ids=["inexistente"], dry_run=True)
 
 
+def test_fulfill_dry_run_validates_missing_turns_file(tmp_path: Path) -> None:
+    proj = tmp_path / "proj-missing-turns"
+    proj.mkdir()
+    brief = AssetsBrief(
+        project="proj-missing-turns",
+        assets=(
+            BriefAssetSpec(
+                id="vo",
+                kind="tts",
+                target="assets/audio/vo.wav",
+                turns_file="turns_missing.json",
+            ),
+        ),
+    )
+    save_assets_brief(brief, proj / "assets_brief.json")
+    with pytest.raises(FileNotFoundError, match="turns_missing.json"):
+        fulfill_brief_with_api(proj, dry_run=True)
+
+
 def test_fulfill_dispatches_only_pending_assets_to_genai(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
