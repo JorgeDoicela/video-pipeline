@@ -15,3 +15,8 @@ Leer este documento únicamente cuando el usuario solicite explícitamente gener
 * **Video** (`gemini-omni-1.2-flash`, `3..15s`, `360p..4k`, `--first-frame`, `--last-frame`, `--extend`, `--strip-audio`) -> `assets/videos/` (integrado con `video_clip`). Por defecto normaliza el MP4 descargado a `30 fps`, `GOP=30`, `yuv420p` y sin audio para HyperFrames (`--raw` o `--keep-audio` para omitir).
 * **Voz mono/multi-personaje** (`gemini-3.8-flash-tts` en `v1beta`, `--speakers` / `--turns-json`, normalizado WAV 48 kHz) -> `assets/audio/`. Soporta `--per-turn` (caché individual SHA-256 por frase + emisión automática de `<slug>.timeline.json` con `start`/`end`/`duration` por turno), `--turn-gap` (defecto `0.35s`) y `--regenerate-turn 1,3` para re-sintetizar solo turnos específicos sin perder tomas buenas.
 * **Música** (`lyria-3.5` en `v1beta`; alternativas `lyria-3-pro-preview`, `lyria-3-clip-preview`) -> `assets/music/`
+
+## 3. Modo Híbrido con Web Studio ($0) (`video-pipeline brief`)
+* Cuando el usuario prefiera generar gratis en Google AI Studio / Gemini Web, escribir `<proyecto>/assets_brief.json` y exportar `<proyecto>/PROMPTS.md` con `brief export <proyecto>`.
+* Tras recibir las descargas en `<proyecto>/inbox/`, normalizarlas automáticamente con `brief ingest <proyecto>` (`30 fps/GOP=30` en video, WAV 48 kHz en audio/música, formato/aspect-ratio en imagen) y verificar con `brief status <proyecto> --json`.
+* Para resolver por API únicamente los ítems que sigan `PENDING` sin gastar créditos en los ya ingeridos: `brief fulfill <proyecto> [--only a,b] [--quality draft|prod] [--dry-run]`.

@@ -187,7 +187,7 @@ El módulo [sync.py](../../src/video_pipeline/captions/sync.py) convierte el arc
 
 ## 5. Orquestador Maestro de Producción (`src/video_pipeline/cli/app.py`)
 
-El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry** con frontera global de errores y flags globales `--debug`, `--json` y `--quiet` gestionados por [output.py](../../src/video_pipeline/cli/output.py)) que centraliza los **20 subcomandos** del ecosistema (`uv run --no-sync video-pipeline`), delegando registro de argumentos y ejecución a los **13 módulos de dominio** en `src/video_pipeline/cli/commands/`:
+El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry** con frontera global de errores y flags globales `--debug`, `--json` y `--quiet` gestionados por [output.py](../../src/video_pipeline/cli/output.py)) que centraliza los **21 subcomandos** del ecosistema (`uv run --no-sync video-pipeline`), delegando registro de argumentos y ejecución a los **14 módulos de dominio** en `src/video_pipeline/cli/commands/`:
 
 | Subcomando | Dominio / Módulo | Función |
 | :--- | :--- | :--- |
@@ -205,6 +205,7 @@ El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap l
 | `check` | `scenes/preflight.py` + `pipeline/orchestrator.py` | Ejecuta preflight estático rápido (`<0.2s`, opcional `--preflight-only` o `--skip-preflight`) seguido de `hyperframes check` resolviendo el proyecto de forma agnóstica al CWD. |
 | `render` | `pipeline/orchestrator.py` | Ejecuta `hyperframes render` a MP4 y registra el evento en `catalog.jsonl`. |
 | `assets` | `integrations/assets/` + `scenes/asset_sync.py` | Gestiona iconos Iconify, mapas Natural Earth CC0, audio CC0, modelos 3D glTF/GLB y runtimes offline (`list`, `seed-icons`, `icon`, `map`, `audio`, `model`, `seed-models`, `prep-video`, `sync-3d`, `sync-vendor`). |
+| `brief` | `brief/` | Flujo híbrido de assets externos (`init`, `export` -> `PROMPTS.md` + `inbox/`, `status`, `ingest` normalizado desde Web Studio gratis y `fulfill` selectivo vía Gemini API solo para ítems `PENDING`). |
 | `image` | `integrations/image/` | Quita fondo (`rembg` BRIA RMBG-1.4 / BiRefNet-lite / IS-Net ONNX o color contiguo), recorta (`crop`), convierte (`convert`) y extrae fotogramas de video (`frame`). |
 | `manim` | `integrations/manim/` | Diagnóstico, presets, biblioteca semilla, creación y renderizado de escenas Manim (`doctor`, `presets`, `seed`, `list`, `new`, `render`). |
 | `genai` | `integrations/genai/` | Conector opcional Google Gemini API (`doctor`, `models`, `image`, `video`, `tts`, `music`) con `--quality draft|prod` y caché SHA-256 (`--no-cache`/`--force`). |

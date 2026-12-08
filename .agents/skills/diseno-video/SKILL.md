@@ -72,6 +72,12 @@ uv run --no-sync video-pipeline --json preview-sheet --mp4 ruta/video.mp4 --time
 # Flujo One-Take continuo (`one_take_16_9` / `one_take_9_16`) + mezcla declarativa (`audio_mix.json`)
 uv run --no-sync video-pipeline scaffold <slug> -t one_take_16_9 --title "Mi Producto"
 uv run --no-sync video-pipeline mix -m projects/<slug>/audio_mix.json -o projects/<slug>/assets/audio/master_audio.wav -p <slug>
+
+# Flujo híbrido de assets (Web Studio gratis -> inbox/ -> normalización + API selectiva solo para PENDING)
+uv run --no-sync video-pipeline brief export <slug>
+uv run --no-sync video-pipeline brief ingest <slug>
+uv run --no-sync video-pipeline brief status <slug> --json
+uv run --no-sync video-pipeline brief fulfill <slug> --dry-run
 ```
 
 ---

@@ -421,6 +421,22 @@ pnpm exec hyperframes render projects/mi-onetake -o projects/mi-onetake/video_mi
 uv run --no-sync video-pipeline --json preview-sheet --mp4 projects/mi-onetake/video_mi-onetake.mp4 --timestamps 1.2,3.8,6.5,9.5 --cols 2 --stamp
 ```
 
+### 4.8. Flujo Híbrido de Assets (`brief`: Web Studio gratis + API selectiva)
+Para evitar consumo innecesario de API generando los assets en Google AI Studio / Gemini Web y normalizándolos automáticamente en el proyecto:
+```bash
+# 1. Crear assets_brief.json y exportar PROMPTS.md + carpeta inbox/
+uv run --no-sync video-pipeline brief init mi-onetake
+uv run --no-sync video-pipeline brief export mi-onetake
+
+# 2. Tras descargar los archivos desde Google AI Studio / Gemini Web en <proyecto>/inbox/:
+uv run --no-sync video-pipeline brief ingest mi-onetake
+uv run --no-sync video-pipeline brief status mi-onetake --json
+
+# 3. (Opcional) Resolver solo los ítems PENDING vía Gemini API sin tocar los READY
+uv run --no-sync video-pipeline brief fulfill mi-onetake --dry-run
+uv run --no-sync video-pipeline brief fulfill mi-onetake --quality prod
+```
+
 ### 4.6. Flujo Documental 3D Narrativo (`--profile documentary_3d` y `blender_clip`)
 Para producir piezas verticales (`9:16`) u horizontales (`16:9`) combinando planos 3D estilizados en Blender EEVEE con inserts 2D (`dossier_stamp`) y capas HUD (`overlays`: `counter_hud`, `callout_tag`, `lower_third`):
 ```bash
