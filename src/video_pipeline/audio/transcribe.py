@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from video_pipeline.audio.align import align_transcript_to_script, load_script_text
+
 
 def parse_replacements(raw_pairs: list[str] | None) -> dict[str, str]:
     """Convierte pares 'incorrecto=Correcto' en un diccionario de correcciones fonéticas."""
@@ -159,10 +161,15 @@ def transcribe(
     initial_prompt: str | None = None,
     hotwords: str | None = None,
     replacements: dict[str, str] | None = None,
+    script_path: str | Path | None = None,
 ):
     input_file = Path(audio_path)
     if not input_file.exists():
         raise FileNotFoundError(f"El archivo de entrada '{audio_path}' no existe.")
+
+    script_text: str | None = None
+    if script_path is not None:
+        script_text = load_script_text(script_path)
 
     compute_type = "float16" if device.lower().startswith("cuda") else "int8"
     print(
@@ -178,8 +185,9 @@ def transcribe(
         "word_timestamps": True,
         "vad_filter": True,
     }
-    if initial_prompt:
-        transcribe_kwargs["initial_prompt"] = initial_prompt
+    effective_prompt = initial_prompt or (script_text[:240] if script_text else None)
+    if effective_prompt:
+        transcribe_kwargs["initial_prompt"] = effective_prompt
     if hotwords:
         transcribe_kwargs["hotwords"] = hotwords
 
@@ -214,6 +222,9 @@ def transcribe(
                 )
                 word_count += 1
         data["segments"].append(seg_data)
+
+    if script_text:
+        align_transcript_to_script(data, script_text)
 
     if replacements:
         apply_vocabulary_replacements(data, replacements)

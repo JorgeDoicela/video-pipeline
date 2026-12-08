@@ -368,6 +368,85 @@ def generate_music_editorial_warm(path: Path) -> None:
     write_wav(path, samples)
 
 
+def generate_music_worship_pad(path: Path) -> None:
+    """Cama ambiental cálida y reverente (8.0s loopable, sin percusión) para iglesia y reflexión."""
+    duration = 8.0
+    num_samples = int(SAMPLE_RATE * duration)
+    samples: list[float] = []
+    # Progresión suave IV -> I -> V -> vi en frecuencias múltiplo de 0.125 Hz para loop sin clics
+    chords = [
+        (174.5, 220.0, 261.5, 349.0),
+        (130.5, 196.0, 261.5, 329.5),
+        (196.0, 247.0, 293.5, 392.0),
+        (220.0, 261.5, 329.5, 440.0),
+    ]
+    for i in range(num_samples):
+        t = i / SAMPLE_RATE
+        bar_pos = (t % 2.0) / 2.0
+        bar_idx = int(t // 2.0) % len(chords)
+        f1, f2, f3, f4 = chords[bar_idx]
+        # Envolvente suave tipo respiración de pad que evita saltos entre acordes
+        bar_env = 0.55 + 0.45 * math.sin(math.pi * bar_pos)
+        shimmer = 0.85 + 0.15 * math.sin(2.0 * math.pi * 0.25 * t)
+        val = (
+            math.sin(2.0 * math.pi * f1 * t) * 0.34
+            + math.sin(2.0 * math.pi * f2 * t) * 0.26
+            + math.sin(2.0 * math.pi * f3 * t) * 0.20
+            + math.sin(2.0 * math.pi * f4 * t) * 0.12
+        )
+        samples.append(val * bar_env * shimmer * 0.46)
+    write_wav(path, samples)
+
+
+def generate_music_commercial_upbeat(path: Path) -> None:
+    """Cama musical cálida y dinámica (8.0s loopable, 120 BPM) para comerciales y anuncios."""
+    duration = 8.0
+    num_samples = int(SAMPLE_RATE * duration)
+    samples: list[float] = []
+    # Progresión brillante I -> V -> vi -> IV
+    roots = [130.5, 196.0, 220.0, 174.5]
+    for i in range(num_samples):
+        t = i / SAMPLE_RATE
+        root = roots[int(t // 2.0) % len(roots)]
+        beat_p = (t % 0.5) / 0.5
+        eighth_p = (t % 0.25) / 0.25
+        kick_env = math.exp(-14.0 * beat_p)
+        pluck_env = math.exp(-9.0 * eighth_p)
+        kick = math.sin(2.0 * math.pi * (52.0 + 48.0 * kick_env) * t) * kick_env * 0.26
+        bass = (
+            math.sin(2.0 * math.pi * (root * 0.5) * t)
+            * (0.45 + 0.55 * math.exp(-4.0 * beat_p))
+            * 0.32
+        )
+        pluck = (
+            math.sin(2.0 * math.pi * (root * 2.0) * t) * 0.24
+            + math.sin(2.0 * math.pi * (root * 2.5) * t) * 0.16
+            + math.sin(2.0 * math.pi * (root * 3.0) * t) * 0.10
+        ) * pluck_env
+        samples.append((kick + bass + pluck) * 0.54)
+    write_wav(path, samples)
+
+
+def generate_music_cinematic_ambient(path: Path) -> None:
+    """Cama orquestal ambiental profunda (8.0s loopable) para intros 3D y documentales."""
+    duration = 8.0
+    num_samples = int(SAMPLE_RATE * duration)
+    samples: list[float] = []
+    for i in range(num_samples):
+        t = i / SAMPLE_RATE
+        swell = 0.65 + 0.35 * math.sin(2.0 * math.pi * 0.125 * t - math.pi / 2.0)
+        sub = math.sin(2.0 * math.pi * 65.0 * t) * 0.36
+        fifth = math.sin(2.0 * math.pi * 97.5 * t) * 0.24
+        octave = math.sin(2.0 * math.pi * 130.0 * t) * 0.20
+        air = (
+            math.sin(2.0 * math.pi * 390.0 * t)
+            * 0.08
+            * (0.6 + 0.4 * math.sin(2.0 * math.pi * 0.25 * t))
+        )
+        samples.append((sub + fifth + octave + air) * swell * 0.50)
+    write_wav(path, samples)
+
+
 SFX_GENERATORS = {
     "whoosh": generate_whoosh,
     "pop": generate_pop,
@@ -390,6 +469,9 @@ MUSIC_GENERATORS = {
     "tension_pulse": generate_music_tension_pulse,
     "tech_minimal": generate_music_tech_minimal,
     "editorial_warm": generate_music_editorial_warm,
+    "worship_pad": generate_music_worship_pad,
+    "commercial_upbeat": generate_music_commercial_upbeat,
+    "cinematic_ambient": generate_music_cinematic_ambient,
 }
 
 
@@ -416,7 +498,7 @@ def ensure_music_assets(music_dir: Path | None = None, *, force: bool = False) -
     """
     Garantiza que las bases musicales procedurales existan en assets/music/ y
     autodescubre además cualquier pista .wav personalizada sin sobrescribirla.
-    Si force=True, regenera las 3 camas semilla manteniendo las personalizadas intactas.
+    Si force=True, regenera las 6 camas semilla manteniendo las personalizadas intactas.
     """
     target_dir = music_dir or (REPO_ROOT / "assets" / "music")
     target_dir.mkdir(parents=True, exist_ok=True)

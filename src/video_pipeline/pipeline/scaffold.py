@@ -28,6 +28,7 @@ from video_pipeline.domain.paths import (
 )
 from video_pipeline.domain.profiles import AVAILABLE_TEMPLATES, load_profile
 from video_pipeline.domain.runtime import REPO_ROOT
+from video_pipeline.scenes.asset_sync import sync_three_vendor_assets
 
 
 def sanitize_project_name(name: str) -> str:
@@ -174,6 +175,9 @@ def create_project(
         return ignored
 
     shutil.copytree(template_path, target_path, ignore=ignore_patterns)
+
+    if effective_template in {"cinema_full_bleed_16_9", "cinema_full_bleed_9_16"}:
+        sync_three_vendor_assets(target_path, include_addons=True)
 
     # Actualizar metadatos del proyecto en package.json antes de aplicar el estado de diseño
     pkg_file = target_path / "package.json"

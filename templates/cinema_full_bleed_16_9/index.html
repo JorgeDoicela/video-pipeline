@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Cinema Full-Bleed 3D 16:9</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./assets/vendor/three.module.js",
+          "three/addons/": "./assets/vendor/addons/"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="styles/design.css" data-pipeline-css="design" />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg, #09090b);
+        color: var(--text-primary, #ffffff);
+        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: radial-gradient(ellipse 85% 85% at 50% 45%, var(--surface-elevated, #18181b) 0%, var(--bg, #09090b) 100%);
+      }
+      #three-canvas {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        z-index: 4;
+        pointer-events: none;
+      }
+      #scrim-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+        background: radial-gradient(ellipse 80% 72% at 50% 46%, transparent 0%, rgba(0, 0, 0, 0.55) 100%);
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+        z-index: 12;
+        pointer-events: none;
+      }
+      .act {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 88px 136px 180px;
+        opacity: 0;
+      }
+      .mask-line {
+        overflow: hidden;
+        padding: 10px 4px;
+      }
+      .act-kicker {
+        font-size: 28px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent-secondary, #34d399);
+      }
+      .act-title {
+        font-size: 92px;
+        font-weight: 900;
+        line-height: 1.06;
+        color: var(--text-primary, #ffffff);
+        max-width: 1180px;
+      }
+      .act-sub {
+        margin-top: 18px;
+        font-size: 32px;
+        font-weight: 500;
+        line-height: 1.4;
+        color: var(--text-secondary, #cbd5e1);
+        max-width: 880px;
+      }
+      #act-1 { align-items: center; text-align: center; }
+      #act-2 { align-items: flex-start; text-align: left; padding-right: 840px; }
+      #act-3 { align-items: center; text-align: center; }
+      #cta-card {
+        position: relative;
+        width: 1120px;
+        padding: 52px 68px;
+        border-radius: 26px;
+        background: var(--surface, rgba(15, 23, 42, 0.88));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      #cta-border-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      #caption-zone {
+        position: absolute;
+        left: 160px;
+        right: 160px;
+        bottom: 42px;
+        z-index: 28;
+        min-height: 108px;
+        text-align: center;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-layout="standard"
+      data-style="dark_violet"
+      data-design="cinematic"
+      data-caption-style="minimal_clean"
+      data-motion="smooth"
+      data-start="0"
+      data-duration="15.00"
+      data-width="1920"
+      data-height="1080"
+    >
+      <canvas id="three-canvas" width="1920" height="1080" data-layout-ignore="true"></canvas>
+      <div id="scrim-layer" data-layout-ignore="true"></div>
+
+      <div id="stage">
+        <section class="act" id="act-1" data-layout-allow-overflow="true">
+          <div class="mask-line"><div class="act-kicker" id="a1-kicker">PRESENTACIÓN 3D</div></div>
+          <div class="mask-line"><h1 class="act-title" id="card-title">Escena Full-Bleed 16:9</h1></div>
+        </section>
+
+        <section class="act" id="act-2" data-layout-allow-overflow="true">
+          <div class="mask-line"><div class="act-kicker" id="a2-kicker">ARQUITECTURA VISUAL</div></div>
+          <div class="mask-line"><h2 class="act-title" id="a2-title">Profundidad 3D y tipografía limpia</h2></div>
+          <div class="mask-line"><div class="act-sub" id="a2-sub">Reemplaza la geometría base con tu modelo .glb de Blender o clips GenAI.</div></div>
+        </section>
+
+        <section class="act" id="act-3" data-layout-allow-overflow="true">
+          <div id="cta-card">
+            <svg id="cta-border-svg" viewBox="0 0 1120 340" preserveAspectRatio="none" data-layout-ignore="true">
+              <rect id="cta-border-rect" x="3" y="3" width="1114" height="334" rx="26" ry="26" fill="none" stroke="var(--accent-primary, #a78bfa)" stroke-width="3" stroke-dasharray="3000" stroke-dashoffset="3000" />
+            </svg>
+            <div class="act-kicker">LLAMADO A LA ACCIÓN</div>
+            <div class="act-title" style="font-size: 64px;">Listo para producir</div>
+            <div class="act-sub" style="margin-top: 0;">Renderizado determinista 1080p</div>
+          </div>
+        </section>
+      </div>
+
+      <div id="caption-zone">
+        <!-- @captions:start -->
+        <!-- @captions:end -->
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+
+      const canvas = document.getElementById("three-canvas");
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+      });
+      renderer.setSize(1920, 1080, false);
+      renderer.setPixelRatio(1);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, 1920 / 1080, 0.1, 100);
+      camera.position.set(0, 0.2, 7.2);
+
+      const cs = getComputedStyle(document.getElementById("root"));
+      const accentA = new THREE.Color(cs.getPropertyValue("--accent-primary").trim() || "#a78bfa");
+      const accentB = new THREE.Color(cs.getPropertyValue("--accent-secondary").trim() || "#34d399");
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+      const key = new THREE.DirectionalLight(accentA, 2.4);
+      key.position.set(4, 5, 5);
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(accentB, 1.8);
+      rim.position.set(-5, 3, -4);
+      scene.add(rim);
+
+      const heroGroup = new THREE.Group();
+      const knot = new THREE.Mesh(
+        new THREE.TorusKnotGeometry(1.15, 0.30, 140, 24),
+        new THREE.MeshStandardMaterial({ color: accentA, metalness: 0.72, roughness: 0.24 })
+      );
+      heroGroup.add(knot);
+      scene.add(heroGroup);
+
+      const state3D = { t: 0, x: 0, y: 0, z: 0, scale: 0.9, rotY: 0, camZ: 7.2 };
+      function render3D() {
+        heroGroup.position.set(state3D.x, state3D.y + Math.sin(state3D.t * 1.2) * 0.08, state3D.z);
+        heroGroup.scale.setScalar(state3D.scale);
+        heroGroup.rotation.set(0.25, state3D.rotY + state3D.t * 0.35, 0);
+        camera.position.z = state3D.camZ;
+        renderer.render(scene, camera);
+      }
+
+      tl.to(state3D, { t: 15.0, duration: 15.0, ease: "none", onUpdate: render3D }, 0);
+
+      // Acto 1 (0 - 5s)
+      tl.set("#act-1", { opacity: 1 }, 0);
+      tl.fromTo("#a1-kicker", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.2);
+      tl.fromTo("#card-title", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: "power3.out" }, 0.4);
+      tl.to("#act-1", { opacity: 0, y: -30, duration: 0.5, ease: "power2.in" }, 4.4);
+
+      // Acto 2 (5 - 10.5s): Split asimétrico con objeto 3D a la derecha
+      tl.to(state3D, { x: 2.35, scale: 1.05, camZ: 6.4, duration: 1.1, ease: "power3.out" }, 4.8);
+      tl.set("#act-2", { opacity: 1 }, 5.0);
+      tl.fromTo("#a2-kicker", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out", immediateRender: false }, 5.1);
+      tl.fromTo("#a2-title", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.75, ease: "power3.out", immediateRender: false }, 5.3);
+      tl.fromTo("#a2-sub", { y: 50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out", immediateRender: false }, 5.6);
+      tl.to("#act-2", { opacity: 0, x: -40, duration: 0.5, ease: "power2.in" }, 10.0);
+
+      // Acto 3 (10.5 - 15s): CTA con borde SVG simétrico
+      tl.to(state3D, { x: 0, scale: 1.25, camZ: 8.8, duration: 1.0, ease: "power3.out" }, 10.3);
+      tl.fromTo("#act-3", { opacity: 0, y: 45, scale: 0.95 }, { opacity: 1, y: 0, scale: 1, duration: 0.75, ease: "power3.out", immediateRender: false }, 10.5);
+      tl.to("#cta-border-rect", { attr: { "stroke-dashoffset": 0 }, duration: 1.4, ease: "power2.out" }, 10.8);
+
+      // @captions-gsap:start
+      // @captions-gsap:end
+
+      tl.seek(0);
+      render3D();
+    </script>
+  </body>
+</html>

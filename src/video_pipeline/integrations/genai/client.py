@@ -48,8 +48,8 @@ GENAI_MODEL_CATALOG: dict[str, dict[str, str]] = {
     },
     "music": {
         "default": DEFAULT_MUSIC_MODEL,
-        "alternatives": "lyria-3.5",
-        "notes": "Música instrumental o vocal desde texto o inspirada en una imagen de referencia.",
+        "alternatives": "lyria-3.5, lyria-3-pro-preview, lyria-3-clip-preview",
+        "notes": "Música instrumental o vocal en v1beta desde texto o inspirada en una imagen de referencia.",
     },
 }
 

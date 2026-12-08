@@ -23,6 +23,8 @@ def test_available_templates_catalog():
         "talking_head_16_9",
         "explainer_scenes_9_16",
         "explainer_scenes_16_9",
+        "cinema_full_bleed_9_16",
+        "cinema_full_bleed_16_9",
     }
 
 
@@ -77,4 +79,24 @@ def test_create_project_lifecycle_with_styles(tmp_path, monkeypatch):
     assert pkg_data["videoStyle"] == "clean_light"
     assert pkg_data["captionStyle"] == "minimal_clean"
 
+    shutil.rmtree(proj_path)
+
+
+def test_scaffold_cinema_full_bleed_syncs_three_vendor_assets(tmp_path):
+    proj_path = create_project(
+        name="test-cinema-3d",
+        template="cinema_full_bleed_16_9",
+        title="Demo 3D",
+        output_dir=tmp_path,
+        record_history=False,
+    )
+    vendor = proj_path / "assets" / "vendor"
+    assert (vendor / "three.module.js").is_file()
+    assert (vendor / "three.core.js").is_file()
+    assert (vendor / "pipeline-3d.js").is_file()
+    assert (vendor / "addons" / "loaders" / "GLTFLoader.js").is_file()
+    assert (vendor / "addons" / "utils" / "BufferGeometryUtils.js").is_file()
+    assert (vendor / "addons" / "utils" / "SkeletonUtils.js").is_file()
+    html_content = (proj_path / "index.html").read_text(encoding="utf-8")
+    assert "Demo 3D" in html_content
     shutil.rmtree(proj_path)

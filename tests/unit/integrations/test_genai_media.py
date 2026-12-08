@@ -255,6 +255,7 @@ def test_generate_genai_tts_multispeaker_and_music(tmp_path, monkeypatch):
     assert res_mus.output_path == mus_out
     assert mus_out.read_bytes() == b"RIFF_AUDIO_BYTES"
     assert res_mus.extra_text == "Instrumental cue"
+    assert calls[2]["client_init"] == {"http_options": {"api_version": "v1beta"}}
 
 
 def test_generate_genai_tts_turns_json_single_speaker_and_normalize(tmp_path, monkeypatch):
@@ -342,3 +343,142 @@ def test_is_file_uri_does_not_intercept_local_files_dir(tmp_path, monkeypatch):
     assert _is_file_uri("files/clip.mp4") is False
     assert _is_file_uri("files/abc123_XYZ") is True
     assert _is_file_uri("https://generativelanguage.googleapis.com/v1beta/files/abc123") is True
+
+
+def test_parse_turn_indices_and_build_concat_turns_command(tmp_path):
+    from video_pipeline.integrations.genai import build_concat_turns_command, parse_turn_indices
+
+    assert parse_turn_indices(None) == set()
+    assert parse_turn_indices("1, 3") == {1, 3}
+    with pytest.raises(ValueError, match="comienzan en 1"):
+        parse_turn_indices("0")
+    with pytest.raises(ValueError, match="enteros >= 1"):
+        parse_turn_indices("uno")
+
+    w1 = tmp_path / "t1.wav"
+    w2 = tmp_path / "t2.wav"
+    out = tmp_path / "final.wav"
+    cmd = build_concat_turns_command([w1, w2], out, turn_gap=0.4, ffmpeg_bin="ffmpeg")
+    assert cmd[0] == "ffmpeg"
+    fc = cmd[cmd.index("-filter_complex") + 1]
+    assert "apad=pad_dur=0.400[t0]" in fc
+    assert "apad=" not in fc.split(";")[1]
+    assert "concat=n=2:v=0:a=1[out]" in fc
+
+
+def test_generate_genai_tts_per_turn_caches_and_regenerates_single_turn(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    turns_path = tmp_path / "turns.json"
+    turns_path.write_text(
+        json.dumps(
+            [
+                {"speaker": "Cliente", "voice": "Aoede", "style": "natural", "text": "Hola"},
+                {
+                    "speaker": "Narrador",
+                    "voice": "Puck",
+                    "style": "energetic",
+                    "text": "Bienvenidos",
+                },
+                {"speaker": "Narrador", "voice": "Puck", "style": "warm", "text": "Gracias"},
+            ],
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    api_calls: list[str] = []
+    concat_cmds: list[list[str]] = []
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            self.interactions = SimpleNamespace(create=self._create)
+
+        def _create(self, **kwargs):
+            txt = kwargs["input"][0]["content"][0]["text"]
+            api_calls.append(txt)
+            return SimpleNamespace(
+                id=f"v1_tts_{len(api_calls)}",
+                output_audio=SimpleNamespace(
+                    data=base64.b64encode(f"WAV_{txt}".encode()).decode("ascii")
+                ),
+            )
+
+    def fake_concat_run(cmd, **kwargs):
+        concat_cmds.append(cmd)
+        Path(cmd[-1]).write_bytes(b"CONCAT_FINAL_WAV")
+        return SimpleNamespace(returncode=0, stderr=b"")
+
+    monkeypatch.setenv("GEMINI_API_KEY", "AIzaUnitTestingKey000000000000000000")
+    monkeypatch.setattr(
+        "video_pipeline.integrations.genai.client.load_genai_sdk",
+        lambda: _fake_sdk_modules(FakeClient),
+    )
+    monkeypatch.setattr("video_pipeline.integrations.genai.tts.shutil.which", lambda _: "ffmpeg")
+    monkeypatch.setattr("video_pipeline.integrations.genai.tts.subprocess.run", fake_concat_run)
+
+    out_wav = tmp_path / "dialogo.wav"
+    res1 = generate_genai_tts(
+        turns_file=turns_path,
+        normalize_wav=False,
+        per_turn=True,
+        turn_gap=0.35,
+        output_path=out_wav,
+    )
+    assert res1.output_path == out_wav
+    assert out_wav.read_bytes() == b"CONCAT_FINAL_WAV"
+    assert api_calls == ["Hola", "Bienvenidos", "Gracias"]
+    assert len(concat_cmds) == 1
+
+    # Segunda ejecución regenerando SOLO el turno 1: los turnos 2 y 3 se reutilizan desde caché
+    api_calls.clear()
+    generate_genai_tts(
+        turns_file=turns_path,
+        normalize_wav=False,
+        per_turn=True,
+        turn_gap=0.35,
+        regenerate_turns={1},
+        output_path=out_wav,
+    )
+    assert api_calls == ["Hola"]
+    assert len(concat_cmds) == 2
+
+
+def test_prepare_video_for_hyperframes_command_and_inplace(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from video_pipeline.integrations.assets import (
+        build_hyperframes_video_prep_command,
+        prepare_video_for_hyperframes,
+    )
+
+    src = tmp_path / "clip.mp4"
+    src.write_bytes(b"RAW_24FPS_MP4")
+    out = tmp_path / "clip_30fps.mp4"
+
+    cmd = build_hyperframes_video_prep_command(src, out, fps=30, gop=30, strip_audio=True, crf=18)
+    assert "-r" in cmd and cmd[cmd.index("-r") + 1] == "30"
+    assert "-g" in cmd and cmd[cmd.index("-g") + 1] == "30"
+    assert "-keyint_min" in cmd and cmd[cmd.index("-keyint_min") + 1] == "30"
+    assert "-an" in cmd
+
+    cmd_keep = build_hyperframes_video_prep_command(src, out, strip_audio=False)
+    assert "-an" not in cmd_keep
+    assert "aac" in cmd_keep
+
+    ran_cmds: list[list[str]] = []
+
+    def fake_run(c, **kwargs):
+        ran_cmds.append(c)
+        Path(c[-1]).write_bytes(b"PREP_30FPS_MP4")
+        return SimpleNamespace(returncode=0, stderr=b"")
+
+    monkeypatch.setattr(
+        "video_pipeline.integrations.assets.video_prep.shutil.which", lambda _: "ffmpeg"
+    )
+    monkeypatch.setattr("video_pipeline.integrations.assets.video_prep.subprocess.run", fake_run)
+
+    res = prepare_video_for_hyperframes(src)
+    assert res == src
+    assert src.read_bytes() == b"PREP_30FPS_MP4"
+    assert len(ran_cmds) == 1

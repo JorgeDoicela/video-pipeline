@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from video_pipeline.integrations.assets.video_prep import prepare_video_for_hyperframes
 from video_pipeline.integrations.genai import client as _client
 from video_pipeline.integrations.genai.client import (
     DEFAULT_VIDEO_MODEL,
@@ -121,6 +122,8 @@ def generate_genai_video(
     video_references: list[str | Path] | None = None,
     task: str | None = None,
     strip_audio: bool = False,
+    hyperframes_ready: bool = False,
+    keep_output_audio: bool = False,
     previous_interaction_id: str | None = None,
     timeout: int = 600,
     project: str | Path | None = None,
@@ -286,6 +289,8 @@ def generate_genai_video(
 
     interaction_id = getattr(interaction, "id", None)
     print(f"[GenAI:Video] Video descargado -> {dest}")
+    if hyperframes_ready:
+        prepare_video_for_hyperframes(dest, dest, strip_audio=not keep_output_audio)
     if interaction_id:
         print(f"[GenAI:Video] Interaction ID: {interaction_id}")
     return GenAIMediaResult(

@@ -12,6 +12,6 @@ Leer este documento únicamente cuando el usuario solicite explícitamente gener
 
 ## 2. Modelos Vigentes y Destinos
 * **Imagen** (`gemini-nano-banana-2.1`, hasta 14 refs `-i`) -> `assets/images/`
-* **Video** (`gemini-omni-1.2-flash`, `3..15s`, `360p..4k`, `--first-frame`, `--last-frame`, `--extend`, `--strip-audio`) -> `assets/videos/` (integrado con `video_clip`)
-* **Voz mono/multi-personaje** (`gemini-3.8-flash-tts` en `v1beta`, `--speakers` / `--turns-json`, normalizado WAV 48 kHz) -> `assets/audio/`
-* **Música** (`lyria-3.5`) -> `assets/music/`
+* **Video** (`gemini-omni-1.2-flash`, `3..15s`, `360p..4k`, `--first-frame`, `--last-frame`, `--extend`, `--strip-audio`) -> `assets/videos/` (integrado con `video_clip`). Por defecto normaliza el MP4 descargado a `30 fps`, `GOP=30`, `yuv420p` y sin audio para HyperFrames (`--raw` o `--keep-audio` para omitir).
+* **Voz mono/multi-personaje** (`gemini-3.8-flash-tts` en `v1beta`, `--speakers` / `--turns-json`, normalizado WAV 48 kHz) -> `assets/audio/`. Soporta `--per-turn` (caché individual SHA-256 por frase), `--turn-gap` (defecto `0.35s`) y `--regenerate-turn 1,3` para re-sintetizar solo turnos específicos sin perder tomas buenas.
+* **Música** (`lyria-3.5` en `v1beta`; alternativas `lyria-3-pro-preview`, `lyria-3-clip-preview`) -> `assets/music/`

@@ -1,6 +1,6 @@
 # 03.2 — Formatos de Video Soportados
 
-Este documento define la especificacion de diseño, contratos tecnicos y ejemplos de codigo para los formatos, relaciones de aspecto y las 7 plantillas esenciales de video que produce el pipeline.
+Este documento define la especificacion de diseño, contratos tecnicos y ejemplos de codigo para los formatos, relaciones de aspecto y las 9 plantillas esenciales de video que produce el pipeline.
 
 ---
 
@@ -158,9 +158,9 @@ El pipeline permite renderizar en cualquier relacion de aspecto ajustando los at
 | **Square (Cuadrado)** | `1080x1080` | 1:1 | Instagram Feed, LinkedIn Feed | Lectura equilibrada en timelines de escritorio y movil. Maxima atencion en publicaciones estaticas con video integrado. |
 | **Feed Portrait** | `1080x1350` | 4:5 | Instagram Post Feed | Maxima cobertura vertical dentro del feed estandar de Instagram sin entrar al visor de Reels. |
 
-### 4.1. Catálogo Completo de las 7 Plantillas Esenciales en `templates/`
+### 4.1. Catálogo Completo de las 9 Plantillas Esenciales en `templates/`
 
-Para cubrir producción vertical (TikTok/Reels/Shorts) y horizontal (YouTube/Presentaciones) sin sobrecarga operativa, el directorio `templates/` proporciona **7 plantillas esenciales**, todas integradas al 100% con el motor de 3 niveles de diseño ([`src/video_pipeline/design/facade.py`](../../src/video_pipeline/design/facade.py)):
+Para cubrir producción vertical (TikTok/Reels/Shorts) y horizontal (YouTube/Presentaciones) sin sobrecarga operativa, el directorio `templates/` proporciona **9 plantillas esenciales**, todas integradas al 100% con el motor de 3 niveles de diseño ([`src/video_pipeline/design/facade.py`](../../src/video_pipeline/design/facade.py)):
 
 | Plantilla (`-t`) | Resolución / Ratio | Categoría | Componentes y Estructura Visual |
 | :--- | :--- | :--- | :--- |
@@ -171,6 +171,8 @@ Para cubrir producción vertical (TikTok/Reels/Shorts) y horizontal (YouTube/Pre
 | `talking_head_16_9` | `1920x1080` (16:9) | Presentador Widescreen | Video de cámara o screencast a pantalla completa (`cut.mp4`), tarjeta *lower-third* animada y subtítulos cinéticos sincronizados. |
 | `explainer_scenes_9_16` | `1080x1920` (9:16) | Explainer Multi-Escena Faceless / Híbrido / Documental 3D | Orquestación temporal desde `storyboard.json` con soporte `presentation: "full_bleed"`, capas HUD `overlays` (`counter_hud`, `callout_tag`, `lower_third`), atmósfera dinámica, cámara virtual (`camera_motion`), viñeta/grano (`film_grain`), 33 componentes vectoriales/Canvas/3D/Video/Manim/Blender/Cutouts (incluidos `blender_clip`, `counter_hud`, `dossier_stamp`, `infinite_canvas`, `svg_draw`, `scene_3d` con Three.js/WebGL y modelos `.glb`, `video_clip`, `manim_clip`, `canvas_fx`, `image_cutout` y `custom_scene`), subtítulos `hero_top` con `emphasis_words`, sincronización `cue_word` y mezcla de voz (`--voice-polish`), música/cama con *ducking* y 15 SFX (`audio_mix.wav`). |
 | `explainer_scenes_16_9` | `1920x1080` (16:9) | Explainer Widescreen Faceless / Híbrido / Documental 3D | Mismo motor multi-escena de 33 componentes con modo `full_bleed` y `overlays` en formato horizontal 16:9 para ensayos, documentales 3D, tutoriales, historia, comparativas y métricas. |
+| `cinema_full_bleed_16_9` | `1920x1080` (16:9) | Full-Bleed 3D Cinematográfico | Escenario WebGL Three.js determinista (`preserveDrawingBuffer: true`, sin `requestAnimationFrame`), sincronización automática de `assets/vendor/` (`three.module.js`, `pipeline-3d.js`, `GLTFLoader.js`), 3 actos continuos con revelado por máscara y tarjeta CTA con borde SVG simétrico. |
+| `cinema_full_bleed_9_16` | `1080x1920` (9:16) | Full-Bleed 3D Vertical | Mismo motor WebGL 3D determinista y 3 actos continuos optimizado para Shorts/Reels/TikTok con subtítulos `minimal_clean` en zona superior. |
 
 ---
 

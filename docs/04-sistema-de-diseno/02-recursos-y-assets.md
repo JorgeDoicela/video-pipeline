@@ -35,6 +35,9 @@ Pistas WAV PCM estéreo a 48,000 Hz, 16 bits, de `8.00s` perfectamente loopables
 | `tension_pulse.wav` | `8.00s` (loop) | Pulso oscuro a 120 BPM con sub-bajo y pad para ciberseguridad e investigación. |
 | `tech_minimal.wav` | `8.00s` (loop) | Base minimalista limpia para arquitectura de software, código y tutoriales. |
 | `editorial_warm.wav` | `8.00s` (loop) | Cama ambiental cálida y sobria para ensayos, historia y documentales. |
+| `worship_pad.wav` | `8.00s` (loop) | Cama ambiental cálida y reverente sin percusión para iglesia y reflexión. |
+| `commercial_upbeat.wav` | `8.00s` (loop) | Base dinámica a 120 BPM para comerciales, promociones y anuncios de marca. |
+| `cinematic_ambient.wav` | `8.00s` (loop) | Cama orquestal ambiental profunda para intros 3D y documentales. |
 
 ### Integración en HyperFrames / Mezcla FFmpeg (`src/video_pipeline/audio/mix.py`)
 Además de la vinculación directa como `<audio>` por evento, [`src/video_pipeline/audio/mix.py`](../../src/video_pipeline/audio/mix.py) invoca `ensure_sfx_assets()` y mezcla la pista de voz con todos los eventos SFX del storyboard en un único archivo maestro `audio_mix.wav` mediante `adelay`, `amix` y limitación de picos `alimiter=limit=0.95`.
@@ -44,7 +47,7 @@ Además de la vinculación directa como `<audio>` por evento, [`src/video_pipeli
 <audio id="master-audio" src="audio_mix.wav" data-start="0" data-duration="12.00" data-track-index="0" data-volume="1"></audio>
 ```
 
-Para verificar o regenerar los 15 efectos de sonido y 3 camas musicales semilla:
+Para verificar o regenerar los 15 efectos de sonido y 6 camas musicales semilla:
 ```bash
 uv run video-pipeline sfx
 uv run video-pipeline sfx --force

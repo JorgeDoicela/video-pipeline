@@ -45,7 +45,7 @@ def generate_genai_music(
     else:
         input_payload = prompt
 
-    client = genai.Client()
+    client = genai.Client(http_options={"api_version": "v1beta"})
     try:
         interaction = client.interactions.create(
             model=clean_model,

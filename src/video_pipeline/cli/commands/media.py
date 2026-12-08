@@ -77,6 +77,10 @@ def register_transcribe_arguments(parser: argparse.ArgumentParser) -> None:
         metavar="ERRONEO=CORRECTO",
         help="Reemplazo determinista post-transcripción (ej. --replace lidis=Redis)",
     )
+    parser.add_argument(
+        "--script",
+        help="Ruta a guion oficial (.txt o .json de turnos TTS) para alinear ortografía, tildes y precios con los timestamps de Whisper",
+    )
 
 
 def register_captions_arguments(parser: argparse.ArgumentParser) -> None:
@@ -124,6 +128,7 @@ def handle_transcribe(args: argparse.Namespace) -> None:
         initial_prompt=args.prompt,
         hotwords=args.hotwords,
         replacements=parse_replacements(args.replacements),
+        script_path=args.script,
     )
 
 
@@ -190,7 +195,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
 
     p_sfx = subparsers.add_parser(
         "sfx",
-        help="Regenerar los 15 efectos de sonido WAV y 3 camas musicales semilla en assets/",
+        help="Regenerar los 15 efectos de sonido WAV y 6 camas musicales semilla en assets/",
     )
     p_sfx.add_argument(
         "-f", "--force", action="store_true", help="Sobrescribir archivos existentes"

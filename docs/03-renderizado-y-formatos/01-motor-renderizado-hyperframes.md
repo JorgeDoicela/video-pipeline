@@ -122,6 +122,7 @@ sequenceDiagram
 | `pnpm exec hyperframes render --format webm -o out.webm` | Compila con canal alfa transparente (ideal para superponer sobre un video base). |
 | `pnpm exec hyperframes check` | Valida errores de JavaScript, contraste de color y assets ausentes en Chrome Headless. |
 | `pnpm exec hyperframes doctor` | Verifica el estado de dependencias del sistema (Node.js, Chrome, FFmpeg, GPU). |
+| `uv run video-pipeline assets prep-video -i clip.mp4` | Normaliza cualquier clip MP4/MOV a `30 fps`, `GOP=30` (`-keyint_min 30`), `yuv420p` y sin audio para evitar warnings de `sparse keyframes`. |
 
 ---
 

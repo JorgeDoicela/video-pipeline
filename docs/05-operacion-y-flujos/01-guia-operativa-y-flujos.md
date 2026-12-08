@@ -89,6 +89,7 @@ uv run video-pipeline transcribe \
   -i projects/mi-video/raw.mp4 \
   -o projects/mi-video/transcript.json \
   -m base \
+  --script guion_o_turns.json
   -l es
 ```
 
@@ -376,7 +377,8 @@ uv run video-pipeline genai image "Plano medio 9:16 dentro de la heladería" -i 
 uv run video-pipeline genai video "Coco sonríe mirando a cámara" --first-frame projects/mi-proyecto/assets/images/escena_2.png --aspect-ratio 9:16 --resolution 1080p --duration 5 -p mi-proyecto --slug clip_coco
 
 # 4. Diálogo multi-personaje normalizado a WAV 48 kHz (Gemini 3.8 TTS)
-uv run video-pipeline genai tts "Coco: Bienvenida. Fresa: Quiero la receta secreta." --speakers "Coco=Puck,Fresa=Kore" --style "dramatic" -p mi-proyecto --slug dialogo
+uv run video-pipeline genai tts "Coco: Bienvenida. Fresa: Quiero la receta secreta." --speakers "Coco=Puck,Fresa=Kore" --style "dramatic" --per-turn --turn-gap 0.35 -p mi-proyecto --slug dialogo
+uv run video-pipeline genai tts --turns-json turns.json --per-turn --regenerate-turn 1 -p mi-proyecto --slug dialogo
 ```
 
 Los artefactos resultantes se guardan directamente en `<proyecto>/assets/` y se consumen de forma nativa mediante `video_clip`, `image_cutout`, `produce -i` o `--music`. Usa `--quality draft` durante iteración (`gemini-3.1-flash-lite-image` `512`, `gemini-3.8-flash-lite-tts`, `360p` en video) y aprovecha la caché determinista SHA-256 (`.genai_cache.json`, bypass con `--no-cache` / `--force`).

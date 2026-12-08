@@ -48,8 +48,11 @@ Directrices maestras de estética limpia, composición CSS/SVG/GSAP y flujo CLI.
 
 ## 5. Flujo CLI Principal
 ```bash
+# Transcribir alineando ortografía, tildes y precios contra guion (.txt o turns.json)
+uv run --no-sync video-pipeline transcribe -i mi_voz.wav -o projects/<slug>/transcript.json --script turns.json
+
 # Producir video multi-escena (o con --profile tech_short --dated)
-uv run --no-sync video-pipeline produce -i mi_voz.wav -p mi-video -t explainer_scenes_9_16 -d cinematic -s dark_violet --storyboard guion.json --replace lidis=Redis --ambient-bed --auto-render
+uv run --no-sync video-pipeline produce -i mi_voz.wav -p mi-video -t explainer_scenes_9_16 -d cinematic -s dark_violet --storyboard guion.json --script turns.json --replace lidis=Redis --ambient-bed --auto-render
 
 # Cambiar estilo sin perder escenas ni subtítulos
 uv run --no-sync video-pipeline style projects/<slug> -d editorial -s paper_warm --layout standard --motion minimal

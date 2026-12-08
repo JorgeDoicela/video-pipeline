@@ -114,6 +114,7 @@ def produce_pipeline(
     whisper_prompt: str | None = None,
     whisper_hotwords: str | None = None,
     replacements: dict[str, str] | None = None,
+    script_path: str | Path | None = None,
     music_path: str | None = None,
     music_volume: float | None = None,
     ambient_bed: bool = False,
@@ -288,6 +289,7 @@ def produce_pipeline(
         initial_prompt=effective_prompt,
         hotwords=effective_hotwords,
         replacements=merged_replacements or None,
+        script_path=script_path,
     )
 
     # Pre-resolución de storyboard para heredar ritmo y palabras de énfasis en subtítulos

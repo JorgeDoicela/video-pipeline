@@ -30,6 +30,10 @@ from video_pipeline.integrations.assets.maps import (
     compile_geojson_to_radar_svg,
     fetch_map,
 )
+from video_pipeline.integrations.assets.video_prep import (
+    build_hyperframes_video_prep_command,
+    prepare_video_for_hyperframes,
+)
 
 __all__ = [
     "BASE_BLENDER_MODELS",
@@ -42,6 +46,7 @@ __all__ = [
     "_resolve_freesound_preview_url",
     "_sanitize_slug",
     "build_audio_normalize_command",
+    "build_hyperframes_video_prep_command",
     "compile_blender_to_glb",
     "compile_geojson_to_radar_svg",
     "ensure_base_icons",
@@ -52,6 +57,7 @@ __all__ = [
     "fetch_model",
     "list_local_assets",
     "normalize_iconify_svg",
+    "prepare_video_for_hyperframes",
     "resolve_blender",
     "validate_3d_model_bytes",
 ]

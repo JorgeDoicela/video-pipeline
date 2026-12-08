@@ -50,7 +50,14 @@ def test_ensure_sfx_assets_generates_all_wavs(tmp_path: Path):
 
 def test_ensure_music_assets_and_resolve_music_source(tmp_path: Path):
     music = ensure_music_assets(tmp_path)
-    expected_music = {"tension_pulse", "tech_minimal", "editorial_warm"}
+    expected_music = {
+        "tension_pulse",
+        "tech_minimal",
+        "editorial_warm",
+        "worship_pad",
+        "commercial_upbeat",
+        "cinematic_ambient",
+    }
     assert set(music.keys()) == expected_music
     assert set(MUSIC_GENERATORS.keys()) == expected_music
     for name, wav_path in music.items():

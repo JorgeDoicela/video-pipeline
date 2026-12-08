@@ -1,0 +1,20 @@
+{
+  "name": "template-cinema-full-bleed-9-16",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "hyperframes preview",
+    "render": "hyperframes render",
+    "check": "hyperframes check"
+  },
+  "videoStyle": "dark_violet",
+  "captionStyle": "minimal_clean",
+  "videoDesign": {
+    "design": "cinematic",
+    "style": "dark_violet",
+    "layout": "standard",
+    "motion": "smooth",
+    "captionStyle": "minimal_clean",
+    "overrides": {}
+  }
+}

@@ -54,7 +54,9 @@ from video_pipeline.integrations.genai.music import generate_genai_music
 from video_pipeline.integrations.genai.tts import (
     _parse_dialogue_lines,
     _parse_speakers_map,
+    build_concat_turns_command,
     generate_genai_tts,
+    parse_turn_indices,
 )
 from video_pipeline.integrations.genai.video import (
     generate_genai_video,
@@ -96,6 +98,7 @@ __all__ = [
     "_sanitize_slug",
     "_upload_and_wait_active",
     "_write_audio_output",
+    "build_concat_turns_command",
     "check_genai_environment",
     "compute_genai_cache_key",
     "generate_genai_image",
@@ -104,6 +107,7 @@ __all__ = [
     "generate_genai_video",
     "load_genai_sdk",
     "lookup_cached_asset",
+    "parse_turn_indices",
     "require_gemini_api_key",
     "resolve_gemini_api_key",
     "resolve_quality_preset",

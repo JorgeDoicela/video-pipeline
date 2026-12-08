@@ -57,12 +57,79 @@ def _sync_local_image_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
                 shutil.copy2(src_candidate, dest_file)
 
 
+def sync_three_vendor_assets(
+    project_dir: Path,
+    *,
+    include_addons: bool = True,
+) -> list[Path]:
+    """
+    Copia o enlaza (hardlink) el runtime ESM local de Three.js desde node_modules/three/
+    y `pipeline-3d.js` hacia <project_dir>/assets/vendor/ para renderizado 100% offline.
+    """
+    repo_root = REPO_ROOT
+    three_build = repo_root / "node_modules" / "three" / "build"
+    vendor_dir = project_dir / "assets" / "vendor"
+    vendor_dir.mkdir(parents=True, exist_ok=True)
+
+    synced: list[Path] = []
+    missing_core: list[str] = []
+    for fname in ("three.module.js", "three.core.js"):
+        src = three_build / fname
+        dst = vendor_dir / fname
+        if src.exists():
+            _link_or_copy(src, dst)
+            synced.append(dst)
+        elif dst.exists():
+            synced.append(dst)
+        else:
+            missing_core.append(fname)
+
+    pipeline_3d_src = REPO_ROOT / "src" / "video_pipeline" / "scenes" / "js" / "pipeline-3d.js"
+    if pipeline_3d_src.is_file():
+        dst_p3d = vendor_dir / "pipeline-3d.js"
+        _link_or_copy(pipeline_3d_src, dst_p3d)
+        synced.append(dst_p3d)
+
+    if missing_core:
+        raise FileNotFoundError(
+            f"No se encontró el runtime local de Three.js ({', '.join(missing_core)}) en "
+            f"'{three_build}'. Ejecuta 'pnpm install' en la raíz del repositorio antes de "
+            "sincronizar el runtime 3D."
+        )
+
+    if include_addons:
+        three_jsm = repo_root / "node_modules" / "three" / "examples" / "jsm"
+        addon_files = [
+            ("loaders/GLTFLoader.js", "loaders/GLTFLoader.js"),
+            ("utils/BufferGeometryUtils.js", "utils/BufferGeometryUtils.js"),
+            ("utils/SkeletonUtils.js", "utils/SkeletonUtils.js"),
+        ]
+        missing_addons: list[str] = []
+        for rel_src, rel_dst in addon_files:
+            src = three_jsm / rel_src
+            dst = vendor_dir / "addons" / rel_dst
+            if src.exists():
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                _link_or_copy(src, dst)
+                synced.append(dst)
+            elif dst.exists():
+                synced.append(dst)
+            else:
+                missing_addons.append(rel_src)
+        if missing_addons:
+            raise FileNotFoundError(
+                f"Faltan addons de Three.js ({', '.join(missing_addons)}) en '{three_jsm}'. "
+                "Ejecuta 'pnpm install' en la raíz del repositorio."
+            )
+
+    return synced
+
+
 def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool:
     """
-    Copia el runtime ESM local de Three.js desde node_modules/three/ hacia
-    <project_dir>/assets/vendor/ y cualquier modelo .glb/.gltf referenciado por
-    escenas 'scene_3d' desde assets/models/ hacia <project_dir>/assets/models/,
-    garantizando renderizado 100% offline y cumplimiento del StaticGuard de HyperFrames.
+    Sincroniza el runtime ESM local de Three.js hacia <project_dir>/assets/vendor/
+    y cualquier modelo .glb/.gltf referenciado por escenas 'scene_3d' hacia
+    <project_dir>/assets/models/, garantizando renderizado 100% offline.
     Devuelve True si el storyboard contiene al menos una escena 'scene_3d'.
     """
     import shutil
@@ -71,37 +138,13 @@ def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool
     if not scenes_3d:
         return False
 
-    repo_root = REPO_ROOT
-    three_build = repo_root / "node_modules" / "three" / "build"
-    vendor_dir = project_dir / "assets" / "vendor"
-    vendor_dir.mkdir(parents=True, exist_ok=True)
+    uses_model = any(str(s.props.get("model", "")).strip() for s in scenes_3d)
+    sync_three_vendor_assets(project_dir, include_addons=uses_model)
 
-    missing_core: list[str] = []
-    for fname in ("three.module.js", "three.core.js"):
-        src = three_build / fname
-        dst = vendor_dir / fname
-        if src.exists():
-            _link_or_copy(src, dst)
-        elif not dst.exists():
-            missing_core.append(fname)
-
-    pipeline_3d_src = REPO_ROOT / "src" / "video_pipeline" / "scenes" / "js" / "pipeline-3d.js"
-    if pipeline_3d_src.is_file():
-        _link_or_copy(pipeline_3d_src, vendor_dir / "pipeline-3d.js")
-
-    if missing_core:
-        raise FileNotFoundError(
-            f"No se encontró el runtime local de Three.js ({', '.join(missing_core)}) en "
-            f"'{three_build}'. Ejecuta 'pnpm install' en la raíz del repositorio antes de "
-            "compilar escenas 'scene_3d'."
-        )
-
-    uses_model = False
     for scene in scenes_3d:
         model_raw = str(scene.props.get("model", "")).strip()
         if not model_raw:
             continue
-        uses_model = True
         filename = Path(model_raw).name
         dst_models_dir = project_dir / "assets" / "models"
         dst_model = dst_models_dir / filename
@@ -117,28 +160,6 @@ def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool
             raise FileNotFoundError(
                 f"No se encontró el modelo 3D '{filename}' en ninguna ruta de búsqueda ({searched}). "
                 "Regístralo con 'uv run video-pipeline assets model'."
-            )
-
-    if uses_model:
-        three_jsm = repo_root / "node_modules" / "three" / "examples" / "jsm"
-        addon_files = [
-            ("loaders/GLTFLoader.js", "loaders/GLTFLoader.js"),
-            ("utils/BufferGeometryUtils.js", "utils/BufferGeometryUtils.js"),
-            ("utils/SkeletonUtils.js", "utils/SkeletonUtils.js"),
-        ]
-        missing_addons: list[str] = []
-        for rel_src, rel_dst in addon_files:
-            src = three_jsm / rel_src
-            dst = vendor_dir / "addons" / rel_dst
-            if src.exists():
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                _link_or_copy(src, dst)
-            elif not dst.exists():
-                missing_addons.append(rel_src)
-        if missing_addons:
-            raise FileNotFoundError(
-                f"Faltan addons de Three.js ({', '.join(missing_addons)}) en '{three_jsm}'. "
-                "Ejecuta 'pnpm install' en la raíz del repositorio."
             )
 
     return True

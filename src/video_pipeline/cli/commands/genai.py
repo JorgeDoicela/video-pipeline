@@ -21,6 +21,7 @@ from video_pipeline.integrations.genai import (
     generate_genai_tts,
     generate_genai_video,
     lookup_cached_asset,
+    parse_turn_indices,
     resolve_quality_preset,
     store_cached_asset,
 )
@@ -118,6 +119,16 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
     p_vid.add_argument(
         "--strip-audio", action="store_true", help="Quitar audio previo antes de subir"
     )
+    p_vid.add_argument(
+        "--raw",
+        action="store_true",
+        help="Conservar el MP4 original de la API sin re-codificar a 30fps/GOP=30 para HyperFrames",
+    )
+    p_vid.add_argument(
+        "--keep-audio",
+        action="store_true",
+        help="Conservar la pista de audio generada al normalizar para HyperFrames",
+    )
     p_vid.add_argument("--previous-interaction-id", help="Continuar turno previo sin re-subir")
     p_vid.add_argument("--timeout", type=int, default=600, help="Timeout HTTP/polling en segundos")
     _add_quality_and_cache_args(p_vid)
@@ -140,6 +151,21 @@ def register_genai_subparsers(parser: argparse.ArgumentParser, dest: str = "gena
     p_tts.add_argument("-m", "--model", default=None)
     p_tts.add_argument(
         "--no-normalize", action="store_true", help="Guardar WAV crudo sin convertir a 48kHz"
+    )
+    p_tts.add_argument(
+        "--per-turn",
+        action="store_true",
+        help="Sintetizar y cachear cada turno por separado y concatenar con FFmpeg",
+    )
+    p_tts.add_argument(
+        "--turn-gap",
+        type=float,
+        default=0.35,
+        help="Pausa en segundos entre turnos en modo --per-turn (defecto: 0.35)",
+    )
+    p_tts.add_argument(
+        "--regenerate-turn",
+        help="Índices 1-based de turnos a regenerar sin tocar los demás (ej. '1' o '1,3')",
     )
     _add_quality_and_cache_args(p_tts)
     add_target_workspace_arguments(p_tts, "audio")
@@ -264,6 +290,8 @@ def dispatch_genai_action(
                 "resolution": preset["resolution"],
                 "task": args.task,
                 "strip_audio": args.strip_audio,
+                "hyperframes_ready": not getattr(args, "raw", False),
+                "keep_output_audio": bool(getattr(args, "keep_audio", False)),
             },
             ref_paths=refs,
         )
@@ -286,6 +314,8 @@ def dispatch_genai_action(
             video_references=args.video_refs,
             task=args.task,
             strip_audio=args.strip_audio,
+            hyperframes_ready=not getattr(args, "raw", False),
+            keep_output_audio=bool(getattr(args, "keep_audio", False)),
             previous_interaction_id=args.previous_interaction_id,
             timeout=args.timeout,
             project=args.project,
@@ -306,6 +336,9 @@ def dispatch_genai_action(
             quality=getattr(args, "quality", "prod"),
             model=args.model,
         )
+        regen_turns = parse_turn_indices(getattr(args, "regenerate_turn", None))
+        use_per_turn = bool(getattr(args, "per_turn", False) or regen_turns)
+        turn_gap = float(getattr(args, "turn_gap", 0.35))
         cache_dir = _resolve_genai_cache_dir("audio", args)
         cache_key = compute_genai_cache_key(
             "tts",
@@ -316,10 +349,12 @@ def dispatch_genai_action(
                 "style": args.style,
                 "speakers": args.speakers,
                 "normalize_wav": not args.no_normalize,
+                "per_turn": use_per_turn,
+                "turn_gap": turn_gap,
             },
             ref_paths=[args.turns_json] if args.turns_json else (),
         )
-        if not getattr(args, "no_cache", False):
+        if not getattr(args, "no_cache", False) and not regen_turns:
             hit = lookup_cached_asset(cache_dir, cache_key, requested_output=args.output)
             if hit is not None:
                 print(f"[GenAI Cache] Audio TTS reutilizado ({preset['model']}): {hit}")
@@ -332,6 +367,10 @@ def dispatch_genai_action(
             speakers=args.speakers,
             model=preset["model"],
             normalize_wav=not args.no_normalize,
+            per_turn=use_per_turn,
+            turn_gap=turn_gap,
+            regenerate_turns=regen_turns or None,
+            force_regenerate=bool(getattr(args, "no_cache", False)),
             project=args.project,
             channel=getattr(args, "channel", None),
             workspace_root=getattr(args, "output_dir", None),

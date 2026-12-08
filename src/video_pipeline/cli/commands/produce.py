@@ -37,6 +37,7 @@ def handle_produce(args: argparse.Namespace) -> None:
         whisper_prompt=args.prompt,
         whisper_hotwords=args.hotwords,
         replacements=parsed_replacements,
+        script_path=args.script,
         music_path=args.music,
         music_volume=args.music_volume,
         ambient_bed=args.ambient_bed,
@@ -121,6 +122,10 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         action="append",
         metavar="ERRONEO=CORRECTO",
         help="Corrección determinista de términos en transcripción (ej. --replace lidis=Redis)",
+    )
+    p_produce.add_argument(
+        "--script",
+        help="Guion oficial (.txt o .json de turnos TTS) para alinear subtítulos con los timestamps de Whisper",
     )
     p_produce.add_argument(
         "--music",

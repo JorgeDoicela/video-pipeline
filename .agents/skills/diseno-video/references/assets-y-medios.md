@@ -9,7 +9,7 @@ Leer este documento cuando se incorporen iconos, mapas, audio CC0, recortes de i
   `uv run --no-sync video-pipeline assets icon simple-icons:wireshark`
 * **Mapas geopolíticos reales (Natural Earth GeoJSON CC0 -> `assets/maps/<name>.svg`):**
   `uv run --no-sync video-pipeline assets map PRK -c KOR,JPN -n korea_real`
-* **SFX y música CC0 normalizados a WAV 48kHz 16-bit** (archivo local `--file`, URL directa o Freesound API v2 CC0; cualquier `.wav` en `assets/audio/` se autodescubre por nombre en `storyboard.json`; los 15 SFX + 3 camas semilla se verifican o regeneran con `uv run --no-sync video-pipeline sfx [--force]`):
+* **SFX y música CC0 normalizados a WAV 48kHz 16-bit** (archivo local `--file`, URL directa o Freesound API v2 CC0; cualquier `.wav` en `assets/audio/` se autodescubre por nombre en `storyboard.json`; los 15 SFX + 6 camas semilla —`tension_pulse`, `tech_minimal`, `editorial_warm`, `worship_pad`, `commercial_upbeat`, `cinematic_ambient`— se verifican o regeneran con `uv run --no-sync video-pipeline sfx [--force]`):
   ```bash
   uv run --no-sync video-pipeline assets audio cine_hit --file ./mi_impacto.mp3 --type sfx
   uv run --no-sync video-pipeline assets audio shutter_org --freesound "camera shutter" --type sfx
@@ -26,6 +26,10 @@ Leer este documento cuando se incorporen iconos, mapas, audio CC0, recortes de i
   uv run --no-sync video-pipeline assets model mi_modelo --blender-script script_bpy.py
   uv run --no-sync video-pipeline assets model cordero --file ruta/al/cordero.blend --decimate 0.5
   ```
+* **Normalización de video para HyperFrames (`assets/videos/*.mp4`):**
+  `uv run --no-sync video-pipeline assets prep-video -i clip_24fps.mp4 [-o salida.mp4] [--fps 30] [--gop 30] [--keep-audio]`
+* **Runtime Three.js offline (`assets/vendor/`):**
+  `uv run --no-sync video-pipeline assets sync-3d <proyecto> [--no-addons]`
 * **Inventario local (con soporte multi-negocio):**
   `uv run --no-sync video-pipeline assets list [-p <proyecto>] [--channel <canal>] [--output-dir <workspace>]`
 
