@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from video_pipeline.scenes.asset_sync import sync_gsap_vendor_assets
 from video_pipeline.scenes.compiler import build_storyboard_html_and_gsap
 from video_pipeline.scenes.components import COMPONENT_REGISTRY
@@ -194,3 +196,55 @@ def test_kinetic_typo_opening_line_visible_at_frame_zero() -> None:
     assert 'id="sc_open_kt_0" class="vp-kt-line" style="opacity:1;"' in html_out
     assert 'id="sc_open_kt_1" class="vp-kt-line" style="opacity:0;"' in html_out
     assert "immediateRender: false" in gsap_out
+
+
+def test_audio_mix_manifest_accepts_src_alias_in_sfx(tmp_path: Path) -> None:
+    """load_audio_mix_manifest debe aceptar tanto 'src' como 'name' en eventos SFX."""
+    import json
+
+    from video_pipeline.audio.mix import load_audio_mix_manifest
+
+    manifest_path = tmp_path / "audio_mix.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "duration": 10.0,
+                "sfx": [
+                    {"src": "assets/audio/custom_turn.wav", "at": 1.2, "gain_db": -10.0},
+                    {"name": "chime", "at": 3.5, "gain_db": -8.0},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    manifest = load_audio_mix_manifest(manifest_path)
+    assert len(manifest.sfx) == 2
+    assert manifest.sfx[0].name == "assets/audio/custom_turn.wav"
+    assert manifest.sfx[0].at == pytest.approx(1.2)
+    assert manifest.sfx[1].name == "chime"
+
+
+def test_assets_sync_vendor_plugins_flag_defaults_to_motion_path(tmp_path: Path) -> None:
+    """`assets sync-vendor <proj> --plugins` sin valor debe sincronizar MotionPathPlugin."""
+    import argparse
+
+    from video_pipeline.cli.commands.assets import (
+        dispatch_assets_action,
+        register_assets_subparsers,
+    )
+
+    parser = argparse.ArgumentParser()
+    register_assets_subparsers(parser, dest="asset_action")
+    proj = tmp_path / "demo_vendor"
+    proj.mkdir()
+
+    args = parser.parse_args(["sync-vendor", str(proj), "--plugins", "--camera", "--fx"])
+    assert args.plugins == "MotionPathPlugin"
+    dispatch_assets_action(args, action_attr="asset_action")
+
+    vendor = proj / "assets" / "vendor"
+    assert (vendor / "gsap.min.js").is_file()
+    assert (vendor / "MotionPathPlugin.min.js").is_file()
+    assert (vendor / "pipeline-camera.js").is_file()
+    assert (vendor / "pipeline-fx.js").is_file()

@@ -168,10 +168,10 @@ El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/
    * **Materiales:** Para `render_style: "edges"` o `"wireframe"`, no se requieren texturas pesadas; el color se gobierna dinámicamente desde el token CSS del tema activo (`--accent-primary` o `props.color`). Para `render_style: "solid"`, el material estándar recibe iluminación direccional y ambiental de Three.js.
 
 5. **Runtimes Offline de Navegador (`assets/vendor/` — GSAP, Three.js, Cámara y Canvas FX):**
-   Sincroniza localmente los bundles ESM/UMD necesarios para renderizado 100% sin red en Linux, macOS y Windows:
+   Sincroniza localmente los bundles ESM/UMD necesarios para renderizado 100% sin red en Linux, macOS y Windows (`--plugins` sin valor sincroniza `MotionPathPlugin` por defecto; o acepta lista separada por comas):
    ```bash
    uv run video-pipeline assets sync-3d <proyecto> [--no-addons]
-   uv run video-pipeline assets sync-vendor <proyecto> [--plugins MotionPathPlugin] [--camera] [--fx]
+   uv run video-pipeline assets sync-vendor <proyecto> [--plugins [MotionPathPlugin]] [--camera] [--fx]
    ```
 
 6. **Inventario Local de Assets:**

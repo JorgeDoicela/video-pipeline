@@ -191,8 +191,10 @@ def register_assets_subparsers(
     )
     p_sync_vendor.add_argument(
         "--plugins",
+        nargs="?",
+        const="MotionPathPlugin",
         default="",
-        help="Lista opcional de plugins GSAP separados por coma (ej. 'MotionPathPlugin')",
+        help="Plugins GSAP separados por coma (ej. 'MotionPathPlugin'); sin valor sincroniza MotionPathPlugin por defecto",
     )
     p_sync_vendor.add_argument(
         "--camera",

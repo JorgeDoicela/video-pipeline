@@ -124,9 +124,9 @@ def load_audio_mix_manifest(manifest_path: Path | str) -> AudioMixManifest:
         for idx, item in enumerate(raw_sfx):
             if not isinstance(item, dict):
                 raise ValueError(f"Evento SFX #{idx + 1} inválido: debe ser un objeto JSON.")
-            name = str(item.get("name") or item.get("sfx") or "").strip()
+            name = str(item.get("name") or item.get("src") or item.get("sfx") or "").strip()
             if not name:
-                raise ValueError(f"Evento SFX #{idx + 1} inválido: falta campo 'name'.")
+                raise ValueError(f"Evento SFX #{idx + 1} inválido: falta campo 'name' o 'src'.")
             at_val = item.get("at", item.get("time_sec"))
             if at_val is None:
                 raise ValueError(f"Evento SFX #{idx + 1} ('{name}') inválido: falta campo 'at'.")

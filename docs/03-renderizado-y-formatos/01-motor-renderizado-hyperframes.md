@@ -110,6 +110,7 @@ sequenceDiagram
    * En escenas `scene_3d`, queda prohibido utilizar bucles libres `requestAnimationFrame()`. El renderizado de cada fotograma 3D se enlaza mediante un objeto proxy (`const proxy = { p: 0 }`) al callback `onUpdate` de `window.__timelines["main"]`.
    * El contexto `THREE.WebGLRenderer` se inicializa obligatoriamente con `preserveDrawingBuffer: true` para garantizar que la captura de buffers en Chrome Headless conserve el frame WebGL renderizado.
    * Para cumplir el `StaticGuard` de HyperFrames y operar 100% offline, `inject_storyboard_into_html` copia el runtime ESM (`three.module.js`, `three.core.js`, `GLTFLoader.js`, `BufferGeometryUtils.js` y `SkeletonUtils.js`) a `<proyecto>/assets/vendor/` y los modelos `.glb` de Blender a `<proyecto>/assets/models/`, inyectando un `<script type="importmap">` local.
+4. **Modularización por sub-composiciones (`compositions/*.html`):** En piezas multi-acto extensas (más de 5–6 actos o >450 líneas en `index.html`), HyperFrames Lint emite el aviso informativo `composition_file_too_large`. Se recomienda dividir cada acto o capa pesada en archivos bajo `compositions/<acto>.html` y montarlos desde el contenedor raíz con `data-composition-src="compositions/<acto>.html"`.
 
 ---
 
