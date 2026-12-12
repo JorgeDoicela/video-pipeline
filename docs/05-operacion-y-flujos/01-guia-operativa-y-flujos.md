@@ -211,7 +211,7 @@ uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-expl
 | `toggle_alert` | Panel de sistema con switch interactivo, alerta de integridad y apagón CRT determinista | `label`, `state_on`, `state_off`, `alert_title`, `alert_detail`, `crt_reboot` |
 | `conveyor_factory` | Línea de producción industrial con prensa estampadora y dispositivos en cinta | `caption`, `device_tag` |
 | `cta_card` | Cierre interactivo con llamada a la acción y mutación de candado seguro a ojo/alerta | `cta_text`, `clock`, `before_label`, `after_label` |
-| `canvas_fx` | Primitiva Canvas 2D 100% determinista conducida por proxy en GSAP (`onUpdate`) | `effect` (`particles` \| `matrix` \| `radar_waves` \| `noise_field`), `title`, `subtitle`, `color` |
+| `canvas_fx` | Primitiva Canvas 2D 100% determinista conducida por proxy en GSAP (`onUpdate`) y capas `pipeline-fx.js` | `effect` (`particles` \| `matrix` \| `radar_waves` \| `noise_field`), `layers` (`ambient_glow`, `bokeh`, `glossy_spheres`, `radar_ripples`, `confetti`), `title`, `subtitle`, `color` |
 | `image_cutout` | Recorte transparente o imagen procesada (`assets/images/`) con entrada elástica y flotación | `src`, `title`, `subtitle`, `max_width`, `float_motion` |
 | `infinite_canvas` | Cámara virtual 2D sobre lienzo continuo con nodos conectados por curvas Bezier y zoom-out panorámico | `world_width`, `world_height`, `zoom_out_end`, `show_connectors`, `writing_head`, `nodes: [{tag, title, detail, items, x, y, scale, at, highlight}]` |
 | `svg_draw` | Trazos SVG progresivos sincronizados con timestamps (`stroke-dashoffset` + `MotionPathPlugin`) | `view_box`, `title`, `subtitle`, `writing_head`, `paths: [{d, color, stroke_width, dashed, at, duration, label}]`, `labels`, `strike_through` |

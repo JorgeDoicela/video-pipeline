@@ -278,7 +278,10 @@ def _sync_pipeline_js_runtimes(project_dir: Path, storyboard: StoryboardSpec) ->
         needed.add("pipeline-camera.js")
     if any(s.component == "code_ide_live" for s in storyboard.scenes):
         needed.add("pipeline-ide.js")
-    if any(s.component == "canvas_fx" for s in storyboard.scenes):
+    if any(
+        s.component == "canvas_fx" and isinstance(s.props.get("layers"), list) and s.props["layers"]
+        for s in storyboard.scenes
+    ):
         needed.add("pipeline-fx.js")
     if not needed:
         return needed

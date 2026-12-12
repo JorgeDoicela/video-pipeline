@@ -152,7 +152,7 @@ El sistema cuenta con **11 plantillas esenciales** (`-t`, 100% offline con `gsap
 | **SFX y Camas Semilla** | `uv run video-pipeline sfx [--force]` | Verifica o regenera los 15 efectos WAV y 3 camas musicales procedurales en `assets/`. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
 | **Renderizado MP4** | `uv run video-pipeline render <slug> [-o <out.mp4>]` | Compila la escena web a video MP4 utilizando aceleracion GPU y registra el evento en `catalog.jsonl`. |
-| **Suite de Tests** | `uv run --no-sync --extra dev pytest tests` | Ejecuta las 279 pruebas automatizadas (unitarias 1:1 por dominio, CLI, motor Blender EEVEE, overlays/full_bleed, StaticGuard modular, analizador `analyze`, esquemas/validador, seguridad/hardening, gobernanza arquitectónica, contrato de las 11 plantillas y golden baselines). |
+| **Suite de Tests** | `uv run --no-sync --extra dev pytest tests` | Ejecuta las 283 pruebas automatizadas (unitarias 1:1 por dominio, CLI, motor Blender EEVEE, overlays/full_bleed, StaticGuard modular, analizador `analyze`, esquemas/validador, seguridad/hardening, gobernanza arquitectónica, contrato de las 11 plantillas y golden baselines). |
 | **Auditoria Python** | `uv run --extra dev ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
@@ -184,7 +184,7 @@ video-pipeline/
 │   ├── integrations/      # assets/, blender/ (EEVEE + caché SHA-256), image/ (ONNX IS-Net), manim/ (7 presets) y genai/ (Gemini API opcional + cache.py SHA-256)
 │   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10), packager.py, preview.py (contact sheet FFmpeg) y analyze.py (análisis forense)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean, documentary_3d)
-├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 279 tests)
+├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 283 tests)
 │   ├── integration/       # Gobernanza arquitectónica (test_architecture.py), contrato de 11 plantillas (test_templates_contract.py) y baseline golden (test_refactor_baseline.py)
 │   └── unit/              # Pruebas unitarias 1:1 por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code

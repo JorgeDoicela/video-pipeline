@@ -121,6 +121,64 @@ def _is_external_ref(ref: str) -> bool:
     return ref.startswith(("http://", "https://", "data:", "//"))
 
 
+def _resolve_project_file(p_dir: Path, ref: str) -> Path | None:
+    """Resuelve `p_dir / ref` garantizando contención dentro de `p_dir` (sin path traversal en Linux/macOS/Windows)."""
+    normalized = ref.replace("\\", "/")
+    raw_path = Path(normalized)
+    if raw_path.is_absolute() or re.match(r"^[a-zA-Z]:", normalized):
+        return None
+    candidate = (p_dir / raw_path).resolve()
+    if not candidate.is_relative_to(p_dir):
+        return None
+    return candidate
+
+
+def _strip_css_comments(css_text: str) -> str:
+    """Elimina comentarios de bloque CSS `/* ... */` preservando saltos de línea."""
+    return re.sub(r"/\*[\s\S]*?\*/", "", css_text)
+
+
+def _strip_js_comments(js_text: str) -> str:
+    """Elimina comentarios JS `//` y `/* ... */` respetando literales de cadena (`'`, `\"`, `` ` ``)."""
+    out: list[str] = []
+    n = len(js_text)
+    i = 0
+    in_quote: str | None = None
+    while i < n:
+        ch = js_text[i]
+        if in_quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(js_text[i + 1])
+                i += 2
+                continue
+            if ch == in_quote:
+                in_quote = None
+            i += 1
+            continue
+        if ch in {"'", '"', "`"}:
+            in_quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n:
+            nxt = js_text[i + 1]
+            if nxt == "/":
+                i += 2
+                while i < n and js_text[i] != "\n":
+                    i += 1
+                continue
+            if nxt == "*":
+                i += 2
+                while i + 1 < n and not (js_text[i] == "*" and js_text[i + 1] == "/"):
+                    i += 1
+                i = min(n, i + 2)
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def _collect_local_stylesheets(
     p_dir: Path,
     html_text: str,
@@ -128,7 +186,12 @@ def _collect_local_stylesheets(
 ) -> list[tuple[str, str]]:
     """Extrae bloques `<style>` inline y `<link rel='stylesheet'>` locales sin depender del orden de atributos."""
     chunks: list[tuple[str, str]] = [
-        ("index.html", "\n".join(re.findall(r"<style[^>]*>([\s\S]*?)</style>", html_text)))
+        (
+            "index.html",
+            _strip_css_comments(
+                "\n".join(re.findall(r"<style[^>]*>([\s\S]*?)</style>", html_text))
+            ),
+        )
     ]
     for attrs in re.findall(r"<link\b([^>]*)>", html_text):
         rel_m = re.search(r'\brel=["\']([^"\']+)["\']', attrs)
@@ -140,7 +203,16 @@ def _collect_local_stylesheets(
         href = href_m.group(1).strip()
         if not href or _is_external_ref(href):
             continue
-        css_path = (p_dir / href).resolve()
+        css_path = _resolve_project_file(p_dir, href)
+        if css_path is None:
+            issues.append(
+                PreflightIssue(
+                    level="error",
+                    code="path_traversal_asset",
+                    message=f"Ruta CSS local fuera del directorio del proyecto: '{href}'.",
+                )
+            )
+            continue
         if not css_path.is_file():
             issues.append(
                 PreflightIssue(
@@ -150,7 +222,7 @@ def _collect_local_stylesheets(
                 )
             )
         else:
-            chunks.append((href, css_path.read_text(encoding="utf-8")))
+            chunks.append((href, _strip_css_comments(css_path.read_text(encoding="utf-8"))))
     return chunks
 
 
@@ -174,11 +246,13 @@ def _collect_local_user_scripts(
                 continue
             if Path(src).name.lower() in _THIRD_PARTY_VENDOR_SCRIPTS:
                 continue
-            script_path = (p_dir / src).resolve()
-            if script_path.is_file():
-                external_chunks.append((src, script_path.read_text(encoding="utf-8")))
+            script_path = _resolve_project_file(p_dir, src)
+            if script_path is not None and script_path.is_file():
+                external_chunks.append(
+                    (src, _strip_js_comments(script_path.read_text(encoding="utf-8")))
+                )
         elif body.strip():
-            inline_parts.append(body)
+            inline_parts.append(_strip_js_comments(body))
 
     chunks: list[tuple[str, str]] = []
     if inline_parts:
@@ -358,8 +432,16 @@ def run_composition_preflight(
     ):
         if _is_external_ref(src):
             continue
-        asset_path = (p_dir / src).resolve()
-        if not asset_path.is_file():
+        asset_path = _resolve_project_file(p_dir, src)
+        if asset_path is None:
+            issues.append(
+                PreflightIssue(
+                    level="error",
+                    code="path_traversal_asset",
+                    message=f"Recurso local <{tag}> fuera del directorio del proyecto: '{src}'.",
+                )
+            )
+        elif not asset_path.is_file():
             issues.append(
                 PreflightIssue(
                     level="error",
@@ -504,8 +586,8 @@ def run_composition_preflight(
         if check_media_durations:
             src_m = re.search(r'\bsrc="([^"]+)"', attrs)
             if src_m and not _is_external_ref(src_m.group(1)):
-                media_path = (p_dir / src_m.group(1)).resolve()
-                if media_path.is_file():
+                media_path = _resolve_project_file(p_dir, src_m.group(1))
+                if media_path is not None and media_path.is_file():
                     declared = float(dur_m.group(1))
                     actual = _probe_media_duration(media_path)
                     if actual is not None and declared > actual + 0.25:

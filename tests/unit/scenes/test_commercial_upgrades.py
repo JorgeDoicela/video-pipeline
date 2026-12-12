@@ -135,3 +135,62 @@ def test_cli_assets_sync_vendor_accepts_fx_flag() -> None:
     assert args.asset_action == "sync-vendor"
     assert args.camera is True
     assert args.fx is True
+
+
+def test_canvas_fx_layers_binds_pipeline_fx_and_syncs_on_demand(tmp_path: Path) -> None:
+    from video_pipeline.scenes.asset_sync import _sync_pipeline_js_runtimes
+
+    sb_layers = StoryboardSpec(
+        title="FX Layers",
+        duration=4.0,
+        scenes=[
+            SceneSpec(
+                id="sc_fx",
+                start=0.0,
+                end=4.0,
+                headline="FX",
+                component="canvas_fx",
+                props={
+                    "layers": [
+                        {"type": "ambient_glow", "color": "236, 72, 153", "bpm": 120},
+                        {"type": "bokeh", "seed": 7, "count": 12},
+                    ]
+                },
+            )
+        ],
+    )
+    html_out, gsap_out = build_storyboard_html_and_gsap(sb_layers)
+    assert "sc_fx_canvas" in html_out
+    assert "window.__vpFx.bindCanvas" in gsap_out
+    needed = _sync_pipeline_js_runtimes(tmp_path, sb_layers)
+    assert "pipeline-fx.js" in needed
+    assert (tmp_path / "assets" / "vendor" / "pipeline-fx.js").is_file()
+
+    sb_basic = StoryboardSpec(
+        title="Basic FX",
+        duration=4.0,
+        scenes=[
+            SceneSpec(
+                id="sc_fx2",
+                start=0.0,
+                end=4.0,
+                headline="Basic",
+                component="canvas_fx",
+                props={"effect": "particles"},
+            )
+        ],
+    )
+    needed_basic = _sync_pipeline_js_runtimes(tmp_path / "basic", sb_basic)
+    assert "pipeline-fx.js" not in needed_basic
+
+
+def test_kinetic_typo_opening_line_visible_at_frame_zero() -> None:
+    html_out, gsap_out = COMPONENT_REGISTRY["kinetic_typo"](
+        "sc_open",
+        {"items": [{"text": "VISIBLE AT T0", "at": 0.0}, {"text": "SECOND", "at": 0.5}]},
+        0.0,
+        3.0,
+    )
+    assert 'id="sc_open_kt_0" class="vp-kt-line" style="opacity:1;"' in html_out
+    assert 'id="sc_open_kt_1" class="vp-kt-line" style="opacity:0;"' in html_out
+    assert "immediateRender: false" in gsap_out

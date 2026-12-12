@@ -51,8 +51,9 @@ def _render_canvas_fx(
     scene_id: str, props: dict[str, Any], start: float, dur: float
 ) -> tuple[str, str]:
     """
-    Primitiva Canvas 2D 100% determinista sincronizada con GSAP (sin requestAnimationFrame).
-    Soporta efectos: 'particles', 'matrix', 'radar_waves', 'noise_field'.
+    Primitiva Canvas 2D 100% determinista sincronizada con GSAP.
+    Soporta efectos procedurales ('particles', 'matrix', 'radar_waves', 'noise_field')
+    y capas declarativas `layers` ejecutadas por `window.__vpFx` (`pipeline-fx.js`).
     """
     effect = str(props.get("effect", "particles")).strip().lower()
     if effect not in {"particles", "matrix", "radar_waves", "noise_field"}:
@@ -71,6 +72,21 @@ def _render_canvas_fx(
       {title_html}
       {sub_html}
     </div>"""
+
+    raw_layers = props.get("layers")
+    if isinstance(raw_layers, list) and raw_layers:
+        fx_cfg = {
+            "start": round(start, 4),
+            "duration": round(dur, 4),
+            "layers": raw_layers,
+        }
+        fx_json = json.dumps(fx_cfg, ensure_ascii=False).replace("</", "<\\/")
+        gsap = (
+            f"if (window.__vpFx) {{\n"
+            f'  window.__vpFx.bindCanvas(tl, "#{scene_id}_canvas", {fx_json});\n'
+            f"}}"
+        )
+        return markup, gsap
 
     # Coreografía determinista conducida por proxy numérico en el timeline de GSAP
     gsap = (

@@ -395,6 +395,11 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
             _p("title", "str", "Título centrado sobre el lienzo."),
             _p("subtitle", "str", "Subtítulo descriptivo."),
             _p("color", "str", "Color principal CSS o hexadecimal."),
+            _p(
+                "layers",
+                "list[dict]",
+                "Capas declarativas de pipeline-fx.js (ambient_glow, bokeh, glossy_spheres, radar_ripples, confetti).",
+            ),
         ),
         example={"effect": "radar_waves", "title": "Telemetría", "subtitle": "Tiempo real"},
     ),

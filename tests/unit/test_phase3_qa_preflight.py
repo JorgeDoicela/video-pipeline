@@ -210,3 +210,69 @@ tl.seek(0);
     assert "css_gsap_transform_conflict" in error_codes
     assert "preserve_3d_z_clip" in warn_codes
     assert "missing_immediate_render" in warn_codes
+
+
+def test_preflight_blocks_path_traversal_and_ignores_comments(tmp_path: Path) -> None:
+    secret_js = tmp_path / "secret.js"
+    secret_js.write_text("requestAnimationFrame(() => {});", encoding="utf-8")
+
+    proj = tmp_path / "safe-proj"
+    proj.mkdir()
+    (proj / "index.html").write_text(
+        """<!doctype html>
+<html>
+  <head>
+    <style>
+      /* transition: all 0.2s; transform: scale(0.5); */
+      .ok { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <div data-composition-id="main" data-start="0" data-duration="5" data-width="1920" data-height="1080">
+      <div class="ok">Clean</div>
+    </div>
+    <script>
+      // Nunca usar requestAnimationFrame ni letterSpacing aqui
+      /* requestAnimationFrame(); letterSpacing: "2px" */
+      window.__timelines = {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
+""",
+        encoding="utf-8",
+    )
+    clean_report = run_composition_preflight(proj)
+    assert clean_report.ok is True
+    assert len(clean_report.errors) == 0
+
+    # Path traversal hacia archivo externo debe reportar path_traversal_asset
+    evil_proj = tmp_path / "evil-proj"
+    evil_proj.mkdir()
+    (evil_proj / "index.html").write_text(
+        """<!doctype html>
+<html>
+  <head>
+    <link rel="stylesheet" href="../outside.css" />
+  </head>
+  <body>
+    <div data-composition-id="main" data-start="0" data-duration="5" data-width="1920" data-height="1080"></div>
+    <script src="..\\secret.js"></script>
+    <script src="C:/Windows/win.ini"></script>
+    <script>
+      window.__timelines = {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
+""",
+        encoding="utf-8",
+    )
+    evil_report = run_composition_preflight(evil_proj)
+    assert evil_report.ok is False
+    codes = [i.code for i in evil_report.errors]
+    assert codes.count("path_traversal_asset") == 3

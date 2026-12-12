@@ -24,7 +24,7 @@ Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `p
 20. `toggle_alert`: panel con interruptor (`label`, `state_on`, `state_off`), alerta (`alert_title`, `alert_detail`) y apagón CRT (`crt_reboot: true`).
 21. `conveyor_factory`: línea de producción industrial con prensa estampadora, emblema y dispositivos en cinta (`caption`, `device_tag`).
 22. `cta_card`: cierre interactivo con botón (`cta_text`), marco móvil (`clock`) y mutación de candado (`before_label`) a ojo/alerta (`after_label`).
-23. `canvas_fx`: Canvas 2D determinista vía proxy GSAP (`onUpdate`), `effect: "particles" | "matrix" | "radar_waves" | "noise_field"`, `title`, `subtitle`, `color`.
+23. `canvas_fx`: Canvas 2D determinista vía proxy GSAP (`onUpdate`), `effect: "particles" | "matrix" | "radar_waves" | "noise_field"`, `title`, `subtitle`, `color`, o `layers` declarativas de `pipeline-fx.js` (`ambient_glow`, `bokeh`, `glossy_spheres`, `radar_ripples`, `confetti`).
 24. `image_cutout`: imagen o recorte transparente (`assets/images/<archivo>.png`/`.webp`), `float_motion: true`, `title`, `subtitle`.
 25. `infinite_canvas`: cámara virtual 2D (`world_width`, `world_height`), nodos conectados por curvas Bezier SVG (`stroke-dashoffset` + `MotionPathPlugin`), viaje GSAP (`x`, `y`, `scale`), `zoom_out_end: true`.
 26. `svg_draw`: trazos SVG progresivos (`at`, `duration`, `dashed`, `label`), etiquetas cronometradas (`labels`), tachado (`strike_through`) y punta luminosa (`writing_head: true`).

@@ -7,6 +7,7 @@ reduciendo en 75%-80% el consumo de tokens multimodales frente a inspeccionar fr
 from __future__ import annotations
 
 import math
+import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -61,13 +62,13 @@ class PreviewSheetResult:
 
 
 def resolve_ffprobe(ffmpeg_bin: str | None = None) -> str:
-    """Deriva el binario de `ffprobe` desde `resolve_ffmpeg()`."""
+    """Deriva el binario de `ffprobe` desde `resolve_ffmpeg()` o `PATH` de forma portable entre SO."""
     ff = Path(ffmpeg_bin or resolve_ffmpeg())
     suffix = ff.suffix
     candidate = ff.with_name(f"ffprobe{suffix}")
     if candidate.is_file():
         return str(candidate)
-    return "ffprobe"
+    return shutil.which("ffprobe") or "ffprobe"
 
 
 def probe_video_duration(video_path: Path, ffmpeg_bin: str | None = None) -> float:

@@ -172,3 +172,16 @@ def test_cli_parses_analyze_command() -> None:
     assert args.max_duration == 16.0
     assert args.count == 8
     assert args.skip_transcribe is True
+
+
+def test_analyze_rejects_invalid_boundary_params(tmp_path: Path) -> None:
+    vid = tmp_path / "demo.mp4"
+    vid.write_bytes(b"fake")
+    with pytest.raises(ValueError, match="max_duration"):
+        analyze_reference_media(vid, tmp_path / "out", max_duration=-2.0)
+    with pytest.raises(ValueError, match="count"):
+        analyze_reference_media(vid, tmp_path / "out", count=0)
+    with pytest.raises(ValueError, match="cols"):
+        analyze_reference_media(vid, tmp_path / "out", cols=0)
+    with pytest.raises(ValueError, match="width"):
+        analyze_reference_media(vid, tmp_path / "out", width=50)

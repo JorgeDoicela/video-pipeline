@@ -131,12 +131,14 @@ def _render_kinetic_typo(
         acc_cls = " kt-accent" if is_acc else ""
         it_cls = " kt-italic" if is_italic else ""
         size_style = f"font-size: {round(76 * scale_val):.0f}px;" if scale_val != 1.0 else ""
+        is_opening_line = t_in <= 0.01
+        init_op = "1" if is_opening_line else "0"
         lines_html.append(
-            f'<div id="{item_id}" class="vp-kt-line{acc_cls}{it_cls}" style="opacity:0;{size_style}">{txt}</div>'
+            f'<div id="{item_id}" class="vp-kt-line{acc_cls}{it_cls}" style="opacity:{init_op};{size_style}">{txt}</div>'
         )
-        imm = ", immediateRender: false" if t_in > 0.01 else ""
-        from_parts = ["opacity: 0", "scale: 0.92"]
-        to_parts = ["opacity: 1", "scale: 1"]
+        imm = "" if is_opening_line else ", immediateRender: false"
+        from_parts = ["scale: 0.92"] if is_opening_line else ["opacity: 0", "scale: 0.92"]
+        to_parts = ["scale: 1"] if is_opening_line else ["opacity: 1", "scale: 1"]
         if abs(from_x) > 0.5:
             from_parts.append(f"x: {from_x:.1f}")
             to_parts.append("x: 0")

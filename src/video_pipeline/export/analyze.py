@@ -15,6 +15,7 @@ from video_pipeline.domain.runtime import resolve_ffmpeg
 from video_pipeline.export.preview import (
     MAX_PREVIEW_COLS,
     MAX_PREVIEW_FRAMES,
+    MAX_PREVIEW_WIDTH,
     compute_default_timestamps,
     generate_preview_sheet,
     resolve_ffprobe,
@@ -140,7 +141,11 @@ def probe_media_info(media_path: Path, ffmpeg_bin: str | None = None) -> MediaPr
         (v_stream.get("avg_frame_rate") or v_stream.get("r_frame_rate")) if v_stream else None
     )
 
-    dur_raw = fmt.get("duration") or (v_stream.get("duration") if v_stream else None)
+    dur_raw = (
+        fmt.get("duration")
+        or (v_stream.get("duration") if v_stream else None)
+        or (a_stream.get("duration") if a_stream else None)
+    )
     duration = float(dur_raw) if dur_raw is not None else 0.0
 
     sample_rate = int(a_stream["sample_rate"]) if a_stream and a_stream.get("sample_rate") else None
@@ -199,6 +204,15 @@ def analyze_reference_media(
     Ejecuta análisis forense completo de un video de referencia en un solo paso:
     metadatos ffprobe, extracción WAV, beats/BPM, transcripción Whisper y hoja de contacto etiquetada.
     """
+    if max_duration is not None and max_duration <= 0:
+        raise ValueError(f"max_duration debe ser > 0 (recibido: {max_duration}).")
+    if count < 1 or count > MAX_PREVIEW_FRAMES:
+        raise ValueError(f"count debe estar entre 1 y {MAX_PREVIEW_FRAMES} (recibido: {count}).")
+    if cols < 1 or cols > MAX_PREVIEW_COLS:
+        raise ValueError(f"cols debe estar entre 1 y {MAX_PREVIEW_COLS} (recibido: {cols}).")
+    if width < 160 or width > MAX_PREVIEW_WIDTH:
+        raise ValueError(f"width debe estar entre 160 y {MAX_PREVIEW_WIDTH} (recibido: {width}).")
+
     src = Path(media_path).resolve()
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -244,15 +258,13 @@ def analyze_reference_media(
             )
 
     if not skip_sheet and probe.width > 0 and effective_dur > 0:
-        safe_count = max(1, min(MAX_PREVIEW_FRAMES, int(count)))
-        safe_cols = max(1, min(MAX_PREVIEW_COLS, int(cols)))
-        times = compute_default_timestamps(effective_dur, count=safe_count)
+        times = compute_default_timestamps(effective_dur, count=count)
         sheet_res = generate_preview_sheet(
             out,
             video_path=src,
             output_path=out / "contact_sheet.jpg",
             times=times,
-            cols=safe_cols,
+            cols=cols,
             width=width,
             stamp_timestamps=True,
         )
