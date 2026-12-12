@@ -463,3 +463,90 @@ def _render_dossier_stamp(
         ]
     )
     return markup, gsap
+
+
+def _render_segmented_bar(
+    scene_id: str, props: dict[str, Any], start: float, dur: float
+) -> tuple[str, str]:
+    """Desglose porcentual progresivo con barra segmentada animada, cifra protagonista y leyenda."""
+    kicker = html.escape(str(props.get("kicker", "")), quote=False)
+    highlight_value = html.escape(str(props.get("highlight_value", "")), quote=False)
+    highlight_label = html.escape(str(props.get("highlight_label", "")), quote=False)
+    raw_segments = props.get("segments")
+    if not isinstance(raw_segments, list) or not raw_segments:
+        raw_segments = [
+            {"label": "Retenidos", "value": 41, "tone": "secondary"},
+            {"label": "Perdidos", "value": 120, "tone": "danger"},
+            {"label": "Inactivos", "value": 90, "tone": "warning"},
+        ]
+
+    tone_var_map = {
+        "primary": "var(--accent-primary)",
+        "secondary": "var(--accent-secondary)",
+        "tertiary": "var(--accent-tertiary)",
+        "warning": "var(--accent-warning)",
+        "danger": "var(--accent-danger)",
+    }
+
+    parsed: list[tuple[str, float, str]] = []
+    for item in raw_segments[:6]:
+        if not isinstance(item, dict):
+            continue
+        lbl = html.escape(str(item.get("label", "")), quote=False)
+        val = max(0.0, float(item.get("value", 0.0)))
+        tone = str(item.get("tone", "primary")).strip().lower()
+        color = tone_var_map.get(tone, tone_var_map["primary"])
+        parsed.append((lbl, val, color))
+
+    total = sum(v for _, v, _ in parsed) or 1.0
+    if not highlight_value and parsed:
+        highlight_value = f"{parsed[0][1]:g}"
+        highlight_label = highlight_label or parsed[0][0]
+
+    seg_html_parts: list[str] = []
+    leg_html_parts: list[str] = []
+    gsap_lines: list[str] = []
+    t_in = round(start + 0.08, 3)
+    imm_in = ", immediateRender: false" if t_in > 0.01 else ""
+
+    for idx, (lbl, val, color) in enumerate(parsed):
+        pct = round((val / total) * 100.0, 2)
+        seg_id = f"{scene_id}_seg_{idx}"
+        seg_html_parts.append(
+            f'<div id="{seg_id}" class="ng-segbar-seg" style="width: 0%; background: {color};" data-layout-ignore></div>'
+        )
+        leg_html_parts.append(
+            f'<div class="ng-segbar-leg-item">'
+            f'  <span class="ng-segbar-dot" style="background: {color};" data-layout-ignore></span>'
+            f'  <span class="ng-segbar-leg-text">{val:g} {lbl}</span>'
+            f"</div>"
+        )
+        t_seg = round(t_in + 0.14 + idx * min(0.24, max(0.08, dur * 0.12)), 3)
+        gsap_lines.append(
+            f'tl.to("#{seg_id}", {{ width: "{pct:.2f}%", duration: 0.48, ease: "expo.out" }}, {t_seg:.3f});'
+        )
+
+    kicker_html = f'<div class="ng-segbar-kicker">{kicker}</div>' if kicker else ""
+    hero_html = (
+        f'<div class="ng-segbar-hero">'
+        f'  <div class="ng-segbar-val">{highlight_value}</div>'
+        f'  <div class="ng-segbar-desc">{highlight_label}</div>'
+        f"</div>"
+        if (highlight_value or highlight_label)
+        else ""
+    )
+
+    markup = (
+        f'<div id="{scene_id}_segbar" class="ng-segbar-wrap">'
+        f"  {kicker_html}"
+        f"  {hero_html}"
+        f'  <div class="ng-segbar-track">{"".join(seg_html_parts)}</div>'
+        f'  <div class="ng-segbar-legend">{"".join(leg_html_parts)}</div>'
+        f"</div>"
+    )
+
+    gsap_lines.insert(
+        0,
+        f'tl.fromTo("#{scene_id}_segbar", {{ opacity: 0, y: 24 }}, {{ opacity: 1, y: 0, duration: 0.34, ease: "power3.out"{imm_in} }}, {t_in:.3f});',
+    )
+    return markup, "\n".join(gsap_lines)

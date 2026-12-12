@@ -1,4 +1,4 @@
-"""Registro unificado de los 33 componentes narrativos del motor multi-escena."""
+"""Registro unificado de los 37 componentes narrativos del motor multi-escena."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from video_pipeline.scenes.components.editorial import (
     _render_dossier_stamp,
     _render_icon_spotlight,
     _render_quote_focus,
+    _render_segmented_bar,
     _render_stat_callout,
     _render_timeline_steps,
 )
@@ -48,6 +49,7 @@ from video_pipeline.scenes.components.tech_ui import (
     _render_file_cards,
     _render_keyboard_type,
     _render_phone_mockup,
+    _render_push_notifications,
     _render_terminal_grid,
     _render_toggle_alert,
 )
@@ -89,6 +91,8 @@ COMPONENT_REGISTRY: dict[str, ComponentRenderer] = {
     "dossier_stamp": _render_dossier_stamp,
     "code_ide_live": _render_code_ide_live,
     "kinetic_typo": _render_kinetic_typo,
+    "segmented_bar": _render_segmented_bar,
+    "push_notifications": _render_push_notifications,
 }
 
 __all__ = [

@@ -14,6 +14,7 @@ from video_pipeline.design.renderer import upsert_marked_css_block
 from video_pipeline.domain.runtime import normalize_token
 from video_pipeline.scenes.asset_sync import (
     _ensure_runtime_scripts,
+    _sync_gsap_core_if_available,
     _sync_local_3d_assets,
     _sync_local_image_assets,
     _sync_local_video_assets,
@@ -400,9 +401,18 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
         elif scene.transition == "clip_reveal":
             entry_from = '{ opacity: 1, clipPath: "inset(0% 100% 0% 0%)" }'
             entry_to = '{ opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 0.36, ease: "power3.inOut" }'
+        elif scene.transition == "iris_wipe":
+            entry_from = '{ opacity: 1, clipPath: "circle(0% at 50% 50%)" }'
+            entry_to = '{ opacity: 1, clipPath: "circle(150% at 50% 50%)", duration: 0.48, ease: "expo.inOut" }'
+        elif scene.transition == "flash_cut":
+            entry_from = '{ opacity: 0, filter: "brightness(2.8)" }'
+            entry_to = '{ opacity: 1, filter: "brightness(1)", duration: 0.24, ease: "power2.out" }'
         else:
             entry_from = "{ opacity: 0 }"
             entry_to = '{ opacity: 1, duration: 0.18, ease: "power2.out" }'
+
+        if not is_opening_scene and "immediateRender" not in entry_to:
+            entry_to = entry_to[:-1].rstrip() + ", immediateRender: false }"
 
         if scene.atmosphere:
             show_rays = "block" if scene.atmosphere == "sunburst" else "none"
@@ -471,6 +481,7 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
         ov.type for s in storyboard.scenes for ov in s.overlays if ov.type in COMPONENT_REGISTRY
     }
     _sync_motion_path_plugin(html_path.parent, used_components)
+    _sync_gsap_core_if_available(html_path.parent)
     extra_vendor_scripts = _sync_pipeline_js_runtimes(html_path.parent, storyboard)
     scenes_html, scenes_gsap = build_storyboard_html_and_gsap(
         storyboard, project_dir=html_path.parent

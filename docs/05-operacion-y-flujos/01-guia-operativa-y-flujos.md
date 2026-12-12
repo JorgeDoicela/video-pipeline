@@ -185,7 +185,7 @@ Para recompilar únicamente el storyboard y mezclar SFX + cama con *ducking* y l
 uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-explainer/cut.wav --ambient-bed --voice-polish
 ```
 
-### 3.3. Catálogo de los 30 Componentes Narrativos (`COMPONENT_REGISTRY`)
+### 3.3. Catálogo de los 37 Componentes Narrativos (`COMPONENT_REGISTRY`)
 
 | Componente | Uso Principal | Propiedades Clave (`props`) |
 | :--- | :--- | :--- |
@@ -219,6 +219,13 @@ uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-expl
 | `video_clip` | Clip de video real (presentador a cámara `cut.mp4`, screencast o B-roll en `assets/videos/`) dentro de un storyboard híbrido | `src` (`cut.mp4` o `assets/videos/*.mp4`), `layout_mode` (`card` \| `full` \| `pip`), `tag`, `title`, `subtitle`, `items`, `muted` |
 | `manim_clip` | Escena matemática, geométrica o algorítmica renderizada con Manim Community (`src/video_pipeline/integrations/manim/`) sincronizada con el tema y overrides del proyecto | `src` (clip ya compilado) o `script` (relativo al proyecto, repo o `examples/manim/`), `scene_class`, `slug`, `aspect`, `quality` (`preview` \| `hd` \| `prod`), `transparent`, `force_render`, `layout_mode` (`card` \| `full` \| `pip`), `title`, `subtitle` |
 | `custom_scene` | Escena abierta para inyectar cualquier composición SVG/HTML y coreografía GSAP a medida | `html` (con marcador `{scene_id}`), `gsap` (con `{scene_id}` y `{start}`) |
+| `counter_hud` | Contador numérico animado determinista (escena u overlay HUD) | `from_value`, `to_value`, `prefix`, `suffix`, `label`, `decimals`, `thousands_sep`, `tone` |
+| `dossier_stamp` | Expediente documental estructurado con sello animado por impacto | `title`, `subtitle`, `fields`, `stamp_text`, `stamp_tone`, `stamp_delay`, `notes` |
+| `blender_clip` | Plano 3D cinematográfico en Blender EEVEE compilado bajo demanda con caché SHA-256 | `src`, `preset`, `script`, `mood`, `quality`, `aspect`, `duration`, `transparent`, `layout_mode` |
+| `code_ide_live` | Editor IDE vivo en perspectiva 3D con tipeo carácter a carácter, IntelliSense y cámara con motion blur | `filename`, `secondary_tab`, `theme`, `initial_lines`, `steps`, `follow_camera`, `motion_blur` |
+| `kinetic_typo` | Tipografía cinética limpia sin pastillas sincronizada por timestamps | `align`, `items: [{text, at, accent, italic, scale, from_x, blur}]` |
+| `segmented_bar` | Desglose porcentual progresivo con cifra protagonista, barra segmentada y leyenda | `kicker`, `highlight_value`, `highlight_label`, `segments: [{label, value, tone}]` |
+| `push_notifications` | Pantalla de bloqueo móvil con reloj y notificaciones push apiladas en cascada | `clock_time`, `date_label`, `notifications: [{app, title, body, tone}]` |
 
 ### 3.4. Ejemplo de Escena 3D Determinista con Modelo de Blender (`scene_3d`)
 Tras exportar un modelo desde Blender en formato `.glb` e importarlo con `uv run video-pipeline assets model cordero --file ./cordero.glb`, se referencia directamente en `storyboard.json`:
@@ -401,11 +408,15 @@ uv run --no-sync video-pipeline --json preview-sheet projects/<slug> --count 4 -
 ```
 Con `--json`, la salida completa de subprocesos (`hyperframes`, `ffmpeg`) se archiva con redacción automática de secretos en `<proyecto>/.logs/<subcomando>.log` y stdout emite únicamente un objeto JSON de una línea.
 
-### 4.7. Flujo One-Take de Cámara Continua (`one_take_16_9` / `one_take_9_16` y `mix`)
-Para producir comerciales o demos UI en una sola toma continua sin cortes entre actos:
+### 4.7. Flujo One-Take / Cinema Full-Bleed y Análisis Forense (`analyze`, `mix`, `pipeline-fx.js`)
+Para deconstruir un video de referencia o producir comerciales/demos UI en una sola toma continua sin cortes entre actos:
 ```bash
-# 1. Crear proyecto modular con gsap.min.js, pipeline-camera.js y audio_mix.json
+# 0. (Opcional) Deconstruir un video de referencia en un solo paso (ffprobe + WAV + beats + Whisper + contact sheet)
+uv run --no-sync video-pipeline --json analyze -i referencia.mp4 -o scratch/analisis --count 12 --cols 4
+
+# 1. Crear proyecto modular offline con gsap.min.js, pipeline-camera.js, pipeline-fx.js y audio_mix.json
 uv run --no-sync video-pipeline scaffold mi-onetake -t one_take_16_9 --title "Mi Producto"
+uv run --no-sync video-pipeline assets sync-vendor mi-onetake --camera --fx
 
 # 2. (Opcional) Generar locución por turnos con <slug>.timeline.json automático y extraer avatares
 uv run --no-sync video-pipeline genai tts --turns-json turns.json --per-turn --turn-gap 0.4 -p mi-onetake --slug voiceover

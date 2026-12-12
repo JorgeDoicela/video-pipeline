@@ -118,3 +118,95 @@ def test_preflight_catches_transform_conflict_missing_asset_and_clip_fit(tmp_pat
     assert "forbidden_css_transition" in error_codes
     assert "css_gsap_transform_conflict" in error_codes
     assert "clip_media_fit" in warn_codes
+
+
+def test_preflight_supports_modular_external_js_and_reversed_link_attrs(tmp_path: Path) -> None:
+    proj = tmp_path / "modular-proj"
+    (proj / "styles").mkdir(parents=True)
+    (proj / "scripts").mkdir(parents=True)
+    (proj / "styles" / "app.css").write_text(".hero { opacity: 1; }\n", encoding="utf-8")
+    (proj / "scripts" / "timeline.js").write_text(
+        """window.__timelines = window.__timelines || {};
+const mainTl = gsap.timeline({ paused: true });
+window.__timelines["main"] = mainTl;
+mainTl.fromTo(".hero", { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, 1.2);
+mainTl.seek(0);
+""",
+        encoding="utf-8",
+    )
+    (proj / "index.html").write_text(
+        """<!doctype html>
+<html>
+  <head>
+    <link href="styles/app.css" rel="stylesheet" />
+  </head>
+  <body>
+    <div data-composition-id="main" data-start="0" data-duration="5" data-width="1920" data-height="1080">
+      <div class="hero">Modular</div>
+    </div>
+    <script src="./scripts/timeline.js"></script>
+  </body>
+</html>
+""",
+        encoding="utf-8",
+    )
+
+    report = run_composition_preflight(proj)
+    assert report.ok is True
+    assert len(report.errors) == 0
+    assert len(report.warnings) == 0
+
+
+def test_preflight_catches_external_js_violations_preserve3d_zclip_and_deferred_fromto(
+    tmp_path: Path,
+) -> None:
+    proj = tmp_path / "risky-modular"
+    (proj / "styles").mkdir(parents=True)
+    (proj / "scripts").mkdir(parents=True)
+    (proj / "styles" / "scene.css").write_text(
+        """.act-panel {
+  background: #140507;
+  transform-style: preserve-3d;
+}
+.tilt-card {
+  transform: rotateY(-10deg);
+}
+""",
+        encoding="utf-8",
+    )
+    (proj / "scripts" / "anim.js").write_text(
+        """window.__timelines = {};
+const tl = gsap.timeline({ paused: true });
+window.__timelines["main"] = tl;
+tl.to(".tilt-card", { rotateY: 12, duration: 0.6 }, 0.5);
+tl.fromTo(".act-panel", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 2.0);
+requestAnimationFrame(() => {});
+tl.seek(0);
+""",
+        encoding="utf-8",
+    )
+    (proj / "index.html").write_text(
+        """<!doctype html>
+<html>
+  <head>
+    <link href="styles/scene.css" rel="stylesheet" />
+  </head>
+  <body>
+    <div data-composition-id="main" data-start="0" data-duration="5" data-width="1920" data-height="1080">
+      <div class="act-panel"><div class="tilt-card">3D</div></div>
+    </div>
+    <script src="./scripts/anim.js"></script>
+  </body>
+</html>
+""",
+        encoding="utf-8",
+    )
+
+    report = run_composition_preflight(proj)
+    assert report.ok is False
+    error_codes = {i.code for i in report.errors}
+    warn_codes = {i.code for i in report.warnings}
+    assert "forbidden_raf" in error_codes
+    assert "css_gsap_transform_conflict" in error_codes
+    assert "preserve_3d_z_clip" in warn_codes
+    assert "missing_immediate_render" in warn_codes

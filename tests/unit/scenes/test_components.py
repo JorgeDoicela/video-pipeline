@@ -70,6 +70,8 @@ def test_component_registry_includes_universal_primitives():
         "dossier_stamp",
         "code_ide_live",
         "kinetic_typo",
+        "segmented_bar",
+        "push_notifications",
     }
     assert expected == set(COMPONENT_REGISTRY.keys())
 

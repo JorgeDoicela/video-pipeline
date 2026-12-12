@@ -93,12 +93,29 @@ def test_scaffold_cinema_full_bleed_syncs_three_vendor_assets(tmp_path):
         record_history=False,
     )
     vendor = proj_path / "assets" / "vendor"
+    assert (vendor / "gsap.min.js").is_file()
+    assert (vendor / "pipeline-fx.js").is_file()
     assert (vendor / "three.module.js").is_file()
     assert (vendor / "three.core.js").is_file()
     assert (vendor / "pipeline-3d.js").is_file()
     assert (vendor / "addons" / "loaders" / "GLTFLoader.js").is_file()
     assert (vendor / "addons" / "utils" / "BufferGeometryUtils.js").is_file()
     assert (vendor / "addons" / "utils" / "SkeletonUtils.js").is_file()
+    assert (proj_path / "audio_mix.json").is_file()
     html_content = (proj_path / "index.html").read_text(encoding="utf-8")
     assert "Demo 3D" in html_content
+    assert "./assets/vendor/gsap.min.js" in html_content
+    shutil.rmtree(proj_path)
+
+
+def test_scaffold_explainer_scenes_syncs_local_gsap_and_motion_path(tmp_path):
+    proj_path = create_project(
+        name="test-explainer-offline",
+        template="explainer_scenes_16_9",
+        output_dir=tmp_path,
+        record_history=False,
+    )
+    vendor = proj_path / "assets" / "vendor"
+    assert (vendor / "gsap.min.js").is_file()
+    assert (vendor / "MotionPathPlugin.min.js").is_file()
     shutil.rmtree(proj_path)

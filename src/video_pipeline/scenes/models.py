@@ -18,6 +18,8 @@ VALID_TRANSITIONS = {
     "whip_up",
     "zoom_through",
     "clip_reveal",
+    "iris_wipe",
+    "flash_cut",
 }
 VALID_ATMOSPHERES = {"sunburst", "grid", "clean"}
 VALID_CAPTION_POSITIONS = {"bottom", "hero_top"}

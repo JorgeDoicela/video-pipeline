@@ -1,0 +1,83 @@
+      .ng-push-wrap {
+        position: relative;
+        width: 100%;
+        max-width: 780px;
+        min-height: 540px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ng-push-phone {
+        width: 340px;
+        height: 600px;
+        border-radius: 48px;
+        padding: 12px;
+        background: var(--surface-elevated, #1e293b);
+        border: var(--border-width, 1.5px) solid var(--border-strong, var(--border));
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.42);
+      }
+      .ng-push-screen {
+        width: 100%;
+        height: 100%;
+        border-radius: 36px;
+        background: linear-gradient(165deg, var(--accent-primary) 0%, var(--bg) 78%);
+        padding: 46px 20px;
+        text-align: center;
+        color: var(--text-primary);
+      }
+      .ng-push-clock {
+        font-family: var(--font-display);
+        font-size: 64px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+      }
+      .ng-push-date {
+        font-size: 20px;
+        font-weight: 600;
+        opacity: 0.85;
+        margin-top: 4px;
+      }
+      .ng-push-stack {
+        position: absolute;
+        width: 100%;
+        max-width: 620px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        top: 210px;
+      }
+      .ng-push-toast {
+        padding: 22px 26px;
+        border-radius: 24px;
+        background: var(--surface);
+        border: var(--border-width, 1.5px) solid var(--border);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .ng-push-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: 900;
+        color: #ffffff;
+        flex-shrink: 0;
+      }
+      .ng-push-title {
+        font-size: 30px;
+        font-weight: 800;
+        color: var(--text-primary);
+        line-height: 1.15;
+      }
+      .ng-push-body {
+        font-size: 28px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-top: 4px;
+        line-height: 1.25;
+      }

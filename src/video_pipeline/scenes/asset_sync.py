@@ -175,11 +175,12 @@ def sync_gsap_vendor_assets(
     *,
     plugins: tuple[str, ...] | list[str] = (),
     include_camera: bool = False,
+    include_fx: bool = False,
     repo_root: Path | None = None,
 ) -> list[Path]:
     """
     Sincroniza `gsap.min.js`, plugins opcionales (ej. `MotionPathPlugin`) y opcionalmente
-    `pipeline-camera.js` hacia `<project_dir>/assets/vendor/` para renderizado offline.
+    `pipeline-camera.js` / `pipeline-fx.js` hacia `<project_dir>/assets/vendor/` para renderizado offline.
     """
     root = repo_root or REPO_ROOT
     vendor_dir = project_dir / "assets" / "vendor"
@@ -213,16 +214,30 @@ def sync_gsap_vendor_assets(
             "Ejecuta 'pnpm install' en la raíz del repositorio antes de sincronizar vendor."
         )
 
+    runtime_files: list[str] = []
     if include_camera:
-        cam_src = root / "src" / "video_pipeline" / "scenes" / "js" / "pipeline-camera.js"
-        if not cam_src.is_file():
-            cam_src = REPO_ROOT / "src" / "video_pipeline" / "scenes" / "js" / "pipeline-camera.js"
-        if cam_src.is_file():
-            cam_dst = vendor_dir / "pipeline-camera.js"
-            _link_or_copy(cam_src, cam_dst)
-            synced.append(cam_dst)
+        runtime_files.append("pipeline-camera.js")
+    if include_fx:
+        runtime_files.append("pipeline-fx.js")
+
+    for rt_name in runtime_files:
+        rt_src = root / "src" / "video_pipeline" / "scenes" / "js" / rt_name
+        if not rt_src.is_file():
+            rt_src = REPO_ROOT / "src" / "video_pipeline" / "scenes" / "js" / rt_name
+        if rt_src.is_file():
+            rt_dst = vendor_dir / rt_name
+            _link_or_copy(rt_src, rt_dst)
+            synced.append(rt_dst)
 
     return synced
+
+
+def _sync_gsap_core_if_available(project_dir: Path) -> bool:
+    """Sincroniza `gsap.min.js` hacia `<project_dir>/assets/vendor/` usando `REPO_ROOT` local."""
+    if resolve_gsap_vendor("gsap.min.js", repo_root=REPO_ROOT) is None:
+        return False
+    sync_gsap_vendor_assets(project_dir, repo_root=REPO_ROOT)
+    return True
 
 
 def _sync_motion_path_plugin(project_dir: Path, used_components: set[str]) -> bool:
@@ -257,12 +272,14 @@ def _storyboard_uses_camera(storyboard: StoryboardSpec) -> bool:
 
 
 def _sync_pipeline_js_runtimes(project_dir: Path, storyboard: StoryboardSpec) -> set[str]:
-    """Sincroniza runtimes JS deterministas bajo demanda (`pipeline-camera.js`, `pipeline-ide.js`)."""
+    """Sincroniza runtimes JS deterministas bajo demanda (`pipeline-camera.js`, `pipeline-ide.js`, `pipeline-fx.js`)."""
     needed: set[str] = set()
     if _storyboard_uses_camera(storyboard):
         needed.add("pipeline-camera.js")
     if any(s.component == "code_ide_live" for s in storyboard.scenes):
         needed.add("pipeline-ide.js")
+    if any(s.component == "canvas_fx" for s in storyboard.scenes):
+        needed.add("pipeline-fx.js")
     if not needed:
         return needed
 
@@ -281,7 +298,13 @@ def _ensure_runtime_scripts(
     used_components: set[str],
     extra_vendor_scripts: set[str] | None = None,
 ) -> str:
-    """Inyecta de forma idempotente MotionPathPlugin, runtimes de cámara/IDE e importmap Three.js."""
+    """Inyecta de forma idempotente MotionPathPlugin, runtimes de cámara/IDE/FX e importmap Three.js."""
+    # Migrar enlaces CDN heredados de GSAP a vendor local offline
+    content = re.sub(
+        r'(<script\b[^>]*\bsrc=")https?://[^"]*/(gsap(?:\.min)?\.js|MotionPathPlugin(?:\.min)?\.js)("[^>]*>)',
+        lambda m: f"{m.group(1)}./assets/vendor/{m.group(2)}{m.group(3)}",
+        content,
+    )
     if (used_components & {"infinite_canvas", "svg_draw"}) and "MotionPathPlugin" not in content:
         gsap_tag = r'(<script\s+src="[^"]*gsap(?:\.min)?\.js"[^>]*></script>)'
         mp_tag = '\n    <script src="./assets/vendor/MotionPathPlugin.min.js"></script>'

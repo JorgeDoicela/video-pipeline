@@ -37,17 +37,20 @@ Directrices maestras de estética limpia, composición CSS/SVG/GSAP y flujo CLI.
 
 ## 4. Storyboard Multi-Escena (`explainer_scenes_9_16` / `16_9`)
 * **Opciones raíz en `storyboard.json`:** `presentation` (`"standard"` o `"full_bleed"`), `caption_position` (`"hero_top"` 68px para Shorts o `"bottom"`), `brand`, `category`, `atmosphere` (`"sunburst" | "grid" | "clean"`), `ambient_bed` (`drone.wav` + ducking), `music` (`"tension_pulse" | "tech_minimal" | "editorial_warm" | "worship_pad" | "commercial_upbeat" | "cinematic_ambient"` o ruta), `camera_motion` (`true` por defecto), `film_grain`, `voice_polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor`, `loudnorm -14 LUFS`), `words_per_group` (`6`), `emphasis_words`.
-* **Por escena:** `cue_word` (alineación automática con Whisper), `accent` (`"primary" | "secondary" | "tertiary" | "warning" | "danger"`), `atmosphere` por escena, `overlays` (`counter_hud`, `callout_tag`, `lower_third`).
-* **33 componentes en `COMPONENT_REGISTRY`:**
-  * *Tech UI:* `phone_mockup`, `keyboard_type`, `desktop_monitor`, `file_cards`, `terminal_grid`, `code_spotlight`.
+* **Por escena:** `cue_word` (alineación automática con Whisper), `transition` (`"snap" | "zoom_in" | "slide_up" | "whip_left" | "whip_right" | "whip_up" | "zoom_through" | "clip_reveal" | "iris_wipe" | "flash_cut"`), `accent` (`"primary" | "secondary" | "tertiary" | "warning" | "danger"`), `atmosphere` por escena, `overlays` (`counter_hud`, `callout_tag`, `lower_third`).
+* **37 componentes en `COMPONENT_REGISTRY`:**
+  * *Tech UI:* `phone_mockup`, `keyboard_type`, `desktop_monitor`, `file_cards`, `terminal_grid`, `code_spotlight`, `push_notifications`.
   * *Seguridad / Sistemas:* `radar_map`, `xray_scanner`, `padlock_denied`, `system_alert`, `hex_inspector`, `network_graph`, `connector_flow`, `toggle_alert`, `conveyor_factory`, `cta_card`.
-  * *Editorial / Datos:* `stat_callout`, `timeline_steps`, `comparison_split`, `quote_focus`, `bar_chart`, `icon_spotlight`, `counter_hud`, `dossier_stamp`.
-  * *Motion / 3D / Medios:* `canvas_fx`, `image_cutout`, `infinite_canvas`, `svg_draw`, `scene_3d`, `video_clip`, `manim_clip`, `blender_clip`, `custom_scene`.
+  * *Editorial / Datos:* `stat_callout`, `timeline_steps`, `comparison_split`, `quote_focus`, `bar_chart`, `icon_spotlight`, `counter_hud`, `dossier_stamp`, `segmented_bar`.
+  * *Live Motion / 3D / Medios:* `code_ide_live`, `kinetic_typo`, `canvas_fx`, `image_cutout`, `infinite_canvas`, `svg_draw`, `scene_3d`, `video_clip`, `manim_clip`, `blender_clip`, `custom_scene`.
 
 ---
 
 ## 5. Flujo CLI Principal
 ```bash
+# Análisis forense de un video de referencia en un solo paso (ffprobe + WAV + beats + Whisper + contact sheet)
+uv run --no-sync video-pipeline --json analyze -i referencia.mp4 -o scratch/analisis --count 12 --cols 4
+
 # Transcribir alineando ortografía, tildes y precios contra guion (.txt o turns.json)
 uv run --no-sync video-pipeline transcribe -i mi_voz.wav -o projects/<slug>/transcript.json --script turns.json
 
@@ -69,8 +72,9 @@ pnpm exec hyperframes render projects/<slug> -o projects/<slug>/video_<slug>.mp4
 uv run --no-sync video-pipeline --json preview-sheet projects/<slug> --count 4 --cols 2 --stamp
 uv run --no-sync video-pipeline --json preview-sheet --mp4 ruta/video.mp4 --timestamps 1.2,3.8,6.5,9.5 --cols 2 --stamp
 
-# Flujo One-Take continuo (`one_take_16_9` / `one_take_9_16`) + mezcla declarativa (`audio_mix.json`)
+# Flujo One-Take / Cinema Full-Bleed offline (`gsap.min.js`, `pipeline-camera.js`, `pipeline-fx.js`) + mezcla declarativa (`audio_mix.json`)
 uv run --no-sync video-pipeline scaffold <slug> -t one_take_16_9 --title "Mi Producto"
+uv run --no-sync video-pipeline assets sync-vendor <slug> --camera --fx
 uv run --no-sync video-pipeline mix -m projects/<slug>/audio_mix.json -o projects/<slug>/assets/audio/master_audio.wav -p <slug>
 
 # Flujo híbrido de assets (Web Studio gratis -> inbox/ -> normalización + API selectiva solo para PENDING)
@@ -83,7 +87,7 @@ uv run --no-sync video-pipeline brief fulfill <slug> --dry-run
 ---
 
 ## 6. Referencias Bajo Demanda (Leer Solo Cuando Aplique)
-* **Detalle de `props` de los 33 componentes:** [references/componentes.md](references/componentes.md)
+* **Detalle de `props` de los 37 componentes:** [references/componentes.md](references/componentes.md)
 * **Documental 3D narrativo con Blender EEVEE (`blender_clip`, `full_bleed`, `overlays`):** [references/blender-3d.md](references/blender-3d.md)
 * **Modo cinematográfico full-bleed y WebGL 3D (`Three.js` + Blender):** [references/full-bleed-3d.md](references/full-bleed-3d.md)
 * **Escenas matemáticas/algorítmicas Manim:** [references/manim.md](references/manim.md)

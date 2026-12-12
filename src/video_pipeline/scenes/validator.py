@@ -93,7 +93,7 @@ def validate_storyboard(
     *,
     project_dir: Path | None = None,
 ) -> ValidationReport:
-    """Valida un `StoryboardSpec` contra los esquemas de los 30 componentes y reglas del motor."""
+    """Valida un `StoryboardSpec` contra los esquemas de los componentes registrados y reglas del motor."""
     errors: list[ValidationIssue] = []
     warnings: list[ValidationIssue] = []
 

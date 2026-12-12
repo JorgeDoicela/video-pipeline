@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 from video_pipeline.audio.beats import analyze_audio_rhythm, save_beat_analysis
@@ -32,6 +33,7 @@ from video_pipeline.captions.sync import (
 from video_pipeline.cli.commands._common import WHISPER_MODELS
 from video_pipeline.design.facade import CAPTION_STYLES, DEFAULT_CAPTION_STYLE
 from video_pipeline.domain.runtime import resolve_project_dir
+from video_pipeline.export.analyze import analyze_reference_media
 
 
 def register_cut_arguments(parser: argparse.ArgumentParser) -> None:
@@ -190,6 +192,30 @@ def handle_mix(args: argparse.Namespace) -> None:
     )
 
 
+def handle_analyze(args: argparse.Namespace) -> None:
+    result = analyze_reference_media(
+        args.input,
+        args.output_dir,
+        max_duration=args.max_duration,
+        count=args.count,
+        cols=args.cols,
+        width=args.width,
+        skip_beats=args.skip_beats,
+        skip_transcribe=args.skip_transcribe,
+        skip_sheet=args.skip_sheet,
+        model=args.model,
+        language=args.language,
+    )
+    if getattr(args, "global_json", False):
+        print(json.dumps(result.to_dict(), ensure_ascii=False, separators=(",", ":")))
+    else:
+        print(
+            f"[Analyze] {result.probe.width}x{result.probe.height} ({result.probe.aspect_ratio}) | "
+            f"{result.probe.duration:.2f}s | BPM={result.bpm or 0:.1f} | "
+            f"{result.word_count} palabras -> {result.output_dir}"
+        )
+
+
 def register(subparsers: argparse._SubParsersAction) -> None:
     p_caps = subparsers.add_parser(
         "captions", help="Generar y sincronizar subtítulos desde transcript.json"
@@ -243,3 +269,51 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         help="Sobrescribir la duración total definida en el manifiesto (segundos)",
     )
     p_mix.set_defaults(_handler=handle_mix)
+
+    p_an = subparsers.add_parser(
+        "analyze",
+        help="Análisis forense integral de un video de referencia (probe, WAV, beats, Whisper y hoja de contacto)",
+    )
+    p_an.add_argument(
+        "-i", "--input", required=True, help="Ruta al video de referencia (.mp4/.mov)"
+    )
+    p_an.add_argument(
+        "-o", "--output-dir", required=True, help="Directorio donde guardar el paquete de análisis"
+    )
+    p_an.add_argument(
+        "--max-duration",
+        type=float,
+        default=None,
+        help="Limitar análisis de audio y hoja de contacto a los primeros N segundos",
+    )
+    p_an.add_argument(
+        "--count",
+        type=int,
+        default=12,
+        help="Número de fotogramas en contact_sheet.jpg (defecto: 12)",
+    )
+    p_an.add_argument(
+        "--cols", type=int, default=4, help="Columnas de la hoja de contacto (defecto: 4)"
+    )
+    p_an.add_argument(
+        "--width",
+        type=int,
+        default=1280,
+        help="Ancho en píxeles de contact_sheet.jpg (defecto: 1280)",
+    )
+    p_an.add_argument(
+        "-m",
+        "--model",
+        default="base",
+        choices=list(WHISPER_MODELS),
+        help="Modelo Whisper para transcripción",
+    )
+    p_an.add_argument("-l", "--language", default="es", help="Idioma para Whisper (es, en, auto)")
+    p_an.add_argument("--skip-beats", action="store_true", help="Omitir análisis rítmico de beats")
+    p_an.add_argument(
+        "--skip-transcribe", action="store_true", help="Omitir transcripción con Whisper"
+    )
+    p_an.add_argument(
+        "--skip-sheet", action="store_true", help="Omitir generación de contact_sheet.jpg"
+    )
+    p_an.set_defaults(_handler=handle_analyze)

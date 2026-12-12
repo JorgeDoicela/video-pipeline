@@ -179,10 +179,20 @@ def create_project(
 
     shutil.copytree(template_path, target_path, ignore=ignore_patterns)
 
+    html_file = target_path / "index.html"
+    tpl_html_text = html_file.read_text(encoding="utf-8") if html_file.is_file() else ""
+    needs_motion_path = "MotionPathPlugin.min.js" in tpl_html_text
+    gsap_plugins = ("MotionPathPlugin",) if needs_motion_path else ()
+
     if effective_template in {"cinema_full_bleed_16_9", "cinema_full_bleed_9_16"}:
         sync_three_vendor_assets(target_path, include_addons=True)
+        sync_gsap_vendor_assets(target_path, plugins=gsap_plugins, include_fx=True)
     elif effective_template in {"one_take_16_9", "one_take_9_16"}:
-        sync_gsap_vendor_assets(target_path, include_camera=True)
+        sync_gsap_vendor_assets(
+            target_path, plugins=gsap_plugins, include_camera=True, include_fx=True
+        )
+    elif "./assets/vendor/gsap.min.js" in tpl_html_text or needs_motion_path:
+        sync_gsap_vendor_assets(target_path, plugins=gsap_plugins)
 
     # Actualizar metadatos del proyecto en package.json antes de aplicar el estado de diseño
     pkg_file = target_path / "package.json"

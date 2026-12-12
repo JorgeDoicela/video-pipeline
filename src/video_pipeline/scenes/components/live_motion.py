@@ -121,20 +121,34 @@ def _render_kinetic_typo(
             item = {"text": item}
         txt = html.escape(str(item.get("text", "")), quote=False)
         is_acc = bool(item.get("accent", False))
+        is_italic = bool(item.get("italic", False))
         scale_val = float(item.get("scale", 1.0))
+        from_x = float(item.get("from_x", 0.0))
+        blur_px = max(0.0, float(item.get("blur", 0.0)))
         rel_at = float(item.get("at", (idx / max(1, n)) * max(0.2, dur * 0.75)))
         t_in = round(start + max(0.0, rel_at), 3)
         item_id = f"{scene_id}_kt_{idx}"
         acc_cls = " kt-accent" if is_acc else ""
+        it_cls = " kt-italic" if is_italic else ""
         size_style = f"font-size: {round(76 * scale_val):.0f}px;" if scale_val != 1.0 else ""
         lines_html.append(
-            f'<div id="{item_id}" class="vp-kt-line{acc_cls}" style="opacity:0;{size_style}">{txt}</div>'
+            f'<div id="{item_id}" class="vp-kt-line{acc_cls}{it_cls}" style="opacity:0;{size_style}">{txt}</div>'
         )
         imm = ", immediateRender: false" if t_in > 0.01 else ""
-        gsap_lines.append(
-            f'tl.fromTo("#{item_id}", {{ opacity: 0, y: 42, scale: 0.92 }}, '
-            f'{{ opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "power4.out"{imm} }}, {t_in:.3f});'
-        )
+        from_parts = ["opacity: 0", "scale: 0.92"]
+        to_parts = ["opacity: 1", "scale: 1"]
+        if abs(from_x) > 0.5:
+            from_parts.append(f"x: {from_x:.1f}")
+            to_parts.append("x: 0")
+        else:
+            from_parts.append("y: 42")
+            to_parts.append("y: 0")
+        if blur_px > 0.1:
+            from_parts.append(f'filter: "blur({blur_px:.1f}px)"')
+            to_parts.append('filter: "blur(0px)"')
+        from_js = "{ " + ", ".join(from_parts) + " }"
+        to_js = "{ " + ", ".join(to_parts) + f', duration: 0.34, ease: "power4.out"{imm} }}'
+        gsap_lines.append(f'tl.fromTo("#{item_id}", {from_js}, {to_js}, {t_in:.3f});')
 
     markup = (
         f'<div id="{scene_id}_kt" class="vp-kt-stage vp-kt-{align}">{"".join(lines_html)}</div>'

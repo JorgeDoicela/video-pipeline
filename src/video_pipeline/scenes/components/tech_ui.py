@@ -455,3 +455,76 @@ def _render_toggle_alert(
             ]
         )
     return markup, "\n".join(gsap_lines)
+
+
+def _render_push_notifications(
+    scene_id: str, props: dict[str, Any], start: float, dur: float
+) -> tuple[str, str]:
+    """Pantalla de bloqueo móvil con notificaciones push apiladas animadas en cascada."""
+    clock_time = html.escape(str(props.get("clock_time", "10:24")), quote=False)
+    date_label = html.escape(str(props.get("date_label", "Jueves, 12 de diciembre")), quote=False)
+    raw_items = props.get("notifications")
+    if not isinstance(raw_items, list) or not raw_items:
+        raw_items = [
+            {
+                "app": "T",
+                "title": "Recordatorio activo",
+                "body": "Tu próxima visita suma doble sello hoy.",
+                "tone": "primary",
+            }
+        ]
+
+    tone_var_map = {
+        "primary": "var(--accent-primary)",
+        "secondary": "var(--accent-secondary)",
+        "warning": "var(--accent-warning)",
+        "danger": "var(--accent-danger)",
+    }
+
+    toast_html_parts: list[str] = []
+    gsap_lines: list[str] = []
+    t_in = round(start + 0.08, 3)
+    imm_in = ", immediateRender: false" if t_in > 0.01 else ""
+
+    for idx, item in enumerate(raw_items[:4]):
+        if not isinstance(item, dict):
+            continue
+        app_mark = html.escape(str(item.get("app", "A"))[:2], quote=False)
+        n_title = html.escape(str(item.get("title", "Notificación")), quote=False)
+        n_body = html.escape(str(item.get("body", "")), quote=False)
+        tone = str(item.get("tone", "primary")).strip().lower()
+        badge_bg = tone_var_map.get(tone, tone_var_map["primary"])
+        tid = f"{scene_id}_push_{idx}"
+        toast_html_parts.append(
+            f'<div id="{tid}" class="ng-push-toast" style="opacity: 0;">'
+            f'  <div class="ng-push-icon" style="background: {badge_bg};" data-layout-ignore>{app_mark}</div>'
+            f'  <div class="ng-push-copy">'
+            f'    <div class="ng-push-title">{n_title}</div>'
+            f'    <div class="ng-push-body">{n_body}</div>'
+            f"  </div>"
+            f"</div>"
+        )
+        t_toast = round(
+            t_in + 0.22 + idx * min(0.55, max(0.18, (dur - 0.35) / max(1, len(raw_items)))), 3
+        )
+        gsap_lines.append(
+            f'tl.fromTo("#{tid}", {{ opacity: 0, y: -26, scale: 0.92 }}, '
+            f'{{ opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.5)", immediateRender: false }}, {t_toast:.3f});'
+        )
+
+    markup = (
+        f'<div id="{scene_id}_push_wrap" class="ng-push-wrap">'
+        f'  <div class="ng-push-phone" data-layout-ignore>'
+        f'    <div class="ng-push-screen">'
+        f'      <div class="ng-push-clock">{clock_time}</div>'
+        f'      <div class="ng-push-date">{date_label}</div>'
+        f"    </div>"
+        f"  </div>"
+        f'  <div class="ng-push-stack">{"".join(toast_html_parts)}</div>'
+        f"</div>"
+    )
+    gsap_lines.insert(
+        0,
+        f'tl.fromTo("#{scene_id}_push_wrap", {{ opacity: 0, y: 32 }}, {{ opacity: 1, y: 0, duration: 0.38, ease: "power3.out"{imm_in} }}, {t_in:.3f});',
+    )
+    return markup, "\n".join(gsap_lines)

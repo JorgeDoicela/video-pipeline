@@ -1,4 +1,4 @@
-"""Esquemas declarativos y tipados de los 33 componentes del motor multi-escena.
+"""Esquemas declarativos y tipados de los 37 componentes del motor multi-escena.
 
 Sirve como fuente de verdad para introspección CLI compacta (`video-pipeline catalog`)
 y validación estática previa de `storyboard.json` (`scenes/validator.py`), evitando
@@ -758,7 +758,11 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
         category="live_motion",
         summary="Tipografía cinética limpia sincronizada por timestamps o beats (sin cajas ni pastillas).",
         props=(
-            _p("items", "list[dict|str]", "Líneas cinéticas ({text, at?, accent?, scale?})."),
+            _p(
+                "items",
+                "list[dict|str]",
+                "Líneas cinéticas ({text, at?, accent?, italic?, scale?, from_x?, blur?}).",
+            ),
             _p(
                 "align",
                 "str",
@@ -770,8 +774,59 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
         example={
             "align": "center",
             "items": [
-                {"text": "CONTROL TOTAL", "at": 0.0},
-                {"text": "SIN PARCHES", "at": 0.8, "accent": True, "scale": 1.15},
+                {"text": "CONTROL TOTAL", "at": 0.0, "from_x": -120, "blur": 12},
+                {"text": "SIN PARCHES", "at": 0.8, "accent": True, "italic": True, "scale": 1.15},
+            ],
+        },
+    ),
+    "segmented_bar": ComponentSchema(
+        name="segmented_bar",
+        category="editorial",
+        summary="Desglose porcentual progresivo con barra segmentada animada, cifra protagonista y leyenda.",
+        props=(
+            _p("kicker", "str", "Etiqueta superior de contexto."),
+            _p("highlight_value", "str", "Cifra protagonista destacada."),
+            _p("highlight_label", "str", "Descripción breve de la cifra protagonista."),
+            _p(
+                "segments",
+                "list[dict]",
+                "Segmentos proporcionales ({label, value, tone?}).",
+            ),
+        ),
+        example={
+            "kicker": "Distribución real",
+            "highlight_value": "120",
+            "highlight_label": "se quedaron sin activar",
+            "segments": [
+                {"label": "Regresaron", "value": 41, "tone": "secondary"},
+                {"label": "Perdidos", "value": 120, "tone": "danger"},
+                {"label": "Inactivos", "value": 90, "tone": "warning"},
+            ],
+        },
+    ),
+    "push_notifications": ComponentSchema(
+        name="push_notifications",
+        category="tech_ui",
+        summary="Pantalla de bloqueo móvil con notificaciones push apiladas animadas en cascada.",
+        props=(
+            _p("clock_time", "str", "Hora mostrada en la pantalla de bloqueo.", default="10:24"),
+            _p("date_label", "str", "Fecha mostrada bajo el reloj."),
+            _p(
+                "notifications",
+                "list[dict]",
+                "Notificaciones apiladas ({app?, title, body, tone?}).",
+            ),
+        ),
+        example={
+            "clock_time": "10:24",
+            "date_label": "Jueves, 12 de diciembre",
+            "notifications": [
+                {
+                    "app": "T",
+                    "title": "Doble sello activo",
+                    "body": "Tu próxima visita suma doble sello hoy.",
+                    "tone": "primary",
+                }
             ],
         },
     ),

@@ -18,7 +18,7 @@ from video_pipeline.scenes.schemas import (
 
 def test_every_registered_component_has_a_schema() -> None:
     assert set(COMPONENT_SCHEMAS.keys()) == set(COMPONENT_REGISTRY.keys())
-    assert len(COMPONENT_SCHEMAS) == 35
+    assert len(COMPONENT_SCHEMAS) == 37
 
 
 def test_schema_examples_only_use_declared_props() -> None:
@@ -46,16 +46,18 @@ def test_describe_components_and_unknown_suggestion() -> None:
 
 def test_list_component_summaries_is_compact() -> None:
     summaries = list_component_summaries()
-    assert len(summaries) == 35
+    assert len(summaries) == 37
     payload = json.dumps(summaries, ensure_ascii=False, separators=(",", ":"))
-    assert len(payload) < 5800
+    assert len(payload) < 6400
 
 
 def test_cli_catalog_and_describe_json(capsys: pytest.CaptureFixture[str]) -> None:
     main(["catalog", "--json"])
     out = capsys.readouterr().out
     data = json.loads(out)
-    assert len(data["components"]) == 35
+    assert len(data["components"]) == 37
+    assert "iris_wipe" in data["transitions"]
+    assert "flash_cut" in data["transitions"]
     assert "full_bleed" in data["presentations"]
     assert "counter_hud" in data["overlay_types"]
     assert "explainer_scenes_9_16" in data["templates"]

@@ -11,7 +11,8 @@ import pytest
 
 from video_pipeline.design.facade import apply_style_to_project, inspect_project_design
 from video_pipeline.domain.runtime import REPO_ROOT
-from video_pipeline.pipeline.scaffold import AVAILABLE_TEMPLATES
+from video_pipeline.pipeline.scaffold import AVAILABLE_TEMPLATES, create_project
+from video_pipeline.scenes.preflight import run_composition_preflight
 
 TEMPLATES_DIR = REPO_ROOT / "templates"
 
@@ -61,6 +62,10 @@ def test_template_complies_with_hyperframes_and_clean_aesthetics(template_name: 
     assert "letterSpacing" not in html, (
         f"{template_name}: contiene letterSpacing en GSAP (reflow prohibido)"
     )
+    assert not re.search(
+        r'<script\b[^>]*\bsrc=["\']https?://(?:cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)/',
+        html,
+    ), f"{template_name}: contiene <script> CDN externo prohibido (usa ./assets/vendor/)"
 
     # Todo <video>/<audio> con data-start debe declarar id único y data-duration
     seen_media_ids: set[str] = set()
@@ -122,3 +127,17 @@ def test_template_supports_non_destructive_design_switching(
     state2 = inspect_project_design(dest)
     assert state2["design"] == "clean"
     assert state2["style"] == "clean_light"
+
+
+@pytest.mark.parametrize("template_name", sorted(AVAILABLE_TEMPLATES.keys()))
+def test_every_scaffolded_template_passes_static_preflight(
+    template_name: str, tmp_path: Path
+) -> None:
+    proj = create_project(
+        f"preflight-{template_name}",
+        template=template_name,
+        output_dir=tmp_path,
+        record_history=False,
+    )
+    report = run_composition_preflight(proj)
+    assert report.ok is True, f"{template_name} falló preflight estático: {report.errors}"

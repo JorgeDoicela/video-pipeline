@@ -1,0 +1,15 @@
+{
+  "duration": 15.0,
+  "target_lufs": -14.0,
+  "music": {
+    "src": "cinematic_ambient",
+    "gain_db": -16.0,
+    "fade_in": 0.5,
+    "fade_out": 1.2,
+    "ducking": true
+  },
+  "sfx": [
+    { "name": "whoosh", "at": 4.2, "gain_db": -12.0 },
+    { "name": "sub_hit", "at": 9.8, "gain_db": -10.0 }
+  ]
+}

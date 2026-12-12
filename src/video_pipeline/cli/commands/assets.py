@@ -199,6 +199,11 @@ def register_assets_subparsers(
         action="store_true",
         help="Incluir también el runtime determinista pipeline-camera.js (createOneTakeCamera)",
     )
+    p_sync_vendor.add_argument(
+        "--fx",
+        action="store_true",
+        help="Incluir también el runtime determinista pipeline-fx.js (window.__vpFx)",
+    )
 
     p_seed_models = sub.add_parser(
         "seed-models",
@@ -259,6 +264,7 @@ def dispatch_assets_action(args: argparse.Namespace, action_attr: str = "asset_a
             target_dir,
             plugins=plugins,
             include_camera=bool(getattr(args, "camera", False)),
+            include_fx=bool(getattr(args, "fx", False)),
         )
         print(
             f"[Assets:Vendor] {len(synced)} archivos GSAP sincronizados en {target_dir / 'assets' / 'vendor'}"

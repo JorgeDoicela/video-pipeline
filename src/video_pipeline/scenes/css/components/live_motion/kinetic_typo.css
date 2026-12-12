@@ -31,3 +31,8 @@
         color: var(--scene-accent, var(--accent-primary));
         text-shadow: 0 0 28px var(--accent-primary-soft, rgba(167, 139, 250, 0.35));
       }
+      .vp-kt-line.kt-italic {
+        font-family: Georgia, "Times New Roman", serif;
+        font-style: italic;
+        font-weight: 700;
+      }

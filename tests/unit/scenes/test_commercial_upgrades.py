@@ -1,0 +1,137 @@
+"""Pruebas unitarias para transiciones comerciales, componentes nuevos y runtime pipeline-fx.js."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from video_pipeline.scenes.asset_sync import sync_gsap_vendor_assets
+from video_pipeline.scenes.compiler import build_storyboard_html_and_gsap
+from video_pipeline.scenes.components import COMPONENT_REGISTRY
+from video_pipeline.scenes.css import build_scenes_css
+from video_pipeline.scenes.models import SceneSpec, StoryboardSpec
+
+
+def test_iris_wipe_flash_cut_and_deferred_immediate_render() -> None:
+    sb = StoryboardSpec(
+        title="Commercial Transitions",
+        duration=9.0,
+        aspect_ratio="16:9",
+        scenes=[
+            SceneSpec(
+                id="sc1",
+                start=0.0,
+                end=3.0,
+                headline="Inicio",
+                component="stat_callout",
+                transition="snap",
+            ),
+            SceneSpec(
+                id="sc2",
+                start=3.0,
+                end=6.0,
+                headline="Iris",
+                component="segmented_bar",
+                transition="iris_wipe",
+            ),
+            SceneSpec(
+                id="sc3",
+                start=6.0,
+                end=9.0,
+                headline="Flash",
+                component="push_notifications",
+                transition="flash_cut",
+            ),
+        ],
+    )
+    html_out, gsap_out = build_storyboard_html_and_gsap(sb)
+    assert 'id="sc2"' in html_out
+    assert 'id="sc3"' in html_out
+    assert "circle(0% at 50% 50%)" in gsap_out
+    assert "circle(150% at 50% 50%)" in gsap_out
+    assert "brightness(2.8)" in gsap_out
+    assert 'tl.fromTo("#sc2"' in gsap_out and "immediateRender: false" in gsap_out
+    assert 'tl.fromTo("#sc3"' in gsap_out
+
+
+def test_kinetic_typo_supports_italic_from_x_and_motion_blur() -> None:
+    renderer = COMPONENT_REGISTRY["kinetic_typo"]
+    html_out, gsap_out = renderer(
+        "sc_kt",
+        {
+            "align": "left",
+            "items": [
+                {"text": "WHO CLAIMS", "at": 0.0, "from_x": 140, "blur": 16},
+                {"text": "one", "at": 0.6, "accent": True, "italic": True, "scale": 1.3},
+            ],
+        },
+        2.0,
+        3.0,
+    )
+    assert "kt-italic" in html_out
+    assert "x: 140.0" in gsap_out
+    assert 'filter: "blur(16.0px)"' in gsap_out
+    assert "immediateRender: false" in gsap_out
+
+
+def test_new_components_render_and_tree_shake_css() -> None:
+    seg_html, seg_gsap = COMPONENT_REGISTRY["segmented_bar"](
+        "sc_seg",
+        {
+            "kicker": "Distribución",
+            "highlight_value": "120",
+            "highlight_label": "en el coche",
+            "segments": [
+                {"label": "Regresaron", "value": 41, "tone": "secondary"},
+                {"label": "Coche", "value": 120, "tone": "danger"},
+            ],
+        },
+        1.0,
+        3.0,
+    )
+    assert "ng-segbar-wrap" in seg_html
+    assert "120" in seg_html
+    assert 'tl.to("#sc_seg_seg_0"' in seg_gsap
+
+    push_html, push_gsap = COMPONENT_REGISTRY["push_notifications"](
+        "sc_push",
+        {
+            "clock_time": "10:24",
+            "notifications": [
+                {"app": "T", "title": "Hola", "body": "Doble sello", "tone": "primary"}
+            ],
+        },
+        1.0,
+        3.0,
+    )
+    assert "ng-push-wrap" in push_html
+    assert "Doble sello" in push_html
+    assert 'tl.fromTo("#sc_push_push_0"' in push_gsap
+
+    css = build_scenes_css({"segmented_bar", "push_notifications"})
+    assert ".ng-segbar-wrap" in css
+    assert ".ng-push-wrap" in css
+    assert "transition:" not in css
+    assert "border-left:" not in css
+
+
+def test_sync_gsap_vendor_assets_includes_pipeline_fx(tmp_path: Path) -> None:
+    proj = tmp_path / "fx-proj"
+    proj.mkdir()
+    synced = sync_gsap_vendor_assets(proj, include_fx=True)
+    names = {p.name for p in synced}
+    assert "gsap.min.js" in names
+    assert "pipeline-fx.js" in names
+    fx_text = (proj / "assets" / "vendor" / "pipeline-fx.js").read_text(encoding="utf-8")
+    assert "window.__vpFx" in fx_text or "global.__vpFx" in fx_text
+    assert "requestAnimationFrame" not in fx_text
+
+
+def test_cli_assets_sync_vendor_accepts_fx_flag() -> None:
+    from video_pipeline.cli.app import build_parser
+
+    parser = build_parser()
+    args = parser.parse_args(["assets", "sync-vendor", "mi-proyecto", "--camera", "--fx"])
+    assert args.subcommand == "assets"
+    assert args.asset_action == "sync-vendor"
+    assert args.camera is True
+    assert args.fx is True

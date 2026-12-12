@@ -1,4 +1,4 @@
-# Referencia: Catálogo Completo de 33 Componentes Narrativos (`COMPONENT_REGISTRY`)
+# Referencia: Catálogo Completo de 37 Componentes Narrativos (`COMPONENT_REGISTRY`)
 
 Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `props` exactos de componentes específicos.
 
@@ -35,3 +35,7 @@ Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `p
 31. `counter_hud`: contador numérico animado determinista (`from_value`, `to_value`, `prefix`, `suffix`, `label`, `decimals`, `thousands_sep`, `tone: "primary" | "secondary" | "warning" | "danger"`), usable como escena o como `overlay` HUD sobre 3D/video.
 32. `dossier_stamp`: expediente documental estructurado (`title`, `subtitle`, `fields: [{"label", "value"}]`, `stamp_text`, `stamp_tone`, `stamp_delay`, `notes`) con sello animado por impacto y sub-evento SFX `boom`.
 33. `blender_clip`: plano 3D cinematográfico en Blender EEVEE compilado bajo demanda con caché SHA-256 (`src`, `preset: "crowd_formation" | "night_spotlight" | "corridor_flythrough" | "serpentine_queue"`, `script`, `slug`, `mood: "sunset" | "night_city" | "daylight" | "studio_dark" | "editorial_warm"`, `params`, `quality: "draft" | "hd" | "prod"`, `aspect`, `duration`, `fps`, `transparent`, `force_render`, `layout_mode: "full" | "card" | "pip"`).
+34. `code_ide_live`: IDE vivo en perspectiva 3D con tipeo carácter a carácter, syntax highlighting, popup IntelliSense, diagnósticos y seguimiento de cámara con motion blur (`filename`, `secondary_tab`, `breadcrumb`, `theme: "neon_dark" | "midnight" | "editorial_light"`, `initial_lines`, `steps`, `follow_camera`, `tilt_x`, `tilt_y`, `tilt_z`, `zoom`, `line_height`, `motion_blur`, `motion_blur_strength`).
+35. `kinetic_typo`: tipografía cinética limpia sin pastillas ni cajas sincronizada por timestamps (`align: "left" | "center" | "right"`, `items: [{"text", "at?", "accent?", "italic?", "scale?", "from_x?", "blur?"}]`).
+36. `segmented_bar`: desglose porcentual progresivo con cifra protagonista, barra segmentada animada y leyenda (`kicker`, `highlight_value`, `highlight_label`, `segments: [{"label", "value", "tone?"}]`).
+37. `push_notifications`: pantalla de bloqueo móvil con reloj y notificaciones push apiladas animadas en cascada (`clock_time`, `date_label`, `notifications: [{"app?", "title", "body", "tone?"}]`).

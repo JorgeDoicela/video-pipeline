@@ -24,7 +24,7 @@ Una composicion basica de HyperFrames se estructura en tres partes:
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1920, height=1080" />
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="./assets/vendor/gsap.min.js"></script>
     <style>
       body {
         margin: 0;
