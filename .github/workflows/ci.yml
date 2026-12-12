@@ -83,11 +83,11 @@ jobs:
       - name: Run unit and integration tests (pytest)
         run: uv run --no-sync pytest tests
 
-      - name: Verify wheel packaging and CSS package-data
+      - name: Verify wheel packaging and CSS/JS package-data
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: |
           uv build --wheel --out-dir dist-check
-          uv run --no-sync python -c "import zipfile, glob; z = zipfile.ZipFile(glob.glob('dist-check/*.whl')[0]); css = [n for n in z.namelist() if n.endswith('.css')]; assert len(css) == 30, f'Expected 30 CSS files, got {len(css)}'"
+          uv run --no-sync python -c "import glob, zipfile; from pathlib import Path; z = zipfile.ZipFile(glob.glob('dist-check/*.whl')[0]); css_whl = [n for n in z.namelist() if n.endswith('.css')]; css_src = list(Path('src/video_pipeline').rglob('*.css')); js_whl = [n for n in z.namelist() if n.endswith('.js')]; js_src = list(Path('src/video_pipeline').rglob('*.js')); assert len(css_whl) == len(css_src) and len(css_whl) >= 32, f'CSS mismatch: wheel={len(css_whl)} src={len(css_src)}'; assert len(js_whl) == len(js_src) and len(js_whl) >= 4, f'JS mismatch: wheel={len(js_whl)} src={len(js_src)}'"
 
   template-quality:
     name: HyperFrames Templates Lint & Standards
