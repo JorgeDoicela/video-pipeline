@@ -33,6 +33,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Ensure FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+          }
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Node vendor bundles (GSAP, Three.js, HyperFrames)
+        run: pnpm install --frozen-lockfile
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -43,7 +69,7 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install dependencies
+      - name: Install Python dependencies
         run: |
           uv venv .venv
           uv pip install -e ".[dev]"
@@ -81,18 +107,44 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install dependencies
+      - name: Install Node dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python CLI for offline vendor sync
+        run: |
+          uv venv .venv
+          uv pip install -e "."
 
       - name: Install Chrome Headless Shell
         run: pnpm exec hyperframes browser ensure
 
-      - name: Validate Templates
+      - name: Scaffold and Validate Templates Offline
         run: |
-          pnpm exec hyperframes check templates/short_quote_9_16
-          pnpm exec hyperframes check templates/short_tech_9_16
-          pnpm exec hyperframes check templates/talking_head_9_16
-          pnpm exec hyperframes check templates/editorial_16_9
-          pnpm exec hyperframes check templates/talking_head_16_9
-          pnpm exec hyperframes check templates/explainer_scenes_9_16
-          pnpm exec hyperframes check templates/explainer_scenes_16_9
+          set -e
+          OUT_DIR="/tmp/hf-template-check"
+          rm -rf "$OUT_DIR"
+          for tpl in \
+            short_quote_9_16 \
+            short_tech_9_16 \
+            talking_head_9_16 \
+            editorial_16_9 \
+            talking_head_16_9 \
+            explainer_scenes_9_16 \
+            explainer_scenes_16_9 \
+            one_take_16_9 \
+            one_take_9_16
+          do
+            echo "=== Validating template: $tpl ==="
+            uv run --no-sync video-pipeline scaffold "$tpl" -t "$tpl" --output-dir "$OUT_DIR" -f
+            pnpm exec hyperframes check "$OUT_DIR/$tpl"
+          done
