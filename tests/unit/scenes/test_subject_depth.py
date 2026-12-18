@@ -120,6 +120,8 @@ def test_subject_depth_asset_sync_manual_and_missing_error(tmp_path: Path) -> No
 def test_subject_depth_asset_sync_auto_matte_triggers_video_matting(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    import subprocess
+
     from video_pipeline.integrations import image as img_pkg
 
     project_dir = tmp_path / "proj_auto"
@@ -127,6 +129,14 @@ def test_subject_depth_asset_sync_auto_matte_triggers_video_matting(
     (project_dir / "cut.mp4").write_bytes(b"fake-mp4")
 
     invoked: dict[str, object] = {}
+    ffmpeg_calls: list[list[str]] = []
+
+    def _fake_run(cmd, **kwargs):
+        ffmpeg_calls.append(list(cmd))
+        out_seg = Path(cmd[-1])
+        out_seg.parent.mkdir(parents=True, exist_ok=True)
+        out_seg.write_bytes(b"synced-bg-segment")
+        return subprocess.CompletedProcess(cmd, 0)
 
     def _fake_matte(input_path, output_path, *, config, force=False):
         invoked["input_path"] = Path(input_path)
@@ -136,6 +146,7 @@ def test_subject_depth_asset_sync_auto_matte_triggers_video_matting(
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
         Path(output_path).write_bytes(b"generated-webm")
 
+    monkeypatch.setattr(subprocess, "run", _fake_run)
     monkeypatch.setattr(img_pkg, "matte_video_clip", _fake_matte)
 
     sb = StoryboardSpec(
@@ -158,20 +169,29 @@ def test_subject_depth_asset_sync_auto_matte_triggers_video_matting(
                     "matte_key_color": "#00ff00",
                     "matte_start": 0.5,
                     "matte_temporal_smooth": 0.4,
+                    "layout_mode": "card",
+                    "aspect_ratio": "16:9",
                 },
             )
         ],
     )
     _sync_local_video_assets(project_dir, sb)
 
-    assert invoked["input_path"] == project_dir / "cut.mp4"
+    # Cuando matte_start > 0, extrae segmento base sincronizado intro_host_bg.mp4 y segmenta desde t=0.0
+    expected_bg_seg = project_dir / "assets" / "videos" / "intro_host_bg.mp4"
+    assert len(ffmpeg_calls) == 1
+    assert invoked["input_path"] == expected_bg_seg
     assert invoked["output_path"] == project_dir / "assets" / "videos" / "intro_host.webm"
     cfg = invoked["config"]
     assert cfg.method == "color"
     assert cfg.key_color == "#00ff00"
-    assert cfg.start == 0.5
-    assert cfg.duration == pytest.approx(2.2)
+    assert cfg.start == 0.0
+    assert cfg.duration is None
     assert cfg.temporal_smooth == 0.4
+
+    html_out, _ = scenes.build_storyboard_html_and_gsap(sb)
+    assert 'src="assets/videos/intro_host_bg.mp4"' in html_out
+    assert 'style="aspect-ratio: 16 / 9;"' in html_out
 
 
 def test_scene_3d_rubik_burst_preset_deterministic() -> None:

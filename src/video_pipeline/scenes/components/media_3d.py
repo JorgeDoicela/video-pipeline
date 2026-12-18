@@ -566,6 +566,15 @@ def _resolve_subject_depth_fg_filename(props: dict[str, Any]) -> str:
     return f"assets/videos/{base}_matte.webm"
 
 
+def _resolve_subject_depth_bg_filename(props: dict[str, Any]) -> str:
+    """Resuelve el video base para `subject_depth`, usando segmento sincronizado si `auto_matte` y `matte_start > 0`."""
+    if bool(props.get("auto_matte", False)) and float(props.get("matte_start", 0.0) or 0.0) > 0.0:
+        fg_path = _resolve_subject_depth_fg_filename(props)
+        fg_stem = Path(fg_path).stem
+        return f"assets/videos/{fg_stem}_bg.mp4"
+    return _normalize_video_rel_src(str(props.get("src", "cut.mp4")), default_name="cut.mp4")
+
+
 def _render_subject_depth(
     scene_id: str, props: dict[str, Any], start: float, dur: float
 ) -> tuple[str, str]:
@@ -579,7 +588,7 @@ def _render_subject_depth(
     Cumple estrictamente el contrato determinista HyperFrames (id único, data-start, data-duration,
     cero transition CSS y cero letterSpacing en GSAP).
     """
-    bg_src = _normalize_video_rel_src(str(props.get("src", "cut.mp4")), default_name="cut.mp4")
+    bg_src = _resolve_subject_depth_bg_filename(props)
     fg_src = _resolve_subject_depth_fg_filename(props)
 
     bg_attr = html.escape(bg_src, quote=True)
@@ -608,6 +617,19 @@ def _render_subject_depth(
     layout_mode = str(props.get("layout_mode", "full")).strip().lower()
     if layout_mode not in {"full", "card"}:
         layout_mode = "full"
+
+    aspect_map = {
+        "16:9": "16 / 9",
+        "9:16": "9 / 16",
+        "4:5": "4 / 5",
+        "1:1": "1 / 1",
+    }
+    aspect_raw = str(props.get("aspect_ratio", "auto")).strip().lower()
+    stage_aspect_style = (
+        f' style="aspect-ratio: {aspect_map[aspect_raw]};"'
+        if layout_mode == "card" and aspect_raw in aspect_map
+        else ""
+    )
 
     motion = str(props.get("motion", "pop_up")).strip().lower()
     if motion not in {"pop_up", "slide_rise", "zoom_punch"}:
@@ -649,7 +671,7 @@ def _render_subject_depth(
 
     markup = f"""
     <div id="{scene_id}_sd_wrap" class="ng-sd-wrap ng-sd-mode-{layout_mode}">
-      <div id="{scene_id}_sd_stage" class="ng-sd-stage ng-sd-stage-{layout_mode}">
+      <div id="{scene_id}_sd_stage" class="ng-sd-stage ng-sd-stage-{layout_mode}"{stage_aspect_style}>
         {bg_video}
         <div id="{scene_id}_sd_mid" class="ng-sd-mid">
           <div class="ng-sd-mid-inner" style="transform: translateY({offset_y:.1f}%);">

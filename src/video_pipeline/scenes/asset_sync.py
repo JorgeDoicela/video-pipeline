@@ -16,6 +16,7 @@ from video_pipeline.domain.runtime import REPO_ROOT, resolve_gsap_vendor
 from video_pipeline.scenes.components.media_3d import (
     _resolve_blender_clip_filename,
     _resolve_manim_clip_filename,
+    _resolve_subject_depth_bg_filename,
     _resolve_subject_depth_fg_filename,
 )
 from video_pipeline.scenes.models import StoryboardSpec
@@ -415,20 +416,78 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
             fg_dest = fg_dest_dir / fg_fname
 
             if bool(scene.props.get("auto_matte", False)):
+                import subprocess
+
+                from video_pipeline.domain.runtime import resolve_ffmpeg
                 from video_pipeline.integrations.image import VideoMatteConfig, matte_video_clip
 
+                matte_start = float(scene.props.get("matte_start", 0.0) or 0.0)
+                matte_duration = (
+                    float(scene.props["matte_duration"])
+                    if scene.props.get("matte_duration") is not None
+                    else float(scene.duration)
+                )
+                matte_fps = (
+                    float(scene.props["matte_fps"])
+                    if scene.props.get("matte_fps") is not None
+                    else None
+                )
+                matte_force = bool(scene.props.get("matte_force", False))
+
+                matte_input = bg_resolved
+                effective_start = matte_start
+                effective_duration: float | None = matte_duration
+
+                if matte_start > 0.0:
+                    # Extraer segmento base sincronizado para garantizar alineación cuadro a cuadro
+                    # entre bg_vid y fg_vid (ambos inician exactamente en t=0.0 del segmento).
+                    bg_seg_rel = _resolve_subject_depth_bg_filename(scene.props)
+                    bg_seg_dest = project_dir / "assets" / "videos" / Path(bg_seg_rel).name
+                    bg_seg_dest.parent.mkdir(parents=True, exist_ok=True)
+                    needs_seg = (
+                        matte_force
+                        or not bg_seg_dest.is_file()
+                        or bg_seg_dest.stat().st_size == 0
+                        or (
+                            bg_resolved.is_file()
+                            and bg_resolved.stat().st_mtime > bg_seg_dest.stat().st_mtime
+                        )
+                    )
+                    if needs_seg:
+                        ffmpeg_bin = resolve_ffmpeg()
+                        seg_cmd: list[str] = [
+                            ffmpeg_bin,
+                            "-y",
+                            "-v",
+                            "error",
+                            "-ss",
+                            f"{matte_start:.3f}",
+                            "-i",
+                            str(bg_resolved),
+                            "-t",
+                            f"{matte_duration:.3f}",
+                            "-an",
+                            "-c:v",
+                            "libx264",
+                            "-crf",
+                            "18",
+                            "-pix_fmt",
+                            "yuv420p",
+                            "-g",
+                            "12",
+                        ]
+                        if matte_fps is not None:
+                            seg_cmd.extend(["-r", f"{matte_fps:.6f}"])
+                        seg_cmd.append(str(bg_seg_dest))
+                        subprocess.run(seg_cmd, check=True)
+                    matte_input = bg_seg_dest
+                    effective_start = 0.0
+                    effective_duration = None
+
                 matte_cfg = VideoMatteConfig(
-                    start=float(scene.props.get("matte_start", 0.0)),
-                    duration=(
-                        float(scene.props["matte_duration"])
-                        if scene.props.get("matte_duration") is not None
-                        else float(scene.duration)
-                    ),
-                    fps=(
-                        float(scene.props["matte_fps"])
-                        if scene.props.get("matte_fps") is not None
-                        else None
-                    ),
+                    start=effective_start,
+                    duration=effective_duration,
+                    fps=matte_fps,
                     max_width=(
                         int(scene.props["matte_max_width"])
                         if scene.props.get("matte_max_width") is not None
@@ -440,10 +499,10 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
                     temporal_smooth=float(scene.props.get("matte_temporal_smooth", 0.30)),
                 )
                 matte_video_clip(
-                    input_path=bg_resolved,
+                    input_path=matte_input,
                     output_path=fg_dest,
                     config=matte_cfg,
-                    force=bool(scene.props.get("matte_force", False)),
+                    force=matte_force,
                 )
             else:
                 fg_cand = find_asset_in_cascade("videos", fg_fname, project_dir=project_dir)

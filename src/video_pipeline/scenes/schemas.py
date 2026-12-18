@@ -930,6 +930,13 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
                 default="full",
                 choices=("full", "card"),
             ),
+            _p(
+                "aspect_ratio",
+                "str",
+                "Relación de aspecto del contenedor en modo card.",
+                default="auto",
+                choices=("auto", "16:9", "9:16", "4:5", "1:1"),
+            ),
             _p("muted", "bool", "Silencia el audio del video base.", default=True),
         ),
         example={

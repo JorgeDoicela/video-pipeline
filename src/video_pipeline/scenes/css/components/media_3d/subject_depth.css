@@ -21,15 +21,16 @@
       }
       .ng-sd-stage-card {
         width: 100%;
-        max-width: 860px;
-        height: 780px;
+        max-width: 900px;
+        aspect-ratio: 16 / 9;
+        max-height: 820px;
         border: var(--border-width, 1px) solid var(--border);
         border-radius: var(--radius-lg, 24px);
         box-shadow: var(--shadow);
       }
       #root[data-width="1920"] .ng-sd-stage-card {
         max-width: 1240px;
-        height: 600px;
+        max-height: 620px;
       }
       .ng-sd-video {
         position: absolute;
