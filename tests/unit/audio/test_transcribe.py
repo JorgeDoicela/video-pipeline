@@ -54,3 +54,61 @@ def test_vocabulary_replacements_supports_multi_word_phrases():
     assert updated["segments"][0]["words"][3]["end"] == pytest.approx(1.2)
     assert updated["segments"][0]["words"][5]["start"] == pytest.approx(1.3)
     assert updated["segments"][0]["words"][6]["end"] == pytest.approx(1.9)
+
+
+def test_transcribe_with_script_does_not_inject_script_as_initial_prompt(tmp_path, monkeypatch):
+    import sys
+    import types
+
+    from video_pipeline.audio.transcribe import transcribe
+
+    audio_file = tmp_path / "voice.wav"
+    audio_file.write_bytes(b"RIFF0000WAVE")
+    script_file = tmp_path / "guion.txt"
+    script_file.write_text("Hola mundo desde el guion oficial.", encoding="utf-8")
+    out_file = tmp_path / "transcript.json"
+
+    captured_kwargs: dict[str, object] = {}
+
+    class _FakeWord:
+        def __init__(self, word: str, start: float, end: float):
+            self.word = word
+            self.start = start
+            self.end = end
+            self.probability = 0.95
+
+    class _FakeSegment:
+        def __init__(self):
+            self.id = 1
+            self.start = 0.0
+            self.end = 1.5
+            self.text = "Hola mundo desde el guion oficial"
+            self.words = [
+                _FakeWord("Hola", 0.0, 0.3),
+                _FakeWord("mundo", 0.3, 0.6),
+                _FakeWord("desde", 0.6, 0.8),
+                _FakeWord("el", 0.8, 0.9),
+                _FakeWord("guion", 0.9, 1.2),
+                _FakeWord("oficial", 1.2, 1.5),
+            ]
+
+    class _FakeInfo:
+        language = "es"
+        language_probability = 0.99
+        duration = 1.5
+
+    class _FakeWhisperModel:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def transcribe(self, path, **kwargs):
+            captured_kwargs.update(kwargs)
+            return [_FakeSegment()], _FakeInfo()
+
+    fake_mod = types.ModuleType("faster_whisper")
+    fake_mod.WhisperModel = _FakeWhisperModel  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_mod)
+
+    transcribe(str(audio_file), str(out_file), script_path=script_file)
+    assert "initial_prompt" not in captured_kwargs
+    assert out_file.is_file()

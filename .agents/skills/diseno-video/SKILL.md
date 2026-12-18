@@ -23,7 +23,7 @@ Directrices maestras de estética limpia, composición CSS/SVG/GSAP y flujo CLI.
 
 ## 2. Catálogo de Diseño 3x3 (`src/video_pipeline/design/`)
 * **Diseños Macro:** `cinematic` (oscuro profundo, `--radius-lg: 28px`, backdrop blur), `editorial` (marfil `#f5f1ea`, `--radius-lg: 20px`, bordes `1px`, titulares `56px`/`54px` peso `700` `text-transform: none`, oculta `#progress-bar` y `#brand-bar`), `clean` (luminoso minimalista).
-* **Paletas WCAG AA:** `dark_violet` (`#a78bfa` / `#34d399`), `paper_warm` (`#f5f1ea`, tinta `#2b231d`, `#875c22` / `#8c2d19`), `clean_light` (`#f8fafc`, `#0369a1`).
+* **Paletas WCAG AA:** `dark_violet` (`#a78bfa` / `#34d399`), `paper_warm` (`#f5f1ea`, tinta `#2b231d`, `#875c22` / `#8c2d19`), `clean_light` (`#f8fafc`, `#0369a1`), `editorial_bright` (`#ebe5d9`, tinta `#161618`, naranja agencia `#c93f0b` / `#0f766e`; perfil `agency_reel`).
 * **Layouts:** `standard` | `asymmetric_focus` | `stacked`.
 * **Motion (GSAP):** `smooth` | `snappy` | `minimal`. **Subtítulos:** `minimal_clean`.
 
@@ -38,11 +38,17 @@ Directrices maestras de estética limpia, composición CSS/SVG/GSAP y flujo CLI.
 ## 4. Storyboard Multi-Escena (`explainer_scenes_9_16` / `16_9`)
 * **Opciones raíz en `storyboard.json`:** `presentation` (`"standard"` o `"full_bleed"`), `caption_position` (`"hero_top"` 68px para Shorts o `"bottom"`), `brand`, `category`, `atmosphere` (`"sunburst" | "grid" | "clean"`), `ambient_bed` (`drone.wav` + ducking), `music` (`"tension_pulse" | "tech_minimal" | "editorial_warm" | "worship_pad" | "commercial_upbeat" | "cinematic_ambient"` o ruta), `camera_motion` (`true` por defecto), `film_grain`, `voice_polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor`, `loudnorm -14 LUFS`), `words_per_group` (`6`), `emphasis_words`.
 * **Por escena:** `cue_word` (alineación automática con Whisper), `transition` (`"snap" | "zoom_in" | "slide_up" | "whip_left" | "whip_right" | "whip_up" | "zoom_through" | "clip_reveal" | "iris_wipe" | "flash_cut"`), `accent` (`"primary" | "secondary" | "tertiary" | "warning" | "danger"`), `atmosphere` por escena, `overlays` (`counter_hud`, `callout_tag`, `lower_third`).
-* **38 componentes en `COMPONENT_REGISTRY`:**
+* **42 componentes en `COMPONENT_REGISTRY`:**
   * *Tech UI:* `phone_mockup`, `keyboard_type`, `desktop_monitor`, `file_cards`, `terminal_grid`, `code_spotlight`, `push_notifications`.
   * *Seguridad / Sistemas:* `radar_map`, `xray_scanner`, `padlock_denied`, `system_alert`, `hex_inspector`, `network_graph`, `connector_flow`, `toggle_alert`, `conveyor_factory`, `cta_card`.
   * *Editorial / Datos:* `stat_callout`, `timeline_steps`, `comparison_split`, `quote_focus`, `bar_chart`, `icon_spotlight`, `counter_hud`, `dossier_stamp`, `segmented_bar`.
+  * *Comercial / Agencia:* `split_compare`, `mosaic_tunnel`, `chat_prompt`, `retro_hero`.
   * *Live Motion / 3D / Medios:* `code_ide_live`, `kinetic_typo`, `canvas_fx`, `image_cutout`, `infinite_canvas`, `svg_draw`, `scene_3d`, `video_clip`, `subject_depth`, `manim_clip`, `blender_clip`, `custom_scene`.
+
+## 4.1. Criterio de Dirección de Arte (Storyboard vs. Composición Full-Bleed)
+* **Explainers rápidos / producción en serie:** usar `storyboard.json` con `explainer_scenes_*` y perfiles (`tech_short`, `editorial_essay`, `agency_reel`). Para reels comerciales con storyboard, activar `presentation: "full_bleed"`, `style: "editorial_bright"` y omitir `brand`/`headline` cuando la escena ya comunica visualmente.
+* **Anuncios de agencia, réplicas de referencia o narrativa cinematográfica:** usar composición modular full-bleed (`styles/main.css` + `scripts/timeline.js` + `scripts/*.js` sobre `one_take_9_16` / `cinema_full_bleed_9_16`), combinando cambios de paleta por acto, `image matte-video` para rotoscopia, `Three.js` determinista y `genai image` + `image rembg` para ilustraciones/personajes a medida.
+* **Auditoría visual obligatoria:** antes de entregar cualquier video renderizado, generar siempre `preview-sheet --mp4 ... --stamp` e inspeccionar visualmente los fotogramas clave para detectar solapes, desfase de subtítulos o marcas de agua.
 
 ---
 
@@ -87,7 +93,7 @@ uv run --no-sync video-pipeline brief fulfill <slug> --dry-run
 ---
 
 ## 6. Referencias Bajo Demanda (Leer Solo Cuando Aplique)
-* **Detalle de `props` de los 38 componentes:** [references/componentes.md](references/componentes.md)
+* **Detalle de `props` de los 42 componentes:** [references/componentes.md](references/componentes.md)
 * **Documental 3D narrativo con Blender EEVEE (`blender_clip`, `full_bleed`, `overlays`):** [references/blender-3d.md](references/blender-3d.md)
 * **Modo cinematográfico full-bleed y WebGL 3D (`Three.js` + Blender):** [references/full-bleed-3d.md](references/full-bleed-3d.md)
 * **Escenas matemáticas/algorítmicas Manim:** [references/manim.md](references/manim.md)

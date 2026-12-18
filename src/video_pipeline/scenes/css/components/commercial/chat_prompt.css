@@ -1,0 +1,105 @@
+      .ng-cp-wrap {
+        width: 100%;
+        max-width: 880px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 30px;
+      }
+      #root[data-width="1920"] .ng-cp-wrap {
+        max-width: 1120px;
+      }
+      .ng-cp-greet {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 56px;
+        font-weight: 600;
+        color: var(--text-primary);
+        text-align: center;
+      }
+      .ng-cp-box {
+        width: 100%;
+        background: #242428;
+        color: #f8fafc;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: var(--radius-lg, 26px);
+        padding: 32px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        text-align: left;
+      }
+      .ng-cp-theme-light .ng-cp-box {
+        background: #ffffff;
+        color: #161618;
+        border-color: rgba(22, 22, 24, 0.16);
+      }
+      .ng-cp-atts {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .ng-cp-att {
+        width: 190px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .ng-cp-att-box {
+        width: 190px;
+        height: 112px;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #c93f0b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ng-cp-att-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .ng-cp-att-name {
+        font-family: var(--font-mono);
+        font-size: 18px;
+        color: #a1a1aa;
+      }
+      .ng-cp-theme-light .ng-cp-att-name {
+        color: #52525b;
+      }
+      .ng-cp-text {
+        font-family: var(--font-sans);
+        font-size: 36px;
+        line-height: 1.38;
+        min-height: 108px;
+        color: inherit;
+      }
+      .ng-cp-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 24px;
+        color: #a1a1aa;
+      }
+      .ng-cp-theme-light .ng-cp-footer {
+        color: #52525b;
+      }
+      .ng-cp-right {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .ng-cp-send {
+        width: 54px;
+        height: 54px;
+        border-radius: 14px;
+        background: var(--scene-accent, var(--accent-primary));
+        color: #ffffff;
+        font-size: 30px;
+        font-weight: 900;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }

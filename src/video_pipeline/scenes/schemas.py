@@ -1,4 +1,4 @@
-"""Esquemas declarativos y tipados de los 38 componentes del motor multi-escena.
+"""Esquemas declarativos y tipados de los 42 componentes del motor multi-escena.
 
 Sirve como fuente de verdad para introspección CLI compacta (`video-pipeline catalog`)
 y validación estática previa de `storyboard.json` (`scenes/validator.py`), evitando
@@ -946,6 +946,118 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
             "text_style": "extruded",
             "orbit_ring": True,
             "layout_mode": "full",
+        },
+    ),
+    "split_compare": ComponentSchema(
+        name="split_compare",
+        category="commercial",
+        summary="Pantalla dividida comparativa (crudo vs editado) con dos videos sincronizados o video + tarjeta.",
+        props=(
+            _p(
+                "direction",
+                "str",
+                "Dirección del split.",
+                default="vertical",
+                choices=("vertical", "horizontal"),
+            ),
+            _p(
+                "top_label",
+                "str",
+                "Etiqueta tipográfica superior/izquierda.",
+                default="VIDEO CRUDO",
+            ),
+            _p("bottom_label", "str", "Etiqueta tipográfica inferior/derecha.", default="EDITADO"),
+            _p("top_src", "str", "Video superior/izquierdo.", default="cut.mp4"),
+            _p("bottom_src", "str", "Video inferior/derecho opcional."),
+            _p("bottom_title", "str", "Título de tarjeta inferior si no se indica bottom_src."),
+            _p("bottom_subtitle", "str", "Subtítulo de tarjeta inferior."),
+            _p("muted", "bool", "Silencia pista de audio del video superior.", default=True),
+        ),
+        example={
+            "top_label": "VIDEO CRUDO",
+            "bottom_label": "EDITADO",
+            "top_src": "cut.mp4",
+            "bottom_title": "Postproducción automatizada",
+        },
+    ),
+    "mosaic_tunnel": ComponentSchema(
+        name="mosaic_tunnel",
+        category="commercial",
+        summary="Túnel de rieles laterales con tarjetas geométricas en movimiento y tipografía cinética central.",
+        props=(
+            _p("kicker", "str", "Etiqueta superior de impacto.", default="IMAGINATE"),
+            _p("highlight", "str", "Palabra protagonista 3D extruida.", default="CIENTOS"),
+            _p(
+                "subtext",
+                "str",
+                "Texto secundario debajo de highlight.",
+                default="DE ANUNCIOS TODOS LOS DÍAS",
+            ),
+            _p(
+                "days",
+                "list[str]",
+                "Lista de iniciales de días para encender en secuencia (ej. ['L','M','M','J','V','S','D']).",
+            ),
+            _p("colors", "list[str]", "Paleta hexadecimal opcional para las tarjetas laterales."),
+        ),
+        example={
+            "kicker": "IMAGINATE",
+            "highlight": "CIENTOS",
+            "subtext": "DE ANUNCIOS TODOS LOS DÍAS",
+            "days": ["L", "M", "M", "J", "V", "S", "D"],
+        },
+    ),
+    "chat_prompt": ComponentSchema(
+        name="chat_prompt",
+        category="commercial",
+        summary="Interfaz de chat IA con adjuntos visuales y typing determinista carácter a carácter.",
+        props=(
+            _p("greeting", "str", "Saludo editorial superior.", default="Buenas noches"),
+            _p(
+                "prompt",
+                "str",
+                "Texto del prompt escrito en vivo.",
+                default="Genera este reel con estilo editorial moderno.",
+            ),
+            _p("model_label", "str", "Etiqueta de modelo en el pie.", default="AI Studio"),
+            _p(
+                "theme",
+                "str",
+                "Tema de la caja de chat.",
+                default="dark",
+                choices=("dark", "light"),
+            ),
+            _p("attachments", "list[dict]", "Adjuntos ({name, thumb?}) mostrados sobre el prompt."),
+        ),
+        example={
+            "greeting": "Buenas noches, Paul",
+            "prompt": "Quiero que copies este reel con estilo editorial.",
+            "model_label": "Opus 5.5",
+            "theme": "dark",
+        },
+    ),
+    "retro_hero": ComponentSchema(
+        name="retro_hero",
+        category="commercial",
+        summary="Hero editorial de agencia con tipografía 3D extruida, cutout opcional y arcoíris retro SVG.",
+        props=(
+            _p("kicker", "str", "Etiqueta superior tipográfica limpia."),
+            _p("title", "str", "Titular principal negro.", default="AUTOMATIZACIÓN"),
+            _p("highlight", "str", "Línea protagonista 3D extruida.", default="DE CONTENIDO"),
+            _p("subtext", "str", "Línea inferior de cierre."),
+            _p("image_src", "str", "Imagen o cutout opcional (assets/images/) encima del titular."),
+            _p(
+                "show_rainbow",
+                "bool",
+                "Muestra arcos retro concéntricos animados abajo.",
+                default=True,
+            ),
+        ),
+        example={
+            "kicker": "PARA MARKETERS",
+            "title": "AUTOMATIZACIÓN",
+            "highlight": "DE CONTENIDO",
+            "show_rainbow": True,
         },
     ),
 }

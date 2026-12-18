@@ -1,4 +1,4 @@
-"""Catálogo de paletas cromáticas WCAG AA de Nivel 2 (dark_violet, paper_warm, clean_light)."""
+"""Catálogo de paletas cromáticas WCAG AA de Nivel 2 (dark_violet, paper_warm, clean_light, editorial_bright)."""
 
 from __future__ import annotations
 
@@ -127,6 +127,48 @@ THEMES: dict[str, VisualTheme] = {
         caption_text="#0f172a",
         caption_active="#0369a1",
         caption_shadow="0 2px 10px rgba(15, 23, 42, 0.12)",
+        caption_glow="none",
+    ),
+    "editorial_bright": VisualTheme(
+        slug="editorial_bright",
+        name="Editorial Bright (Crema Papel y Naranja Agencia)",
+        description="Superficie crema papel luminosa con grilla sutil, tinta carbón de alto contraste, naranja editorial vibrante y verde-azulado.",
+        color_scheme="light",
+        bg="#ebe5d9",
+        bg_gradient=(
+            "radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.55) 0%, transparent 68%), "
+            "radial-gradient(circle at 85% 85%, rgba(240, 90, 26, 0.10) 0%, transparent 58%)"
+        ),
+        surface="rgba(255, 255, 255, 0.96)",
+        surface_elevated="#f4efe4",
+        border="rgba(22, 22, 24, 0.16)",
+        border_strong="rgba(201, 63, 11, 0.55)",
+        divider="rgba(22, 22, 24, 0.10)",
+        shadow="0 24px 54px rgba(22, 22, 24, 0.11)",
+        panel_highlight="rgba(255, 255, 255, 0.82)",
+        panel_sheen="linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.0) 100%)",
+        headline_shadow="none",
+        text_primary="#161618",
+        text_secondary="#27272a",
+        text_muted="#52525b",
+        title_gradient="linear-gradient(135deg, #161618 45%, #c93f0b 100%)",
+        font_display="'Inter', system-ui, sans-serif",
+        font_sans="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        font_mono="'JetBrains Mono', monospace",
+        accent_primary="#c93f0b",
+        accent_primary_soft="rgba(201, 63, 11, 0.12)",
+        accent_primary_glow="rgba(240, 90, 26, 0.28)",
+        accent_secondary="#0f766e",
+        accent_secondary_soft="rgba(15, 118, 110, 0.12)",
+        accent_tertiary="#1d4ed8",
+        accent_warning="#b45309",
+        accent_danger="#b91c1c",
+        node_fill="#ffffff",
+        cable_idle="#a8a29e",
+        caption_bg="transparent",
+        caption_text="#161618",
+        caption_active="#c93f0b",
+        caption_shadow="0 2px 10px rgba(255, 255, 255, 0.85)",
         caption_glow="none",
     ),
 }

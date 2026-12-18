@@ -37,6 +37,10 @@ _ORDERED_COMPONENT_CSS_SPECS: tuple[tuple[str, str], ...] = (
     ("segmented_bar", "editorial"),
     ("push_notifications", "tech_ui"),
     ("subject_depth", "media_3d"),
+    ("split_compare", "commercial"),
+    ("mosaic_tunnel", "commercial"),
+    ("chat_prompt", "commercial"),
+    ("retro_hero", "commercial"),
 )
 
 

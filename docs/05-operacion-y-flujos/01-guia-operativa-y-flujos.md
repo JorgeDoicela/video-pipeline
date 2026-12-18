@@ -185,7 +185,7 @@ Para recompilar únicamente el storyboard y mezclar SFX + cama con *ducking* y l
 uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-explainer/cut.wav --ambient-bed --voice-polish
 ```
 
-### 3.3. Catálogo de los 38 Componentes Narrativos (`COMPONENT_REGISTRY`)
+### 3.3. Catálogo de los 42 Componentes Narrativos (`COMPONENT_REGISTRY`)
 
 | Componente | Uso Principal | Propiedades Clave (`props`) |
 | :--- | :--- | :--- |
@@ -226,7 +226,11 @@ uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-expl
 | `kinetic_typo` | Tipografía cinética limpia sin pastillas sincronizada por timestamps | `align`, `items: [{text, at, accent, italic, scale, from_x, blur}]` |
 | `segmented_bar` | Desglose porcentual progresivo con cifra protagonista, barra segmentada y leyenda | `kicker`, `highlight_value`, `highlight_label`, `segments: [{label, value, tone}]` |
 | `push_notifications` | Pantalla de bloqueo móvil con reloj y notificaciones push apiladas en cascada | `clock_time`, `date_label`, `notifications: [{app, title, body, tone}]` |
-| `subject_depth` | Composición cinematográfica de 3 capas (video base -> texto/órbita detrás -> sujeto recortado con canal alfa) con `auto_matte` opcional | `src`, `fg_src`, `slug`, `auto_matte`, `matte_method` (`ai` \| `color`), `matte_model`, `matte_start`, `matte_duration`, `matte_temporal_smooth`, `text`, `kicker`, `subtext`, `text_style` (`extruded` \| `bold_clean` \| `outline`), `font_size`, `offset_y`, `motion` (`pop_up` \| `slide_rise` \| `zoom_punch`), `orbit_ring`, `layout_mode` (`full` \| `card`) |
+| `subject_depth` | Composición cinematográfica de 3 capas (video base -> texto/órbita detrás -> sujeto recortado con canal alfa) con `auto_matte` opcional | `src`, `fg_src`, `slug`, `auto_matte`, `matte_method` (`ai` \| `color`), `matte_model`, `matte_start`, `matte_duration`, `matte_temporal_smooth`, `text`, `kicker`, `subtext`, `text_style` (`extruded` \| `bold_clean` \| `outline`), `font_size`, `offset_y`, `motion` (`pop_up` \| `slide_rise` \| `zoom_punch`), `orbit_ring`, `layout_mode` (`full` \| `card`), `aspect_ratio` |
+| `split_compare` | Pantalla dividida comparativa (crudo vs editado) con dos videos sincronizados o video + tarjeta | `direction` (`vertical` \| `horizontal`), `top_label`, `bottom_label`, `top_src`, `bottom_src`, `bottom_title`, `bottom_subtitle`, `muted` |
+| `mosaic_tunnel` | Rieles laterales de tarjetas geométricas en movimiento + tipografía cinética central y secuencia de días | `kicker`, `highlight`, `subtext`, `days`, `colors` |
+| `chat_prompt` | Interfaz de chat IA (oscura o clara) con adjuntos y typing determinista carácter a carácter | `greeting`, `prompt`, `model_label`, `theme` (`dark` \| `light`), `attachments: [{name, thumb?}]` |
+| `retro_hero` | Hero editorial de agencia con tipografía 3D extruida, cutout opcional y arcoíris retro SVG | `kicker`, `title`, `highlight`, `subtext`, `image_src`, `show_rainbow` |
 
 ### 3.4. Ejemplo de Escena 3D Determinista con Modelo de Blender (`scene_3d`)
 Tras exportar un modelo desde Blender en formato `.glb` e importarlo con `uv run video-pipeline assets model cordero --file ./cordero.glb`, se referencia directamente en `storyboard.json`:

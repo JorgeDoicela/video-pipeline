@@ -1,7 +1,13 @@
-"""Registro unificado de los 38 componentes narrativos del motor multi-escena."""
+"""Registro unificado de los 42 componentes narrativos del motor multi-escena."""
 
 from __future__ import annotations
 
+from video_pipeline.scenes.components.commercial import (
+    _render_chat_prompt,
+    _render_mosaic_tunnel,
+    _render_retro_hero,
+    _render_split_compare,
+)
 from video_pipeline.scenes.components.editorial import (
     _render_bar_chart,
     _render_comparison_split,
@@ -96,6 +102,10 @@ COMPONENT_REGISTRY: dict[str, ComponentRenderer] = {
     "segmented_bar": _render_segmented_bar,
     "push_notifications": _render_push_notifications,
     "subject_depth": _render_subject_depth,
+    "split_compare": _render_split_compare,
+    "mosaic_tunnel": _render_mosaic_tunnel,
+    "chat_prompt": _render_chat_prompt,
+    "retro_hero": _render_retro_hero,
 }
 
 __all__ = [

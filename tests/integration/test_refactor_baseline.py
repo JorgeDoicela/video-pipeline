@@ -84,6 +84,10 @@ EXPECTED_COMPONENTS = (
     "segmented_bar",
     "push_notifications",
     "subject_depth",
+    "split_compare",
+    "mosaic_tunnel",
+    "chat_prompt",
+    "retro_hero",
 )
 
 GOLDEN_STORYBOARD_HASHES = {
@@ -99,17 +103,20 @@ GOLDEN_STORYBOARD_HASHES = {
     },
 }
 
-GOLDEN_ALL_SCENES_CSS_HASH = "6911bfd0cdbedb6b578e2b7a47e17cf8f38de2273efd48854460e49f16dbdbe2"
+GOLDEN_ALL_SCENES_CSS_HASH = "f90e238c3503d5a0ebc6ecbe26aa8ff495f4b5fb8f8185c1780ab3aa2a525868"
 
 GOLDEN_STYLE_HASHES = {
     "cinematic:clean_light": "c3df49ea4134a7a75a6c886b256b83ee13aa81748ce8421e6aa2d35a259ccfa5",
     "cinematic:dark_violet": "35a270ae31b9f4671eee5dd83fa45e5bcba6cd2758b250bc5fcf54809696865d",
+    "cinematic:editorial_bright": "2e140abd989a6d04a4d1e63abd077dadc506453ec0d41522e4662c5ca666ceb8",
     "cinematic:paper_warm": "f101421bf76877e632ecdd84829f94cf2854f904d623bcd951baa2d5705de22d",
     "clean:clean_light": "16802774cac702aee316add4b5f96ffcc2bc8a00d471fe72c39f89e92b8a8ca7",
     "clean:dark_violet": "0c17a6f68ef334ed5f30d255ce158d4a75180303c87f7a5db7d87b7a69079c03",
+    "clean:editorial_bright": "6d5ed4c0a0f96a970fc04cd886102e367ae00cb67433a98876f834f3e512761b",
     "clean:paper_warm": "4ac70a129210cb545744c9db5d864e4a2cdc9e5c20fd09239182c091f3e9ac65",
     "editorial:clean_light": "702e381ef12d02a80ffa7729f8ad2d5a330f122b13956486923d2dd45c132ffa",
     "editorial:dark_violet": "f327d5d242d775b170f4898e8af123bcfce491a13e50aee2c0e685135c85204f",
+    "editorial:editorial_bright": "f49ceec1d94533c52c5817afd4591fa0bd2ddd3c956bd06e19962cd0a1327aac",
     "editorial:paper_warm": "e6de517895e8a4955a87e15aff912c1889038323b0ef8342f03bcaa134753f11",
 }
 
@@ -122,7 +129,7 @@ def _sha256(content: str) -> str:
 
 def test_component_registry_exact_contract() -> None:
     assert tuple(scenes.COMPONENT_REGISTRY.keys()) == EXPECTED_COMPONENTS
-    assert len(scenes.COMPONENT_REGISTRY) == 38
+    assert len(scenes.COMPONENT_REGISTRY) == 42
 
 
 @pytest.mark.parametrize("template_name", ["explainer_scenes_9_16", "explainer_scenes_16_9"])

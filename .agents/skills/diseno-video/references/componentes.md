@@ -1,4 +1,4 @@
-# Referencia: Catálogo Completo de 38 Componentes Narrativos (`COMPONENT_REGISTRY`)
+# Referencia: Catálogo Completo de 42 Componentes Narrativos (`COMPONENT_REGISTRY`)
 
 Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `props` exactos de componentes específicos.
 
@@ -39,4 +39,8 @@ Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `p
 35. `kinetic_typo`: tipografía cinética limpia sin pastillas ni cajas sincronizada por timestamps (`align: "left" | "center" | "right"`, `items: [{"text", "at?", "accent?", "italic?", "scale?", "from_x?", "blur?"}]`).
 36. `segmented_bar`: desglose porcentual progresivo con cifra protagonista, barra segmentada animada y leyenda (`kicker`, `highlight_value`, `highlight_label`, `segments: [{"label", "value", "tone?"}]`).
 37. `push_notifications`: pantalla de bloqueo móvil con reloj y notificaciones push apiladas animadas en cascada (`clock_time`, `date_label`, `notifications: [{"app?", "title", "body", "tone?"}]`).
-38. `subject_depth`: composición cinematográfica de 3 capas sincronizadas (`src` video base -> `text`/`kicker`/`subtext`/`orbit_ring` detrás del sujeto -> `fg_src` video alfa en primer plano, o `auto_matte: true` con caché SHA-256 usando `matte_method: "ai" | "color"`, `matte_model`, `matte_start`, `matte_duration`, `matte_temporal_smooth`, `text_style: "extruded" | "bold_clean" | "outline"`, `motion: "pop_up" | "slide_rise" | "zoom_punch"`, `layout_mode: "full" | "card"`).
+38. `subject_depth`: composición cinematográfica de 3 capas sincronizadas (`src` video base -> `text`/`kicker`/`subtext`/`orbit_ring` detrás del sujeto -> `fg_src` video alfa en primer plano, o `auto_matte: true` con caché SHA-256 usando `matte_method: "ai" | "color"`, `matte_model`, `matte_start`, `matte_duration`, `matte_temporal_smooth`, `text_style: "extruded" | "bold_clean" | "outline"`, `motion: "pop_up" | "slide_rise" | "zoom_punch"`, `layout_mode: "full" | "card"`, `aspect_ratio: "auto" | "16:9" | "9:16" | "4:5" | "1:1"`).
+39. `split_compare`: pantalla dividida comparativa (`direction: "vertical" | "horizontal"`, `top_label`, `bottom_label`, `top_src`, `bottom_src`, `bottom_title`, `bottom_subtitle`, `muted`).
+40. `mosaic_tunnel`: rieles laterales de tarjetas geométricas en movimiento opuesto con tipografía cinética central (`kicker`, `highlight`, `subtext`, `days`, `colors`).
+41. `chat_prompt`: interfaz de chat IA con adjuntos visuales y typing determinista (`greeting`, `prompt`, `model_label`, `theme: "dark" | "light"`, `attachments: [{"name", "thumb?"}]`).
+42. `retro_hero`: composición editorial de agencia con tipografía 3D extruida, cutout opcional y arcoíris retro SVG (`kicker`, `title`, `highlight`, `subtext`, `image_src`, `show_rainbow`).

@@ -185,9 +185,11 @@ def transcribe(
         "word_timestamps": True,
         "vad_filter": True,
     }
-    effective_prompt = initial_prompt or (script_text[:240] if script_text else None)
-    if effective_prompt:
-        transcribe_kwargs["initial_prompt"] = effective_prompt
+    # No inyectar el inicio de `script_text` como `initial_prompt`: en audios con música de fondo
+    # hace que Whisper asuma que ese texto ya fue dicho antes de t=0 y salte el primer bloque.
+    # La alineación contra `script_text` se aplica de forma determinista tras la transcripción.
+    if initial_prompt:
+        transcribe_kwargs["initial_prompt"] = initial_prompt
     if hotwords:
         transcribe_kwargs["hotwords"] = hotwords
 

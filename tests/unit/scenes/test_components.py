@@ -73,6 +73,10 @@ def test_component_registry_includes_universal_primitives():
         "segmented_bar",
         "push_notifications",
         "subject_depth",
+        "split_compare",
+        "mosaic_tunnel",
+        "chat_prompt",
+        "retro_hero",
     }
     assert expected == set(COMPONENT_REGISTRY.keys())
 

@@ -39,24 +39,34 @@ def _link_or_copy(src: Path, dst: Path) -> None:
 
 def _sync_local_image_assets(project_dir: Path, storyboard: StoryboardSpec) -> None:
     """
-    Copia los recortes de imagen referenciados por escenas 'image_cutout' desde la cascada
-    de assets (proyecto -> canal -> workspace -> assets/images/ del motor) hacia
-    <project_dir>/assets/images/ para cumplir con el StaticGuard de HyperFrames.
+    Copia los recortes de imagen referenciados por escenas 'image_cutout', 'retro_hero' y
+    adjuntos de 'chat_prompt' desde la cascada de assets hacia <project_dir>/assets/images/
+    para cumplir con el StaticGuard de HyperFrames.
     """
     for scene in storyboard.scenes:
-        if scene.component != "image_cutout":
-            continue
-        src_raw = str(scene.props.get("src", "")).strip()
-        filename = Path(src_raw).name if src_raw else "cutout.png"
-        src_candidate = find_asset_in_cascade("images", filename, project_dir=project_dir)
-        if src_candidate is not None and src_candidate.exists():
-            dest_dir = project_dir / "assets" / "images"
-            dest_dir.mkdir(parents=True, exist_ok=True)
-            dest_file = dest_dir / filename
-            if not dest_file.exists() or src_candidate.resolve() != dest_file.resolve():
-                import shutil
+        image_refs: list[str] = []
+        if scene.component == "image_cutout":
+            image_refs.append(str(scene.props.get("src", "")).strip() or "cutout.png")
+        elif scene.component == "retro_hero":
+            img_ref = str(scene.props.get("image_src", "")).strip()
+            if img_ref:
+                image_refs.append(img_ref)
+        elif scene.component == "chat_prompt":
+            raw_atts = scene.props.get("attachments")
+            if isinstance(raw_atts, list):
+                for item in raw_atts:
+                    if isinstance(item, dict) and str(item.get("thumb", "")).strip():
+                        image_refs.append(str(item["thumb"]).strip())
 
-                shutil.copy2(src_candidate, dest_file)
+        for src_raw in image_refs:
+            filename = Path(src_raw).name
+            src_candidate = find_asset_in_cascade("images", filename, project_dir=project_dir)
+            if src_candidate is not None and src_candidate.exists():
+                dest_dir = project_dir / "assets" / "images"
+                dest_dir.mkdir(parents=True, exist_ok=True)
+                dest_file = dest_dir / filename
+                if not dest_file.exists() or src_candidate.resolve() != dest_file.resolve():
+                    shutil.copy2(src_candidate, dest_file)
 
 
 def sync_three_vendor_assets(
@@ -383,7 +393,41 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
             pass
 
     for scene in storyboard.scenes:
-        if scene.component not in {"video_clip", "manim_clip", "blender_clip", "subject_depth"}:
+        if scene.component not in {
+            "video_clip",
+            "manim_clip",
+            "blender_clip",
+            "subject_depth",
+            "split_compare",
+        }:
+            continue
+
+        if scene.component == "split_compare":
+            for key in ("top_src", "bottom_src"):
+                raw_v = str(scene.props.get(key, "cut.mp4" if key == "top_src" else "")).strip()
+                if not raw_v:
+                    continue
+                if raw_v == "cut.mp4":
+                    dest_cut = project_dir / "cut.mp4"
+                    if not dest_cut.exists() and fallback_cut.exists():
+                        shutil.copy2(fallback_cut, dest_cut)
+                    continue
+                fname = Path(raw_v).name
+                dest_dir = project_dir / "assets" / "videos"
+                dest_file = dest_dir / fname
+                cand = find_asset_in_cascade("videos", fname, project_dir=project_dir)
+                if cand is not None and cand.exists():
+                    dest_dir.mkdir(parents=True, exist_ok=True)
+                    if not dest_file.exists() or cand.resolve() != dest_file.resolve():
+                        shutil.copy2(cand, dest_file)
+                elif not dest_file.exists():
+                    searched = ", ".join(
+                        str(d) for d in resolve_asset_search_dirs("videos", project_dir=project_dir)
+                    )
+                    raise FileNotFoundError(
+                        f"No se encontró el clip de vídeo '{fname}' para la escena '{scene.id}' "
+                        f"en ninguna ruta de búsqueda ({searched})."
+                    )
             continue
 
         if scene.component == "subject_depth":

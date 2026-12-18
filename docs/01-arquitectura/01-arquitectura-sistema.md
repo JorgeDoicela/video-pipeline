@@ -22,7 +22,7 @@ flowchart TD
     end
 
     subgraph Generacion ["3. Orquestacion Multi-Escena y Diseño"]
-        C --> F["scenes/ (38 Primitivas + 2D/3D/FX/Video/Matting/Manim + cue_word) / design/ / integrations/"]
+        C --> F["scenes/ (42 Primitivas + 2D/3D/FX/Video/Matting/Comercial/Manim + cue_word) / design/ / integrations/"]
         F --> G["index.html (Composicion GSAP / SVG / Canvas 2D)"]
     end
 

@@ -1,0 +1,76 @@
+      .ng-sp-wrap {
+        width: 100%;
+        max-width: 900px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+      }
+      .ng-sp-dir-horizontal,
+      #root[data-width="1920"] .ng-sp-wrap {
+        flex-direction: row;
+        max-width: 1520px;
+        gap: 32px;
+      }
+      .ng-sp-slot {
+        width: 100%;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+      .ng-sp-label {
+        font-family: var(--font-mono);
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        background: transparent;
+        border: none;
+        padding: 0;
+      }
+      .ng-sp-label-accent {
+        color: var(--scene-accent, var(--accent-primary));
+      }
+      .ng-sp-frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        background: var(--surface);
+        border: var(--border-width, 1px) solid var(--border);
+        border-radius: var(--radius-lg, 24px);
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ng-sp-frame-accent {
+        border-color: var(--border-strong, var(--accent-primary));
+      }
+      .ng-sp-video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .ng-sp-card-body {
+        padding: 32px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .ng-sp-card-title {
+        font-family: var(--font-display);
+        font-size: 40px;
+        font-weight: 900;
+        color: var(--text-primary);
+      }
+      .ng-sp-card-sub {
+        font-size: 28px;
+        color: var(--text-secondary);
+      }

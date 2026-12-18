@@ -34,7 +34,7 @@ def test_catalog_3_levels_integrity():
     assert DEFAULT_CAPTION_STYLE == "minimal_clean"
 
     assert {"cinematic", "editorial", "clean"} == set(DESIGN_SYSTEMS.keys())
-    assert {"dark_violet", "paper_warm", "clean_light"} == set(THEMES.keys())
+    assert {"dark_violet", "paper_warm", "clean_light", "editorial_bright"} == set(THEMES.keys())
     assert {"standard", "asymmetric_focus", "stacked"} == set(LAYOUT_VARIANTS.keys())
     assert {"smooth", "snappy", "minimal"} == set(MOTION_PROFILES.keys())
     assert {"minimal_clean"} == set(CAPTION_STYLES.keys())
