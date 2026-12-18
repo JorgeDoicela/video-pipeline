@@ -225,19 +225,15 @@ def align_transcript_to_script(
             win = whisper_words[i1:i2]
             aligned.extend(_align_replace_block(win, script_tokens[j1:j2]))
         elif tag == "insert":
-            # Palabras del guion omitidas por Whisper: anclar suavemente en la frontera temporal vecina
-            prev_end = (
-                float(aligned[-1]["end"])
-                if aligned
-                else (
-                    float(whisper_words[i1].get("start", 0.0)) if i1 < len(whisper_words) else 0.0
-                )
-            )
+            # Palabras del guion omitidas por Whisper: anclar suavemente en la frontera temporal vecina.
+            # Si ocurren antes de la primera palabra reconocida (`not aligned`), distribuir desde 0.0
+            # hasta el inicio de la primera ancla para evitar colapsar el bloque a duración 0.
             next_start = (
-                float(whisper_words[i1].get("start", prev_end))
+                float(whisper_words[i1].get("start", 0.0))
                 if i1 < len(whisper_words)
-                else prev_end
+                else (float(aligned[-1]["end"]) if aligned else 0.0)
             )
+            prev_end = float(aligned[-1]["end"]) if aligned else 0.0
             span_end = max(prev_end, next_start)
             aligned.extend(_distribute_span(script_tokens[j1:j2], prev_end, span_end, 1.0))
         elif tag == "delete":

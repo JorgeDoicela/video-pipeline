@@ -142,3 +142,32 @@ def test_align_transcript_handles_split_merged_words_and_preserves_segments():
     assert aligned["segments"][0]["text"] == "Te esperamos este domingo. Ven tal como eres."
     words = [w["word"] for w in aligned["segments"][0]["words"]]
     assert words == ["Te", "esperamos", "este", "domingo.", "Ven", "tal", "como", "eres."]
+
+
+def test_align_transcript_distributes_leading_insert_from_zero():
+    """Si Whisper omite el bloque inicial (t_first > 0), las palabras previas del guion se distribuyen en [0.0, t_first]."""
+    sample = {
+        "segments": [
+            {
+                "id": 1,
+                "start": 6.0,
+                "end": 8.0,
+                "text": "final del video",
+                "words": [
+                    {"word": "final", "start": 6.0, "end": 6.6, "probability": 0.9},
+                    {"word": "del", "start": 6.6, "end": 7.0, "probability": 0.9},
+                    {"word": "video", "start": 7.0, "end": 8.0, "probability": 0.95},
+                ],
+            }
+        ]
+    }
+    aligned = align_transcript_to_script(sample, "Hola mundo, este es el final del video")
+    words = [w for seg in aligned["segments"] for w in seg["words"]]
+    assert words[0]["word"] == "Hola"
+    assert words[0]["start"] == pytest.approx(0.0)
+    assert words[0]["end"] > 0.0
+    # Ninguna palabra inicial debe quedar colapsada a duración 0 en t=6.0
+    for w in words[:5]:
+        assert w["end"] > w["start"]
+    assert words[5]["word"] == "final"
+    assert words[5]["start"] == pytest.approx(6.0)
