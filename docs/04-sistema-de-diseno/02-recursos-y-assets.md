@@ -210,6 +210,14 @@ El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/vide
    uv run video-pipeline image convert -i raw.png -o assets/images/optimizada.webp --width 840 --quality 92
    ```
 
+4. **Rotoscopia y Video Matting Local con Canal Alfa (`matte-video` — [`video_matting.py`](../../src/video_pipeline/integrations/image/video_matting.py)):**
+   * Extrae al sujeto en movimiento cuadro a cuadro mediante streaming FFmpeg (`rgb24` -> máscara alfa ONNX o `color` -> `rgba`) sin generar fotogramas temporales en disco.
+   * Aplica suavizado temporal EMA adaptativo al movimiento (`--temporal-smooth`, `--motion-gate`) para evitar flicker sin ghosting, caché determinista SHA-256 (`.matte.json`) y salida en **WebM VP9 (`yuva420p`)** para HyperFrames o **ProRes 4444 (`yuva444p10le`)** para NLE.
+   ```bash
+   # Extraer sujeto de un segmento de 2.5s con IA local para usar en `subject_depth`
+   uv run video-pipeline image matte-video -i cut.mp4 -o assets/videos/cut_matte.webm --start 9.0 --duration 2.5 --model rmbg-1.4 --temporal-smooth 0.30
+   ```
+
 ---
 
 ## 3.7. Motor Manim Integrado (`src/video_pipeline/integrations/manim/` / `video-pipeline manim` / `manim_clip`)

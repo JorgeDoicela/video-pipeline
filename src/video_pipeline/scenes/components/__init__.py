@@ -1,4 +1,4 @@
-"""Registro unificado de los 37 componentes narrativos del motor multi-escena."""
+"""Registro unificado de los 38 componentes narrativos del motor multi-escena."""
 
 from __future__ import annotations
 
@@ -23,9 +23,11 @@ from video_pipeline.scenes.components.media_3d import (
     _render_image_cutout,
     _render_manim_clip,
     _render_scene_3d,
+    _render_subject_depth,
     _render_video_clip,
     _resolve_blender_clip_filename,
     _resolve_manim_clip_filename,
+    _resolve_subject_depth_fg_filename,
 )
 from video_pipeline.scenes.components.motion_canvas import (
     _render_canvas_fx,
@@ -93,10 +95,12 @@ COMPONENT_REGISTRY: dict[str, ComponentRenderer] = {
     "kinetic_typo": _render_kinetic_typo,
     "segmented_bar": _render_segmented_bar,
     "push_notifications": _render_push_notifications,
+    "subject_depth": _render_subject_depth,
 }
 
 __all__ = [
     "COMPONENT_REGISTRY",
     "_resolve_blender_clip_filename",
     "_resolve_manim_clip_filename",
+    "_resolve_subject_depth_fg_filename",
 ]

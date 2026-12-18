@@ -29,6 +29,8 @@ Leer este documento cuando se incorporen iconos, mapas, audio CC0, recortes de i
   ```
 * **Extracción de fotogramas desde video (`assets/images/`):**
   `uv run --no-sync video-pipeline image frame -i clip.mp4 --at 0.0 -o assets/images/avatar.jpg [--width 512]`
+* **Video matting / rotoscopia local con canal alfa (`assets/videos/*.webm` VP9 `yuva420p` o `.mov` ProRes 4444, EMA adaptativo y caché SHA-256):**
+  `uv run --no-sync video-pipeline image matte-video -i cut.mp4 -o assets/videos/cut_matte.webm --start 9.0 --duration 2.5 --model rmbg-1.4 --temporal-smooth 0.30`
 * **Normalización de video para HyperFrames (`assets/videos/*.mp4`):**
   `uv run --no-sync video-pipeline assets prep-video -i clip_24fps.mp4 [-o salida.mp4] [--fps 30] [--gop 30] [--keep-audio]`
 * **Runtime Three.js y GSAP/FX offline (`assets/vendor/`):**

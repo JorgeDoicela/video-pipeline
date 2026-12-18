@@ -1,4 +1,4 @@
-"""Procesador local de imágenes (rembg ONNX BiRefNet/IS-Net, color key, crop, trim y cutout)."""
+"""Procesador local de imágenes y video matting (rembg ONNX, color key, rotoscopia alfa)."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ from video_pipeline.integrations.image.processor import (
     _parse_crop_box,
     _parse_hex_rgb,
     apply_cutout_outline_and_shadow,
+    compute_alpha_mask_color_key,
+    compute_alpha_mask_onnx,
     crop_and_resize_image,
     ensure_onnx_rembg_model,
     extract_video_frame,
@@ -27,6 +29,20 @@ from video_pipeline.integrations.image.processor import (
     remove_background_onnx,
     save_image,
     trim_transparent_or_solid_borders,
+)
+from video_pipeline.integrations.image.video_matting import (
+    VALID_MATTE_CODECS,
+    VALID_MATTE_METHODS,
+    MatteCodec,
+    MatteMethod,
+    VideoMatteConfig,
+    VideoMatteResult,
+    VideoStreamInfo,
+    compute_matte_cache_key,
+    compute_output_dimensions,
+    matte_video_clip,
+    probe_video_stream,
+    smooth_temporal_mask,
 )
 
 __all__ = [
@@ -38,20 +54,34 @@ __all__ = [
     "ISNET_MODEL_FILENAME",
     "ISNET_MODEL_URL",
     "ONNX_MODELS",
-    "OnnxModelSpec",
     "RMBG14_MODEL_FILENAME",
     "RMBG14_MODEL_URL",
     "USER_AGENT",
+    "VALID_MATTE_CODECS",
+    "VALID_MATTE_METHODS",
+    "MatteCodec",
+    "MatteMethod",
+    "OnnxModelSpec",
+    "VideoMatteConfig",
+    "VideoMatteResult",
+    "VideoStreamInfo",
     "_parse_crop_box",
     "_parse_hex_rgb",
     "apply_cutout_outline_and_shadow",
+    "compute_alpha_mask_color_key",
+    "compute_alpha_mask_onnx",
+    "compute_matte_cache_key",
+    "compute_output_dimensions",
     "crop_and_resize_image",
     "ensure_onnx_rembg_model",
     "extract_video_frame",
     "load_image",
+    "matte_video_clip",
+    "probe_video_stream",
     "process_image_pipeline",
     "remove_background_color_key",
     "remove_background_onnx",
     "save_image",
+    "smooth_temporal_mask",
     "trim_transparent_or_solid_borders",
 ]

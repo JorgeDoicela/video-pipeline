@@ -1,4 +1,4 @@
-# Referencia: Catálogo Completo de 37 Componentes Narrativos (`COMPONENT_REGISTRY`)
+# Referencia: Catálogo Completo de 38 Componentes Narrativos (`COMPONENT_REGISTRY`)
 
 Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `props` exactos de componentes específicos.
 
@@ -28,7 +28,7 @@ Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `p
 24. `image_cutout`: imagen o recorte transparente (`assets/images/<archivo>.png`/`.webp`), `float_motion: true`, `title`, `subtitle`.
 25. `infinite_canvas`: cámara virtual 2D (`world_width`, `world_height`), nodos conectados por curvas Bezier SVG (`stroke-dashoffset` + `MotionPathPlugin`), viaje GSAP (`x`, `y`, `scale`), `zoom_out_end: true`.
 26. `svg_draw`: trazos SVG progresivos (`at`, `duration`, `dashed`, `label`), etiquetas cronometradas (`labels`), tachado (`strike_through`) y punta luminosa (`writing_head: true`).
-27. `scene_3d`: WebGL 3D determinista Three.js (`onUpdate` GSAP, `preserveDrawingBuffer: true`), 9 primitivos (`cross`, `altar`, `scales`, `gavel`, `bars`, `columns`, `cube`, `torus`, `sphere`), carga `.glb`/`.gltf` (`assets/models/`: `shield_3d.glb`, `gear_3d.glb`, `crown_3d.glb`, `open_book_3d.glb`, `lock_3d.glb`, `globe_3d.glb`), modos `edges` | `wireframe` | `solid`, `dot_grid`, `camera_orbit`.
+27. `scene_3d`: WebGL 3D determinista Three.js (`onUpdate` GSAP, `preserveDrawingBuffer: true`), 10 primitivos (`cross`, `altar`, `scales`, `gavel`, `bars`, `columns`, `cube`, `torus`, `sphere`, `rubik_burst`), carga `.glb`/`.gltf` (`assets/models/`: `shield_3d.glb`, `gear_3d.glb`, `crown_3d.glb`, `open_book_3d.glb`, `lock_3d.glb`, `globe_3d.glb`), modos `edges` | `wireframe` | `solid`, `dot_grid`, `camera_orbit`.
 28. `video_clip`: clip de video real (`cut.mp4`, screencast, B-roll en `assets/videos/`) con `layout_mode: "card" | "full" | "pip"` y contrato `data-start`/`data-duration`.
 29. `manim_clip`: clip pre-renderizado (`src`) o script (`script` + `scene_class` opcional) compilado bajo demanda con el tema de `package.json`, caché inteligente, `layout_mode: "card" | "full" | "pip"`, `transparent: true`.
 30. `custom_scene`: primitiva abierta con `html` (marcador `{scene_id}`) y `gsap` (marcadores `{scene_id}`, `{start}`) para metáforas SVG/GSAP a medida sin modificar `src/video_pipeline/`.
@@ -39,3 +39,4 @@ Leer este documento cuando se diseñe un `storyboard.json` y se necesiten los `p
 35. `kinetic_typo`: tipografía cinética limpia sin pastillas ni cajas sincronizada por timestamps (`align: "left" | "center" | "right"`, `items: [{"text", "at?", "accent?", "italic?", "scale?", "from_x?", "blur?"}]`).
 36. `segmented_bar`: desglose porcentual progresivo con cifra protagonista, barra segmentada animada y leyenda (`kicker`, `highlight_value`, `highlight_label`, `segments: [{"label", "value", "tone?"}]`).
 37. `push_notifications`: pantalla de bloqueo móvil con reloj y notificaciones push apiladas animadas en cascada (`clock_time`, `date_label`, `notifications: [{"app?", "title", "body", "tone?"}]`).
+38. `subject_depth`: composición cinematográfica de 3 capas sincronizadas (`src` video base -> `text`/`kicker`/`subtext`/`orbit_ring` detrás del sujeto -> `fg_src` video alfa en primer plano, o `auto_matte: true` con caché SHA-256 usando `matte_method: "ai" | "color"`, `matte_model`, `matte_start`, `matte_duration`, `matte_temporal_smooth`, `text_style: "extruded" | "bold_clean" | "outline"`, `motion: "pop_up" | "slide_rise" | "zoom_punch"`, `layout_mode: "full" | "card"`).

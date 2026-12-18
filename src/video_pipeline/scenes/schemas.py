@@ -1,4 +1,4 @@
-"""Esquemas declarativos y tipados de los 37 componentes del motor multi-escena.
+"""Esquemas declarativos y tipados de los 38 componentes del motor multi-escena.
 
 Sirve como fuente de verdad para introspección CLI compacta (`video-pipeline catalog`)
 y validación estática previa de `storyboard.json` (`scenes/validator.py`), evitando
@@ -476,6 +476,7 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
                     "cube",
                     "torus",
                     "sphere",
+                    "rubik_burst",
                 ),
             ),
             _p("model", "str", "Archivo .glb/.gltf en assets/models/ (prioridad sobre preset)."),
@@ -833,6 +834,111 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
                     "tone": "primary",
                 }
             ],
+        },
+    ),
+    "subject_depth": ComponentSchema(
+        name="subject_depth",
+        category="media_3d",
+        summary="Composición cinematográfica de 3 capas (video base -> texto/órbita detrás -> sujeto recortado con canal alfa).",
+        props=(
+            _p(
+                "src",
+                "str",
+                "Video base/fondo en assets/videos/ o raíz del proyecto.",
+                default="cut.mp4",
+            ),
+            _p("fg_src", "str", "Video transparente (.webm) del sujeto en primer plano."),
+            _p("slug", "str", "Slug opcional para nombrar el archivo matte generado."),
+            _p(
+                "auto_matte",
+                "bool",
+                "Genera automáticamente el video alfa del sujeto vía video_matting con caché SHA-256.",
+                default=False,
+            ),
+            _p(
+                "matte_method",
+                "str",
+                "Método de segmentación cuando auto_matte=True.",
+                default="ai",
+                choices=("ai", "color"),
+            ),
+            _p(
+                "matte_model",
+                "str",
+                "Modelo ONNX local cuando auto_matte=True y matte_method='ai'.",
+                default="rmbg-1.4",
+                choices=("rmbg-1.4", "birefnet-lite", "isnet"),
+            ),
+            _p(
+                "matte_start",
+                "float",
+                "Instante inicial en segundos del segmento a segmentar.",
+                default=0.0,
+            ),
+            _p(
+                "matte_duration",
+                "float",
+                "Duración del segmento a segmentar (por defecto duración escena).",
+            ),
+            _p("matte_fps", "float", "FPS de salida opcional para el video alfa."),
+            _p("matte_max_width", "int", "Ancho máximo opcional para acelerar el matting."),
+            _p(
+                "matte_key_color", "str", "Color hexadecimal del fondo cuando matte_method='color'."
+            ),
+            _p(
+                "matte_temporal_smooth",
+                "float",
+                "Suavizado temporal EMA [0.0..0.95].",
+                default=0.30,
+            ),
+            _p(
+                "matte_force",
+                "bool",
+                "Ignora caché SHA-256 y regenera el video alfa.",
+                default=False,
+            ),
+            _p("text", "str", "Texto protagonista que aparece detrás del sujeto.", default="TEXTO"),
+            _p("kicker", "str", "Etiqueta tipográfica limpia sobre el texto principal."),
+            _p("subtext", "str", "Texto secundario debajo del texto principal."),
+            _p(
+                "text_style",
+                "str",
+                "Acabado tipográfico de la capa intermedia.",
+                default="extruded",
+                choices=("bold_clean", "extruded", "outline"),
+            ),
+            _p("text_color", "str", "Color hexadecimal opcional del texto principal."),
+            _p("font_size", "int", "Tamaño de fuente en px (48..320).", default=156),
+            _p("offset_y", "float", "Desplazamiento vertical porcentual (-40..40).", default=-8.0),
+            _p(
+                "motion",
+                "str",
+                "Animación GSAP de entrada del texto detrás del sujeto.",
+                default="pop_up",
+                choices=("pop_up", "slide_rise", "zoom_punch"),
+            ),
+            _p(
+                "orbit_ring",
+                "bool",
+                "Añade un anillo orbital SVG animado detrás del sujeto.",
+                default=False,
+            ),
+            _p(
+                "layout_mode",
+                "str",
+                "Disposición del escenario.",
+                default="full",
+                choices=("full", "card"),
+            ),
+            _p("muted", "bool", "Silencia el audio del video base.", default=True),
+        ),
+        example={
+            "src": "cut.mp4",
+            "fg_src": "assets/videos/cut_matte.webm",
+            "text": "IMPACTO",
+            "text_style": "extruded",
+            "orbit_ring": True,
+            "layout_mode": "full",
         },
     ),
 }

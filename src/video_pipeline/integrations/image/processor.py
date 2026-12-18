@@ -331,23 +331,19 @@ def _fill_internal_mask_holes(mask_u8: np.ndarray, bg_threshold: int = 240) -> n
     return filled
 
 
-def remove_background_color_key(
-    img: Image.Image,
+def compute_alpha_mask_color_key(
+    rgb_arr: np.ndarray,
+    *,
     key_color: str | tuple[int, int, int] | None = None,
     tolerance: float = 34.0,
     feather: float = 16.0,
     contiguous: bool = True,
-) -> Image.Image:
+) -> np.ndarray:
     """
-    Elimina un fondo sólido o cromático de forma determinista con transición suave (feathering).
-    Si key_color es None, muestrea automáticamente la mediana de las 4 esquinas de la imagen.
-    Con contiguous=True (defecto), elimina únicamente el fondo conectado a los bordes exteriores,
-    protegiendo áreas claras interiores del sujeto (platos blancos, arroz, texto interno).
+    Calcula la máscara alfa continua (`float32` en `[0.0, 1.0]`) para un array RGB `(H, W, 3)`
+    mediante extracción cromática euclidiana y flood-fill opcional conectado a bordes exteriores.
     """
-    rgba = img.convert("RGBA")
-    arr = np.asarray(rgba, dtype=np.float32).copy()
-    rgb = arr[:, :, :3]
-
+    rgb = np.asarray(rgb_arr, dtype=np.float32)
     if key_color is None:
         corners = np.array(
             [
@@ -368,11 +364,35 @@ def remove_background_color_key(
     low = max(0.0, float(tolerance))
     high = max(low + 1.0, low + float(feather))
 
-    alpha_factor = np.clip((dist - low) / (high - low), 0.0, 1.0)
+    alpha_factor = np.clip((dist - low) / (high - low), 0.0, 1.0).astype(np.float32)
     if contiguous:
         exterior_bg = _border_connected_mask(dist < high)
-        alpha_factor = np.where(exterior_bg, alpha_factor, 1.0)
+        alpha_factor = np.where(exterior_bg, alpha_factor, 1.0).astype(np.float32)
+    return alpha_factor
 
+
+def remove_background_color_key(
+    img: Image.Image,
+    key_color: str | tuple[int, int, int] | None = None,
+    tolerance: float = 34.0,
+    feather: float = 16.0,
+    contiguous: bool = True,
+) -> Image.Image:
+    """
+    Elimina un fondo sólido o cromático de forma determinista con transición suave (feathering).
+    Si key_color es None, muestrea automáticamente la mediana de las 4 esquinas de la imagen.
+    Con contiguous=True (defecto), elimina únicamente el fondo conectado a los bordes exteriores,
+    protegiendo áreas claras interiores del sujeto (platos blancos, arroz, texto interno).
+    """
+    rgba = img.convert("RGBA")
+    arr = np.asarray(rgba, dtype=np.float32).copy()
+    alpha_factor = compute_alpha_mask_color_key(
+        arr[:, :, :3],
+        key_color=key_color,
+        tolerance=tolerance,
+        feather=feather,
+        contiguous=contiguous,
+    )
     arr[:, :, 3] = arr[:, :, 3] * alpha_factor
     return Image.fromarray(arr.astype(np.uint8), mode="RGBA")
 
@@ -436,15 +456,16 @@ def _get_onnx_session(model_path_str: str):
     return ort.InferenceSession(model_path_str, providers=["CPUExecutionProvider"])
 
 
-def remove_background_onnx(
-    img: Image.Image,
+def compute_alpha_mask_onnx(
+    rgb_img: Image.Image,
+    *,
     model_path: Path | None = None,
     model_name: str = DEFAULT_ONNX_MODEL,
     fill_holes: bool = True,
-) -> Image.Image:
+) -> np.ndarray:
     """
-    Elimina el fondo de retratos, productos o fotografías ejecutando el modelo ONNX
-    seleccionado ('birefnet-lite' por defecto, o 'isnet') localmente sobre ONNX Runtime.
+    Calcula la máscara alfa continua (`float32` en `[0.0, 1.0]`) para una imagen RGB usando
+    el modelo ONNX local especificado, escalada a las dimensiones originales de `rgb_img`.
     """
     spec = _resolve_onnx_model_spec(model_name)
     resolved_model = (
@@ -452,11 +473,11 @@ def remove_background_onnx(
         if (model_path and model_path.exists())
         else ensure_onnx_rembg_model(model_name=spec.name)
     )
-    rgba = img.convert("RGBA")
-    orig_w, orig_h = rgba.size
+    rgb = rgb_img.convert("RGB")
+    orig_w, orig_h = rgb.size
 
     in_w, in_h = spec.input_size
-    resized = rgba.convert("RGB").resize((in_w, in_h), resample=Image.Resampling.BILINEAR)
+    resized = rgb.resize((in_w, in_h), resample=Image.Resampling.BILINEAR)
     arr = np.asarray(resized, dtype=np.float32) / 255.0
     mean = np.array(spec.mean, dtype=np.float32).reshape(1, 1, 3)
     std = np.array(spec.std, dtype=np.float32).reshape(1, 1, 3)
@@ -481,9 +502,27 @@ def remove_background_onnx(
     mask_img = Image.fromarray(mask_u8, mode="L").resize(
         (orig_w, orig_h), resample=Image.Resampling.LANCZOS
     )
+    return (np.asarray(mask_img, dtype=np.float32) / 255.0).astype(np.float32)
 
+
+def remove_background_onnx(
+    img: Image.Image,
+    model_path: Path | None = None,
+    model_name: str = DEFAULT_ONNX_MODEL,
+    fill_holes: bool = True,
+) -> Image.Image:
+    """
+    Elimina el fondo de retratos, productos o fotografías ejecutando el modelo ONNX
+    seleccionado ('rmbg-1.4' por defecto, 'birefnet-lite' o 'isnet') localmente sobre ONNX Runtime.
+    """
+    rgba = img.convert("RGBA")
+    mask_arr = compute_alpha_mask_onnx(
+        rgba,
+        model_path=model_path,
+        model_name=model_name,
+        fill_holes=fill_holes,
+    )
     out_arr = np.asarray(rgba, dtype=np.uint8).copy()
-    mask_arr = np.asarray(mask_img, dtype=np.float32) / 255.0
     out_arr[:, :, 3] = (out_arr[:, :, 3].astype(np.float32) * mask_arr).astype(np.uint8)
     return Image.fromarray(out_arr, mode="RGBA")
 

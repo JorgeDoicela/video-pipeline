@@ -72,6 +72,7 @@ def test_component_registry_includes_universal_primitives():
         "kinetic_typo",
         "segmented_bar",
         "push_notifications",
+        "subject_depth",
     }
     assert expected == set(COMPONENT_REGISTRY.keys())
 

@@ -9,8 +9,10 @@ from video_pipeline.integrations.image import (
     ASPECT_PRESETS,
     DEFAULT_ONNX_MODEL,
     ONNX_MODELS,
+    VideoMatteConfig,
     _parse_crop_box,
     extract_video_frame,
+    matte_video_clip,
     process_image_pipeline,
 )
 
@@ -154,6 +156,107 @@ def register_image_subparsers(
         help="Calidad JPEG FFmpeg (1=máxima .. 31=baja, defecto: 2)",
     )
 
+    # 5. Subcomando: matte-video
+    p_matte = sub.add_parser(
+        "matte-video",
+        help="Extraer sujeto en movimiento con canal alfa (WebM VP9 / ProRes 4444) para composiciones por capas",
+    )
+    p_matte.add_argument("-i", "--input", required=True, help="Video fuente (.mp4, .mov, .webm)")
+    p_matte.add_argument(
+        "-o",
+        "--output",
+        required=True,
+        help="Video transparente de salida (.webm para VP9, .mov para ProRes 4444)",
+    )
+    p_matte.add_argument(
+        "--start", type=float, default=0.0, help="Inicio del segmento en segundos (defecto: 0.0)"
+    )
+    p_matte.add_argument(
+        "--duration",
+        type=float,
+        default=None,
+        help="Duración del segmento en segundos (omitir para procesar todo el clip)",
+    )
+    p_matte.add_argument(
+        "--fps",
+        type=float,
+        default=None,
+        help="FPS de salida opcional (por defecto mantiene los FPS del video origen)",
+    )
+    p_matte.add_argument(
+        "--max-width",
+        type=int,
+        default=None,
+        help="Ancho máximo de salida opcional en píxeles pares (ej. 1080 o 720)",
+    )
+    p_matte.add_argument(
+        "-m",
+        "--method",
+        choices=["ai", "color"],
+        default="ai",
+        help="Método: 'ai' (modelo ONNX local, defecto) o 'color' (extracción cromática)",
+    )
+    p_matte.add_argument(
+        "--model",
+        choices=list(ONNX_MODELS.keys()),
+        default=DEFAULT_ONNX_MODEL,
+        help=f"Modelo ONNX para modo 'ai' (defecto: {DEFAULT_ONNX_MODEL})",
+    )
+    p_matte.add_argument(
+        "--no-fill-holes",
+        action="store_true",
+        help="Desactivar el relleno de agujeros internos en la máscara IA",
+    )
+    p_matte.add_argument(
+        "--color", help="Color hexadecimal del fondo en modo 'color' (ej. '#00ff00')"
+    )
+    p_matte.add_argument(
+        "--tolerance", type=float, default=34.0, help="Tolerancia de color (0-255, defecto: 34)"
+    )
+    p_matte.add_argument(
+        "--feather", type=float, default=16.0, help="Suavizado cromático (defecto: 16)"
+    )
+    p_matte.add_argument(
+        "--non-contiguous",
+        action="store_true",
+        help="En modo 'color', eliminar el color clave en toda la imagen",
+    )
+    p_matte.add_argument(
+        "--temporal-smooth",
+        type=float,
+        default=0.30,
+        help="Suavizado temporal EMA entre frames [0.0..0.95] (defecto: 0.30)",
+    )
+    p_matte.add_argument(
+        "--motion-gate",
+        type=float,
+        default=0.35,
+        help="Umbral de movimiento [0.05..1.0] que atenúa EMA para evitar ghosting (defecto: 0.35)",
+    )
+    p_matte.add_argument(
+        "--edge-feather",
+        type=float,
+        default=0.6,
+        help="Radio de desenfoque suave en el canal alfa (defecto: 0.6)",
+    )
+    p_matte.add_argument(
+        "--codec",
+        choices=["vp9", "prores"],
+        default="vp9",
+        help="Codec de salida con canal alfa: 'vp9' (.webm, defecto) o 'prores' (.mov 4444)",
+    )
+    p_matte.add_argument(
+        "--crf",
+        type=int,
+        default=24,
+        help="Calidad CRF para VP9 (0=lossless .. 63=baja, defecto: 24)",
+    )
+    p_matte.add_argument(
+        "--force",
+        action="store_true",
+        help="Ignorar caché SHA-256 y reprocesar el video completo",
+    )
+
 
 def dispatch_image_action(
     args: argparse.Namespace,
@@ -210,6 +313,31 @@ def dispatch_image_action(
             at_seconds=args.at,
             width=args.width,
             quality=args.quality,
+        )
+    elif img_act == "matte-video":
+        cfg = VideoMatteConfig(
+            start=args.start,
+            duration=args.duration,
+            fps=args.fps,
+            max_width=args.max_width,
+            method=args.method,
+            model_name=args.model,
+            fill_holes=not args.no_fill_holes,
+            key_color=args.color,
+            tolerance=args.tolerance,
+            feather=args.feather,
+            contiguous=not args.non_contiguous,
+            temporal_smooth=args.temporal_smooth,
+            motion_gate=args.motion_gate,
+            edge_feather=args.edge_feather,
+            codec=args.codec,
+            crf=args.crf,
+        )
+        matte_video_clip(
+            input_path=args.input,
+            output_path=args.output,
+            config=cfg,
+            force=args.force,
         )
 
 

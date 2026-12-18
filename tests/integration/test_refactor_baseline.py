@@ -83,6 +83,7 @@ EXPECTED_COMPONENTS = (
     "kinetic_typo",
     "segmented_bar",
     "push_notifications",
+    "subject_depth",
 )
 
 GOLDEN_STORYBOARD_HASHES = {
@@ -98,7 +99,7 @@ GOLDEN_STORYBOARD_HASHES = {
     },
 }
 
-GOLDEN_ALL_SCENES_CSS_HASH = "a3ed9308c9bcad4b8cbbb109d14974001305923f91d601a510b4cadd1412d4da"
+GOLDEN_ALL_SCENES_CSS_HASH = "cccc03178676f5545d12e6d965f6306c8f89f8f70f5be568b9f37f500feb36ac"
 
 GOLDEN_STYLE_HASHES = {
     "cinematic:clean_light": "c3df49ea4134a7a75a6c886b256b83ee13aa81748ce8421e6aa2d35a259ccfa5",
@@ -121,7 +122,7 @@ def _sha256(content: str) -> str:
 
 def test_component_registry_exact_contract() -> None:
     assert tuple(scenes.COMPONENT_REGISTRY.keys()) == EXPECTED_COMPONENTS
-    assert len(scenes.COMPONENT_REGISTRY) == 37
+    assert len(scenes.COMPONENT_REGISTRY) == 38
 
 
 @pytest.mark.parametrize("template_name", ["explainer_scenes_9_16", "explainer_scenes_16_9"])

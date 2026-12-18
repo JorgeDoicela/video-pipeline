@@ -99,13 +99,13 @@ El sistema cuenta con **11 plantillas esenciales** (`-t`, 100% offline con `gsap
 
 ### 3.1. Catálogo de Plantillas (`templates/`)
 * **Vertical 9:16 (TikTok / Reels / Shorts — `1080x1920`):**
-  * `explainer_scenes_9_16`: Explainer *faceless* o híbrido multi-escena sincronizado desde `storyboard.json` con soporte multi-aspecto (`9:16`, `16:9`, `4:3`, `1:1`, `4:5`), `presentation: "full_bleed"`, cámara virtual 2.5D/3D (`camera` con motion blur direccional), capa de óptica `postfx` (DoF, bloom, grano SVG, viñeta, aberración cromática), capas HUD `overlays`, 10 transiciones cinematográficas (incluidas `iris_wipe` y `flash_cut`) y 37 componentes animados (incluidos `code_ide_live`, `kinetic_typo`, `segmented_bar`, `push_notifications`, `blender_clip`, `scene_3d`, `infinite_canvas`, `svg_draw`, `video_clip`, `manim_clip`, `canvas_fx`, `image_cutout` y `custom_scene`).
+  * `explainer_scenes_9_16`: Explainer *faceless* o híbrido multi-escena sincronizado desde `storyboard.json` con soporte multi-aspecto (`9:16`, `16:9`, `4:3`, `1:1`, `4:5`), `presentation: "full_bleed"`, cámara virtual 2.5D/3D (`camera` con motion blur direccional), capa de óptica `postfx` (DoF, bloom, grano SVG, viñeta, aberración cromática), capas HUD `overlays`, 10 transiciones cinematográficas (incluidas `iris_wipe` y `flash_cut`) y 38 componentes animados (incluidos `subject_depth`, `code_ide_live`, `kinetic_typo`, `segmented_bar`, `push_notifications`, `blender_clip`, `scene_3d`, `infinite_canvas`, `svg_draw`, `video_clip`, `manim_clip`, `canvas_fx`, `image_cutout` y `custom_scene`).
   * `cinema_full_bleed_9_16` / `one_take_9_16`: Composiciones verticales full-bleed 3D (`Three.js` + `pipeline-3d.js` + `pipeline-fx.js`) y cámara continua One-Take (`pipeline-camera.js` + `audio_mix.json`).
   * `short_quote_9_16`: Citas, versículos bíblicos, reflexiones y narrativa breve sin código con zonas seguras.
   * `short_tech_9_16`: Tarjeta de código y consola vertical con subtítulos cinéticos.
   * `talking_head_9_16`: Presentador vertical a cámara con zonas seguras calibradas.
 * **Horizontal 16:9 (YouTube / Escritorio — `1920x1080`):**
-  * `explainer_scenes_16_9`: Explainer widescreen *faceless* o híbrido multi-escena con las mismas 37 primitivas, 10 transiciones, modo `full_bleed` y `overlays` para ensayos, tutoriales, documentales 3D, historia, comparativas y métricas.
+  * `explainer_scenes_16_9`: Explainer widescreen *faceless* o híbrido multi-escena con las mismas 38 primitivas, 10 transiciones, modo `full_bleed` y `overlays` para ensayos, tutoriales, documentales 3D, historia, comparativas y métricas.
   * `cinema_full_bleed_16_9` / `one_take_16_9`: Composiciones widescreen full-bleed 3D (`pipeline-3d.js` + `pipeline-fx.js` + `audio_mix.json`) y cámara continua One-Take (`pipeline-camera.js`).
   * `editorial_16_9`: Narrativa widescreen para ensayos, historia, teología o divulgación con puntos clave.
   * `talking_head_16_9`: Presentador o screencast widescreen con tarjeta *lower-third* y subtítulos cinéticos.
@@ -127,13 +127,13 @@ El sistema cuenta con **11 plantillas esenciales** (`-t`, 100% offline con `gsap
 | :--- | :--- | :--- |
 | **Pipeline Completo** | `uv run video-pipeline produce -i <raw> -p <slug> -t <tpl> -d <diseño> -s <estilo> --auto-render` | Ejecuta corte (audio o video), transcripción, diseño macro, subtitulado, storyboard (`--storyboard` o `--auto-storyboard`), mezcla SFX, auditoría y renderizado. |
 | **Compilar / Validar Storyboard** | `uv run --no-sync video-pipeline storyboard <slug> [--validate] [--mix-sfx]` | Valida esquema de componentes/props (`--validate`), compila `storyboard.json` en `index.html` (y `styles/scenes.css`) y mezcla SFX + voz opcional (`--audio`) en `audio_mix.wav`. |
-| **Introspección Compacta** | `uv run --no-sync video-pipeline catalog [describe <comp...>] [--json]` | Lista en formato compacto plantillas, diseños, temas, aspectos, 10 transiciones, presets `postfx`, cámara, presets Blender, SFX y los 37 componentes con esquema tipado de `props`. |
+| **Introspección Compacta** | `uv run --no-sync video-pipeline catalog [describe <comp...>] [--json]` | Lista en formato compacto plantillas, diseños, temas, aspectos, 10 transiciones, presets `postfx`, cámara, presets Blender, SFX y los 38 componentes con esquema tipado de `props`. |
 | **Análisis Forense de Referencia** | `uv run --no-sync video-pipeline analyze -i <video.mp4> -o <dir> [--count 12]` | Unifica en un solo paso inspección `ffprobe` JSON, extracción WAV, `beats.json`, transcripción Whisper (`transcript.json`), hoja de contacto etiquetada (`contact_sheet.jpg`) y `analysis.json`. |
 | **Análisis de Beats (Local)** | `uv run --no-sync video-pipeline beats -i <audio> [-o beats.json]` | Extrae BPM, rejilla de beats, onsets y curva de energía RMS 100% local con PyAV + NumPy para sincronización rítmica. |
 | **Hoja de Contacto Visual** | `uv run --no-sync video-pipeline preview-sheet <slug> [--count 4] [--cols 2]` | Genera una única imagen grid (`preview_sheet.jpg`) con fotogramas clave vía FFmpeg para revisión visual rápida. |
 | **Salida Máquina (`--json`)** | `uv run --no-sync video-pipeline --json <subcomando> ...` | Flag global (`--json` / `--quiet`) que guarda logs verbosos en `<proyecto>/.logs/` (con redacción de secretos) y emite un único JSON compacto por stdout. |
 | **Gestor de Assets CC0** | `uv run video-pipeline assets <list\|seed-icons\|icon\|map\|audio\|model\|seed-models> ...` | Descarga iconos SVG (Iconify), compila mapas reales (Natural Earth GeoJSON), normaliza audio CC0 o importa/valida modelos 3D glTF/GLB en `assets/`. |
-| **Procesador de Imágenes** | `uv run video-pipeline image <rembg\|crop\|convert> ...` | Elimina el fondo (IA local ONNX `isnet` 1024x1024 de estudio o color), genera cutouts con borde/sombra, recorta (`9:16`, `16:9`, `--trim`) y convierte formatos (`PNG`, `WEBP`, `JPG`). |
+| **Procesador de Imágenes y Video Matting** | `uv run video-pipeline image <rembg\|crop\|convert\|frame\|matte-video> ...` | Elimina el fondo en imágenes (IA local ONNX `rmbg-1.4`/`birefnet-lite`/`isnet` o color), recorta, convierte, extrae fotogramas y genera rotoscopia de video con canal alfa (`WebM VP9 yuva420p` / `ProRes 4444`, EMA adaptativo y caché SHA-256). |
 | **Motor Blender EEVEE (3D Narrativo)** | `uv run --no-sync video-pipeline blender <doctor\|presets\|list\|new\|render> ...` | Renderiza planos 3D estilizados en Blender EEVEE (`draft\|hd\|prod`, 4 presets, 5 moods, caché SHA-256 y MP4/WebM alfa) listos para `blender_clip` en `full_bleed` (`--profile documentary_3d`). |
 | **Motor Manim (Matemáticas/Algoritmos)** | `uv run video-pipeline manim <doctor\|presets\|seed\|list\|new\|render> ...` | Crea y renderiza escenas Manim sincronizadas con la paleta del pipeline (`dark_violet`, `paper_warm`, `clean_light`), en `16:9`/`9:16` o fondo transparente, listas para `manim_clip`. |
 | **Generación Google Gemini (Opcional)** | `uv run video-pipeline genai <doctor\|models\|image\|video\|tts\|music> [--quality draft\|prod] [--no-cache]` | Conector opcional bajo demanda (`GEMINI_API_KEY` y extra `.[genai]`) con presets `--quality draft|prod` y caché SHA-256 (`.genai_cache.json`) para imágenes (`gemini-nano-banana-2.1`), video MP4 (`gemini-omni-1.2-flash`), voz (`gemini-3.8-flash-tts`) y música (`lyria-3.5`). |
@@ -152,7 +152,7 @@ El sistema cuenta con **11 plantillas esenciales** (`-t`, 100% offline con `gsap
 | **SFX y Camas Semilla** | `uv run video-pipeline sfx [--force]` | Verifica o regenera los 15 efectos WAV y 3 camas musicales procedurales en `assets/`. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
 | **Renderizado MP4** | `uv run video-pipeline render <slug> [-o <out.mp4>]` | Compila la escena web a video MP4 utilizando aceleracion GPU y registra el evento en `catalog.jsonl`. |
-| **Suite de Tests** | `uv run --no-sync --extra dev pytest tests` | Ejecuta las 283 pruebas automatizadas (unitarias 1:1 por dominio, CLI, motor Blender EEVEE, overlays/full_bleed, StaticGuard modular, analizador `analyze`, esquemas/validador, seguridad/hardening, gobernanza arquitectónica, contrato de las 11 plantillas y golden baselines). |
+| **Suite de Tests** | `uv run --no-sync --extra dev pytest tests` | Ejecuta las 296 pruebas automatizadas (unitarias 1:1 por dominio, CLI, video matting y `subject_depth`, motor Blender EEVEE, overlays/full_bleed, StaticGuard modular, analizador `analyze`, esquemas/validador, seguridad/hardening, gobernanza arquitectónica, contrato de las 11 plantillas y golden baselines). |
 | **Auditoria Python** | `uv run --extra dev ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
@@ -180,11 +180,11 @@ video-pipeline/
 │   ├── audio/             # silence.py (FFmpeg), transcribe.py (faster-whisper), sfx.py (síntesis WAV) y mix.py (ducking + voice-polish)
 │   ├── captions/          # sync.py (subtítulos cinéticos GSAP, cortes por puntuación, SRT/VTT)
 │   ├── design/            # catalog/ (models, systems, themes, variants), renderer.py (inline + CSS externo) y facade.py (sistema 3x3)
-│   ├── scenes/            # Motor multi-escena: models.py, overlays.py, schemas.py, validator.py, compiler.py, preflight.py, asset_sync.py, js/ (pipeline-3d.js, pipeline-camera.js, pipeline-ide.js, pipeline-fx.js), css/ y 37 componentes
-│   ├── integrations/      # assets/, blender/ (EEVEE + caché SHA-256), image/ (ONNX IS-Net), manim/ (7 presets) y genai/ (Gemini API opcional + cache.py SHA-256)
+│   ├── scenes/            # Motor multi-escena: models.py, overlays.py, schemas.py, validator.py, compiler.py, preflight.py, asset_sync.py, js/ (pipeline-3d.js, pipeline-camera.js, pipeline-ide.js, pipeline-fx.js), css/ y 38 componentes
+│   ├── integrations/      # assets/, blender/ (EEVEE + caché SHA-256), image/ (ONNX + video_matting VP9/ProRes), manim/ (7 presets) y genai/ (Gemini API opcional + cache.py SHA-256)
 │   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10), packager.py, preview.py (contact sheet FFmpeg) y analyze.py (análisis forense)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean, documentary_3d)
-├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 283 tests)
+├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 296 tests)
 │   ├── integration/       # Gobernanza arquitectónica (test_architecture.py), contrato de 11 plantillas (test_templates_contract.py) y baseline golden (test_refactor_baseline.py)
 │   └── unit/              # Pruebas unitarias 1:1 por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code

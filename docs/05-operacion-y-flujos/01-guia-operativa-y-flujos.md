@@ -185,7 +185,7 @@ Para recompilar únicamente el storyboard y mezclar SFX + cama con *ducking* y l
 uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-explainer/cut.wav --ambient-bed --voice-polish
 ```
 
-### 3.3. Catálogo de los 37 Componentes Narrativos (`COMPONENT_REGISTRY`)
+### 3.3. Catálogo de los 38 Componentes Narrativos (`COMPONENT_REGISTRY`)
 
 | Componente | Uso Principal | Propiedades Clave (`props`) |
 | :--- | :--- | :--- |
@@ -215,7 +215,7 @@ uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-expl
 | `image_cutout` | Recorte transparente o imagen procesada (`assets/images/`) con entrada elástica y flotación | `src`, `title`, `subtitle`, `max_width`, `float_motion` |
 | `infinite_canvas` | Cámara virtual 2D sobre lienzo continuo con nodos conectados por curvas Bezier y zoom-out panorámico | `world_width`, `world_height`, `zoom_out_end`, `show_connectors`, `writing_head`, `nodes: [{tag, title, detail, items, x, y, scale, at, highlight}]` |
 | `svg_draw` | Trazos SVG progresivos sincronizados con timestamps (`stroke-dashoffset` + `MotionPathPlugin`) | `view_box`, `title`, `subtitle`, `writing_head`, `paths: [{d, color, stroke_width, dashed, at, duration, label}]`, `labels`, `strike_through` |
-| `scene_3d` | Motor WebGL 3D determinista sobre Three.js (`onUpdate`, sin `requestAnimationFrame`) con primitivos procedurales y `.glb`/`.gltf` | `preset` (`cross` \| `altar` \| `scales` \| `gavel` \| `bars` \| `columns` \| `cube` \| `torus` \| `sphere`), `model` (`assets/models/*.glb`: `shield_3d.glb`, `gear_3d.glb`, `crown_3d.glb`, `open_book_3d.glb`, `lock_3d.glb`, `globe_3d.glb`, etc.), `render_style` (`edges` \| `wireframe` \| `solid`), `dot_grid`, `camera_orbit`, `camera_distance`, `rotation_turns`, `color`, `title` |
+| `scene_3d` | Motor WebGL 3D determinista sobre Three.js (`onUpdate`, sin `requestAnimationFrame`) con primitivos procedurales y `.glb`/`.gltf` | `preset` (`cross` \| `altar` \| `scales` \| `gavel` \| `bars` \| `columns` \| `cube` \| `torus` \| `sphere` \| `rubik_burst`), `model` (`assets/models/*.glb`: `shield_3d.glb`, `gear_3d.glb`, `crown_3d.glb`, `open_book_3d.glb`, `lock_3d.glb`, `globe_3d.glb`, etc.), `render_style` (`edges` \| `wireframe` \| `solid`), `dot_grid`, `camera_orbit`, `camera_distance`, `rotation_turns`, `color`, `title` |
 | `video_clip` | Clip de video real (presentador a cámara `cut.mp4`, screencast o B-roll en `assets/videos/`) dentro de un storyboard híbrido | `src` (`cut.mp4` o `assets/videos/*.mp4`), `layout_mode` (`card` \| `full` \| `pip`), `tag`, `title`, `subtitle`, `items`, `muted` |
 | `manim_clip` | Escena matemática, geométrica o algorítmica renderizada con Manim Community (`src/video_pipeline/integrations/manim/`) sincronizada con el tema y overrides del proyecto | `src` (clip ya compilado) o `script` (relativo al proyecto, repo o `examples/manim/`), `scene_class`, `slug`, `aspect`, `quality` (`preview` \| `hd` \| `prod`), `transparent`, `force_render`, `layout_mode` (`card` \| `full` \| `pip`), `title`, `subtitle` |
 | `custom_scene` | Escena abierta para inyectar cualquier composición SVG/HTML y coreografía GSAP a medida | `html` (con marcador `{scene_id}`), `gsap` (con `{scene_id}` y `{start}`) |
@@ -226,6 +226,7 @@ uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-expl
 | `kinetic_typo` | Tipografía cinética limpia sin pastillas sincronizada por timestamps | `align`, `items: [{text, at, accent, italic, scale, from_x, blur}]` |
 | `segmented_bar` | Desglose porcentual progresivo con cifra protagonista, barra segmentada y leyenda | `kicker`, `highlight_value`, `highlight_label`, `segments: [{label, value, tone}]` |
 | `push_notifications` | Pantalla de bloqueo móvil con reloj y notificaciones push apiladas en cascada | `clock_time`, `date_label`, `notifications: [{app, title, body, tone}]` |
+| `subject_depth` | Composición cinematográfica de 3 capas (video base -> texto/órbita detrás -> sujeto recortado con canal alfa) con `auto_matte` opcional | `src`, `fg_src`, `slug`, `auto_matte`, `matte_method` (`ai` \| `color`), `matte_model`, `matte_start`, `matte_duration`, `matte_temporal_smooth`, `text`, `kicker`, `subtext`, `text_style` (`extruded` \| `bold_clean` \| `outline`), `font_size`, `offset_y`, `motion` (`pop_up` \| `slide_rise` \| `zoom_punch`), `orbit_ring`, `layout_mode` (`full` \| `card`) |
 
 ### 3.4. Ejemplo de Escena 3D Determinista con Modelo de Blender (`scene_3d`)
 Tras exportar un modelo desde Blender en formato `.glb` e importarlo con `uv run video-pipeline assets model cordero --file ./cordero.glb`, se referencia directamente en `storyboard.json`:

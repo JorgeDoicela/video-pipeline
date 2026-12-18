@@ -1,0 +1,123 @@
+      .ng-sd-wrap {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ng-sd-stage {
+        position: relative;
+        overflow: hidden;
+        background: var(--surface);
+      }
+      .ng-sd-stage-full {
+        width: 100%;
+        height: 100%;
+        min-height: 920px;
+        border-radius: var(--radius-lg, 24px);
+      }
+      #root[data-width="1920"] .ng-sd-stage-full {
+        min-height: 620px;
+      }
+      .ng-sd-stage-card {
+        width: 100%;
+        max-width: 860px;
+        height: 780px;
+        border: var(--border-width, 1px) solid var(--border);
+        border-radius: var(--radius-lg, 24px);
+        box-shadow: var(--shadow);
+      }
+      #root[data-width="1920"] .ng-sd-stage-card {
+        max-width: 1240px;
+        height: 600px;
+      }
+      .ng-sd-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .ng-sd-bg {
+        z-index: 1;
+      }
+      .ng-sd-mid {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 36px;
+        text-align: center;
+        pointer-events: none;
+      }
+      .ng-sd-mid-inner {
+        position: relative;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+      }
+      .ng-sd-fg {
+        z-index: 3;
+        pointer-events: none;
+      }
+      .ng-sd-orbit {
+        position: absolute;
+        width: 92%;
+        max-width: 940px;
+        height: auto;
+        pointer-events: none;
+      }
+      .ng-sd-kicker {
+        position: relative;
+        font-family: var(--font-mono);
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--scene-accent, var(--accent-primary));
+        background: transparent;
+        border: none;
+        padding: 0;
+      }
+      .ng-sd-text {
+        position: relative;
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 900;
+        line-height: 0.95;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        text-transform: uppercase;
+        max-width: 96%;
+        word-break: break-word;
+      }
+      .ng-sd-style-extruded {
+        color: var(--scene-accent, var(--accent-primary));
+        text-shadow:
+          0 4px 0 rgba(0, 0, 0, 0.35),
+          0 8px 0 rgba(0, 0, 0, 0.25),
+          0 16px 32px rgba(0, 0, 0, 0.45);
+      }
+      .ng-sd-style-bold_clean {
+        color: var(--text-primary);
+        text-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      }
+      .ng-sd-style-outline {
+        color: transparent;
+        -webkit-text-stroke: 4px var(--scene-accent, var(--accent-primary));
+        text-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      }
+      .ng-sd-sub {
+        position: relative;
+        font-family: var(--font-display);
+        font-size: 32px;
+        font-weight: 700;
+        color: var(--text-primary);
+        text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+      }

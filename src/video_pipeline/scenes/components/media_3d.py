@@ -215,6 +215,49 @@ if (canvas) {{
       addShape(new THREE.TorusGeometry(1.15, 0.38, 14, 32), 0, 0.2, 0);
     }} else if (name === "sphere") {{
       addShape(new THREE.IcosahedronGeometry(1.35, 2), 0, 0.2, 0);
+    }} else if (name === "rubik_burst") {{
+      const palette = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0xa855f7];
+      const cellSize = 0.44;
+      const gap = 0.06;
+      const step = cellSize + gap;
+      const cubies = [];
+      let idx = 0;
+      for (let gx = -1; gx <= 1; gx++) {{
+        for (let gy = -1; gy <= 1; gy++) {{
+          for (let gz = -1; gz <= 1; gz++) {{
+            const cGeo = new THREE.BoxGeometry(cellSize, cellSize, cellSize);
+            let obj;
+            if (cfg.renderStyle === "edges") {{
+              const cMat = new THREE.LineBasicMaterial({{ color: palette[idx % palette.length] }});
+              obj = new THREE.LineSegments(new THREE.EdgesGeometry(cGeo, 18), cMat);
+            }} else if (cfg.renderStyle === "wireframe") {{
+              const cMat = new THREE.MeshBasicMaterial({{ color: palette[idx % palette.length], wireframe: true }});
+              obj = new THREE.Mesh(cGeo, cMat);
+            }} else {{
+              const cMat = new THREE.MeshStandardMaterial({{ color: palette[idx % palette.length], roughness: 0.32, metalness: 0.12 }});
+              obj = new THREE.Mesh(cGeo, cMat);
+            }}
+            const bx = gx * step;
+            const by = gy * step + 0.15;
+            const bz = gz * step;
+            obj.position.set(bx, by, bz);
+            subject.add(obj);
+            const len = Math.hypot(gx, gy, gz) || 1;
+            cubies.push({{
+              obj,
+              bx,
+              by,
+              bz,
+              dx: (gx / len) * 1.45,
+              dy: (gy / len) * 1.45,
+              dz: (gz / len) * 1.45,
+              spin: ((idx % 5) - 2) * 0.9,
+            }});
+            idx++;
+          }}
+        }}
+      }}
+      subject.userData.rubikCubies = cubies;
     }} else {{
       addShape(new THREE.BoxGeometry(0.32, 2.65, 0.32), 0, 0.15, 0);
       addShape(new THREE.BoxGeometry(1.65, 0.32, 0.32), 0, 0.65, 0);
@@ -225,6 +268,24 @@ if (canvas) {{
   const renderAt = (p) => {{
     lastProgress = p;
     const angle = p * Math.PI * 2 * cfg.rotTurns;
+    if (subject.userData.rubikCubies) {{
+      const burst = Math.sin(Math.min(1, Math.max(0, p)) * Math.PI);
+      const easeBurst = burst * burst * (3 - 2 * burst);
+      for (const c of subject.userData.rubikCubies) {{
+        c.obj.position.set(
+          c.bx + c.dx * easeBurst,
+          c.by + c.dy * easeBurst,
+          c.bz + c.dz * easeBurst
+        );
+        c.obj.rotation.set(
+          easeBurst * c.spin * 1.4,
+          easeBurst * c.spin * 1.8,
+          easeBurst * c.spin * 0.8
+        );
+      }}
+      subject.rotation.x = 0.38 + p * 0.45;
+      subject.rotation.y = angle;
+    }}
     if (cfg.cameraOrbit) {{
       camera.position.x = Math.sin(angle) * cfg.camDist;
       camera.position.z = Math.cos(angle) * cfg.camDist;
@@ -479,3 +540,165 @@ def _render_blender_clip(
     effective_props.setdefault("muted", True)
     effective_props.setdefault("layout_mode", "full")
     return _render_video_clip(scene_id, effective_props, start, dur)
+
+
+def _normalize_video_rel_src(raw_val: str, *, default_name: str = "cut.mp4") -> str:
+    src_raw = raw_val.strip() or default_name
+    if src_raw.startswith("../../assets/"):
+        return src_raw.removeprefix("../../")
+    if src_raw != "cut.mp4" and "/" not in src_raw and "\\" not in src_raw:
+        return f"assets/videos/{src_raw}"
+    return src_raw
+
+
+def _resolve_subject_depth_fg_filename(props: dict[str, Any]) -> str:
+    """Resuelve el archivo de primer plano transparente (.webm) para una escena `subject_depth`."""
+    fg_raw = str(props.get("fg_src", "")).strip()
+    if fg_raw:
+        return _normalize_video_rel_src(fg_raw, default_name="subject_matte.webm")
+    slug_raw = str(props.get("slug", "")).strip()
+    if slug_raw:
+        base = re.sub(r"[^a-zA-Z0-9_\-]+", "_", slug_raw.lower()).strip("_") or "subject_matte"
+        return f"assets/videos/{base}.webm"
+    src_raw = str(props.get("src", "cut.mp4")).strip() or "cut.mp4"
+    stem = Path(src_raw).stem
+    base = re.sub(r"[^a-zA-Z0-9_\-]+", "_", stem.lower()).strip("_") or "subject"
+    return f"assets/videos/{base}_matte.webm"
+
+
+def _render_subject_depth(
+    scene_id: str, props: dict[str, Any], start: float, dur: float
+) -> tuple[str, str]:
+    """
+    Componente cinematográfico de profundidad por 3 capas sincronizadas:
+      1. Fondo: clip de video original (`src`, por defecto `cut.mp4`).
+      2. Capa intermedia (detrás del sujeto): tipografía cinética (`text`, `kicker`, `subtext`)
+         y anillo orbital SVG opcional (`orbit_ring`).
+      3. Primer plano: sujeto recortado con canal alfa (`fg_src` o generado bajo demanda vía
+         `auto_matte: true` por `video_pipeline.integrations.image.video_matting`).
+    Cumple estrictamente el contrato determinista HyperFrames (id único, data-start, data-duration,
+    cero transition CSS y cero letterSpacing en GSAP).
+    """
+    bg_src = _normalize_video_rel_src(str(props.get("src", "cut.mp4")), default_name="cut.mp4")
+    fg_src = _resolve_subject_depth_fg_filename(props)
+
+    bg_attr = html.escape(bg_src, quote=True)
+    fg_attr = html.escape(fg_src, quote=True)
+
+    text_raw = str(props.get("text", "TEXTO")).strip() or "TEXTO"
+    kicker_raw = str(props.get("kicker", "")).strip()
+    subtext_raw = str(props.get("subtext", "")).strip()
+
+    text_html = html.escape(text_raw, quote=False)
+    kicker_html = (
+        f'<div id="{scene_id}_sd_kicker" class="ng-sd-kicker" data-layout-ignore>{html.escape(kicker_raw, quote=False)}</div>'
+        if kicker_raw
+        else ""
+    )
+    subtext_html = (
+        f'<div id="{scene_id}_sd_sub" class="ng-sd-sub">{html.escape(subtext_raw, quote=False)}</div>'
+        if subtext_raw
+        else ""
+    )
+
+    text_style = str(props.get("text_style", "extruded")).strip().lower()
+    if text_style not in {"bold_clean", "extruded", "outline"}:
+        text_style = "extruded"
+
+    layout_mode = str(props.get("layout_mode", "full")).strip().lower()
+    if layout_mode not in {"full", "card"}:
+        layout_mode = "full"
+
+    motion = str(props.get("motion", "pop_up")).strip().lower()
+    if motion not in {"pop_up", "slide_rise", "zoom_punch"}:
+        motion = "pop_up"
+
+    font_size = max(48, min(320, int(props.get("font_size", 156))))
+    offset_y = max(-40.0, min(40.0, float(props.get("offset_y", -8.0))))
+    orbit_ring = bool(props.get("orbit_ring", False))
+    muted_attr = " muted" if bool(props.get("muted", True)) else ""
+
+    custom_color = str(props.get("text_color", "")).strip()
+    color_style = (
+        f"color: {html.escape(custom_color, quote=True)}; "
+        if re.fullmatch(r"#[0-9a-fA-F]{3,8}", custom_color)
+        else ""
+    )
+
+    orbit_svg = ""
+    if orbit_ring:
+        orbit_svg = (
+            f'<svg id="{scene_id}_sd_orbit" class="ng-sd-orbit" viewBox="0 0 900 320" '
+            f'aria-hidden="true" data-layout-ignore>'
+            f'<ellipse id="{scene_id}_sd_orbit_ring" cx="450" cy="160" rx="400" ry="96" '
+            f'fill="none" stroke="var(--scene-accent, var(--accent-primary))" '
+            f'stroke-width="4" stroke-dasharray="18 12" opacity="0.88" />'
+            f'<circle id="{scene_id}_sd_orbit_dot" cx="850" cy="160" r="10" '
+            f'fill="var(--scene-accent, var(--accent-primary))" />'
+            f"</svg>"
+        )
+
+    bg_video = (
+        f'<video id="{scene_id}_sd_bg" class="ng-sd-video ng-sd-bg" src="{bg_attr}" '
+        f'data-start="{start:.2f}" data-duration="{dur:.2f}"{muted_attr} playsinline></video>'
+    )
+    fg_video = (
+        f'<video id="{scene_id}_sd_fg" class="ng-sd-video ng-sd-fg" src="{fg_attr}" '
+        f'data-start="{start:.2f}" data-duration="{dur:.2f}" muted playsinline data-layout-ignore></video>'
+    )
+
+    markup = f"""
+    <div id="{scene_id}_sd_wrap" class="ng-sd-wrap ng-sd-mode-{layout_mode}">
+      <div id="{scene_id}_sd_stage" class="ng-sd-stage ng-sd-stage-{layout_mode}">
+        {bg_video}
+        <div id="{scene_id}_sd_mid" class="ng-sd-mid">
+          <div class="ng-sd-mid-inner" style="transform: translateY({offset_y:.1f}%);">
+            {orbit_svg}
+            {kicker_html}
+            <h2 id="{scene_id}_sd_text" class="ng-sd-text ng-sd-style-{text_style}" style="{color_style}font-size: {font_size}px;">{text_html}</h2>
+            {subtext_html}
+          </div>
+        </div>
+        {fg_video}
+      </div>
+    </div>"""
+
+    t_in = start + 0.08
+    gsap_lines: list[str] = [
+        f'tl.fromTo("#{scene_id}_sd_stage", {{ opacity: 0, scale: 0.97 }}, {{ opacity: 1, scale: 1, duration: 0.34, ease: "power2.out", immediateRender: false }}, {start:.3f});',
+    ]
+
+    if motion == "slide_rise":
+        gsap_lines.append(
+            f'tl.fromTo("#{scene_id}_sd_text", {{ opacity: 0, y: 110 }}, {{ opacity: 1, y: 0, duration: 0.52, ease: "power3.out", immediateRender: false }}, {t_in:.3f});'
+        )
+    elif motion == "zoom_punch":
+        gsap_lines.append(
+            f'tl.fromTo("#{scene_id}_sd_text", {{ opacity: 0, scale: 1.42 }}, {{ opacity: 1, scale: 1, duration: 0.42, ease: "expo.out", immediateRender: false }}, {t_in:.3f});'
+        )
+    else:
+        gsap_lines.append(
+            f'tl.fromTo("#{scene_id}_sd_text", {{ opacity: 0, y: 54, scale: 0.84 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.48, ease: "back.out(1.6)", immediateRender: false }}, {t_in:.3f});'
+        )
+
+    if kicker_raw:
+        gsap_lines.append(
+            f'tl.fromTo("#{scene_id}_sd_kicker", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.32, ease: "power2.out", immediateRender: false }}, {t_in + 0.10:.3f});'
+        )
+    if subtext_raw:
+        gsap_lines.append(
+            f'tl.fromTo("#{scene_id}_sd_sub", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.34, ease: "power2.out", immediateRender: false }}, {t_in + 0.18:.3f});'
+        )
+    if orbit_ring:
+        orbit_dur = max(0.8, dur - 0.16)
+        gsap_lines.append(
+            f'tl.fromTo("#{scene_id}_sd_orbit", {{ opacity: 0, scale: 0.82 }}, {{ opacity: 1, scale: 1, duration: 0.42, ease: "power2.out", immediateRender: false }}, {t_in:.3f});'
+        )
+        gsap_lines.append(
+            f'tl.to("#{scene_id}_sd_orbit_ring", {{ rotation: 16, svgOrigin: "450 160", duration: {orbit_dur:.3f}, ease: "sine.inOut" }}, {t_in:.3f});'
+        )
+        gsap_lines.append(
+            f'tl.to("#{scene_id}_sd_orbit_dot", {{ rotation: 360, svgOrigin: "450 160", duration: {orbit_dur:.3f}, ease: "none" }}, {t_in:.3f});'
+        )
+
+    return markup, "\n".join(gsap_lines)

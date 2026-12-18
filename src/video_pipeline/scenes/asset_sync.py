@@ -16,6 +16,7 @@ from video_pipeline.domain.runtime import REPO_ROOT, resolve_gsap_vendor
 from video_pipeline.scenes.components.media_3d import (
     _resolve_blender_clip_filename,
     _resolve_manim_clip_filename,
+    _resolve_subject_depth_fg_filename,
 )
 from video_pipeline.scenes.models import StoryboardSpec
 
@@ -381,7 +382,84 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
             pass
 
     for scene in storyboard.scenes:
-        if scene.component not in {"video_clip", "manim_clip", "blender_clip"}:
+        if scene.component not in {"video_clip", "manim_clip", "blender_clip", "subject_depth"}:
+            continue
+
+        if scene.component == "subject_depth":
+            bg_raw = str(scene.props.get("src", "cut.mp4")).strip() or "cut.mp4"
+            if bg_raw == "cut.mp4":
+                bg_resolved = project_dir / "cut.mp4"
+                if not bg_resolved.exists() and fallback_cut.exists():
+                    shutil.copy2(fallback_cut, bg_resolved)
+            else:
+                bg_fname = Path(bg_raw).name
+                bg_dest_dir = project_dir / "assets" / "videos"
+                bg_resolved = bg_dest_dir / bg_fname
+                bg_cand = find_asset_in_cascade("videos", bg_fname, project_dir=project_dir)
+                if bg_cand is not None and bg_cand.exists():
+                    bg_dest_dir.mkdir(parents=True, exist_ok=True)
+                    if not bg_resolved.exists() or bg_cand.resolve() != bg_resolved.resolve():
+                        shutil.copy2(bg_cand, bg_resolved)
+                elif not bg_resolved.exists():
+                    searched = ", ".join(
+                        str(d) for d in resolve_asset_search_dirs("videos", project_dir=project_dir)
+                    )
+                    raise FileNotFoundError(
+                        f"No se encontró el clip base '{bg_fname}' para la escena '{scene.id}' "
+                        f"en ninguna ruta de búsqueda ({searched})."
+                    )
+
+            fg_raw = _resolve_subject_depth_fg_filename(scene.props)
+            fg_fname = Path(fg_raw).name
+            fg_dest_dir = project_dir / "assets" / "videos"
+            fg_dest = fg_dest_dir / fg_fname
+
+            if bool(scene.props.get("auto_matte", False)):
+                from video_pipeline.integrations.image import VideoMatteConfig, matte_video_clip
+
+                matte_cfg = VideoMatteConfig(
+                    start=float(scene.props.get("matte_start", 0.0)),
+                    duration=(
+                        float(scene.props["matte_duration"])
+                        if scene.props.get("matte_duration") is not None
+                        else float(scene.duration)
+                    ),
+                    fps=(
+                        float(scene.props["matte_fps"])
+                        if scene.props.get("matte_fps") is not None
+                        else None
+                    ),
+                    max_width=(
+                        int(scene.props["matte_max_width"])
+                        if scene.props.get("matte_max_width") is not None
+                        else None
+                    ),
+                    method=str(scene.props.get("matte_method", "ai")).strip().lower(),  # type: ignore[arg-type]
+                    model_name=str(scene.props.get("matte_model", "rmbg-1.4")).strip(),
+                    key_color=scene.props.get("matte_key_color"),
+                    temporal_smooth=float(scene.props.get("matte_temporal_smooth", 0.30)),
+                )
+                matte_video_clip(
+                    input_path=bg_resolved,
+                    output_path=fg_dest,
+                    config=matte_cfg,
+                    force=bool(scene.props.get("matte_force", False)),
+                )
+            else:
+                fg_cand = find_asset_in_cascade("videos", fg_fname, project_dir=project_dir)
+                if fg_cand is not None and fg_cand.exists():
+                    fg_dest_dir.mkdir(parents=True, exist_ok=True)
+                    if not fg_dest.exists() or fg_cand.resolve() != fg_dest.resolve():
+                        shutil.copy2(fg_cand, fg_dest)
+                elif not fg_dest.exists():
+                    searched = ", ".join(
+                        str(d) for d in resolve_asset_search_dirs("videos", project_dir=project_dir)
+                    )
+                    raise FileNotFoundError(
+                        f"No se encontró el video alfa de primer plano '{fg_fname}' para la escena "
+                        f"'{scene.id}' en ninguna ruta de búsqueda ({searched}). Genéralo con "
+                        "'video-pipeline image matte-video' o activa 'auto_matte: true'."
+                    )
             continue
 
         if scene.component == "blender_clip" and (
