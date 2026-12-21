@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -12,6 +11,9 @@ from typing import Any
 
 import numpy as np
 from PIL import Image
+
+from video_pipeline.audio.silence import _resolve_media_bin
+from video_pipeline.integrations.image.processor import DEFAULT_ONNX_MODEL, compute_alpha_mask_onnx
 
 
 @dataclass(frozen=True)
@@ -105,10 +107,8 @@ def estimate_subject_center_x(
         return None
 
     if method == "rembg":
-        from rembg import remove
-
-        mask_img = remove(rgb, only_mask=True)
-        mask = np.asarray(mask_img.convert("L"), dtype=np.uint8)
+        mask_arr = compute_alpha_mask_onnx(rgb, model_name=DEFAULT_ONNX_MODEL)
+        mask = np.asarray(mask_arr, dtype=np.uint8)
         # Priorizar el 65% superior (cabeza y hombros del presentador)
         top_mask = mask[: max(1, int(h * 0.65)), :] > 128
         ys, xs = np.nonzero(top_mask)
@@ -135,7 +135,7 @@ def estimate_subject_center_x(
 
 
 def _probe_video_geometry(video_path: Path) -> tuple[int, int, float]:
-    ffprobe_bin = shutil.which("ffprobe") or "ffprobe"
+    ffprobe_bin = _resolve_media_bin("ffprobe")
     cmd = [
         ffprobe_bin,
         "-v",
@@ -180,7 +180,7 @@ def reframe_video(
 
     ratio = _parse_aspect(target_aspect)
     src_w, src_h, duration = _probe_video_geometry(src)
-    ffmpeg_bin = shutil.which("ffmpeg") or "ffmpeg"
+    ffmpeg_bin = _resolve_media_bin("ffmpeg")
 
     focus_x = 0.5
     if method != "center" and (src_w / max(1, src_h)) > (ratio[0] / ratio[1]) + 0.02:

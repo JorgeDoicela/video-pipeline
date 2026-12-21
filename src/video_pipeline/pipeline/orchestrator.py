@@ -288,13 +288,17 @@ def produce_pipeline(
         print(
             f"\n--> [Reframe] Reencuadrando video a {reframe_aspect} (method={reframe_method})..."
         )
-        rf_res = reframe_video(
-            cut_video_path,
-            tmp_reframe,
-            target_aspect=reframe_aspect,
-            method=reframe_method,
-        )
-        shutil.move(str(tmp_reframe), str(cut_video_path))
+        try:
+            rf_res = reframe_video(
+                cut_video_path,
+                tmp_reframe,
+                target_aspect=reframe_aspect,
+                method=reframe_method,
+            )
+            shutil.move(str(tmp_reframe), str(cut_video_path))
+        finally:
+            if tmp_reframe.exists():
+                tmp_reframe.unlink()
         print(
             f"[Reframe] Crop {rf_res.crop_w}x{rf_res.crop_h} (x={rf_res.crop_x}, focus_x={rf_res.focus_x_norm:.2f})"
         )
@@ -304,8 +308,12 @@ def produce_pipeline(
 
         tmp_graded = project_dir / "_cut_graded.mp4"
         print(f"\n--> [Color] Aplicando gradación (preset={color_grade}, lut={lut_path})...")
-        apply_color_grade(cut_video_path, tmp_graded, preset=color_grade, lut_path=lut_path)
-        shutil.move(str(tmp_graded), str(cut_video_path))
+        try:
+            apply_color_grade(cut_video_path, tmp_graded, preset=color_grade, lut_path=lut_path)
+            shutil.move(str(tmp_graded), str(cut_video_path))
+        finally:
+            if tmp_graded.exists():
+                tmp_graded.unlink()
 
     cut_dur = get_media_duration(str(cut_video_path))
     if cut_dur > 0:
@@ -327,16 +335,17 @@ def produce_pipeline(
     )
 
     if dedupe_takes:
-        from video_pipeline.audio.takes import dedupe_media_takes
+        from video_pipeline.audio.takes import detect_repeated_takes
 
-        tmp_deduped = project_dir / f"_cut_deduped{cut_video_path.suffix}"
-        dedupe_res = dedupe_media_takes(
-            str(cut_video_path),
-            str(tmp_deduped),
-            tr_initial,
-        )
+        dedupe_res = detect_repeated_takes(tr_initial, total_duration=cut_dur)
         if dedupe_res.dropped_takes:
-            shutil.move(str(tmp_deduped), str(cut_video_path))
+            tmp_deduped = project_dir / f"_cut_deduped{cut_video_path.suffix}"
+            try:
+                cut_and_concat(str(cut_video_path), str(tmp_deduped), dedupe_res.keep_intervals)
+                shutil.move(str(tmp_deduped), str(cut_video_path))
+            finally:
+                if tmp_deduped.exists():
+                    tmp_deduped.unlink()
             cut_dur = get_media_duration(str(cut_video_path))
             if cut_dur > 0:
                 update_composition_duration(project_dir / "index.html", cut_dur)
@@ -356,19 +365,12 @@ def produce_pipeline(
                 script_path=script_path,
             )
         else:
-            if tmp_deduped.exists():
-                tmp_deduped.unlink()
             if script_path:
-                transcribe(
-                    audio_path=str(cut_video_path),
-                    output_path=str(transcript_path),
-                    model_size=effective_whisper_model,
-                    language=effective_language,
-                    device=device,
-                    initial_prompt=effective_prompt,
-                    hotwords=effective_hotwords,
-                    replacements=merged_replacements or None,
-                    script_path=script_path,
+                from video_pipeline.audio.align import align_transcript_to_script, load_script_text
+
+                align_transcript_to_script(tr_initial, load_script_text(script_path))
+                transcript_path.write_text(
+                    json.dumps(tr_initial, ensure_ascii=False, indent=2), encoding="utf-8"
                 )
             print("[Takes] Sin tomas repetidas detectadas; pista preservada.")
 

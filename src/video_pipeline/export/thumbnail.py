@@ -187,7 +187,12 @@ def generate_thumbnail(
             draw = ImageDraw.Draw(canvas)
             is_dark_scrim = sum(scrim_rgb) < 380
             title_rgb = (248, 250, 252) if is_dark_scrim else _parse_hex_rgb(theme.text_primary)
-            accent_rgb = _parse_hex_rgb(theme.accent_primary)
+            raw_accent = _parse_hex_rgb(theme.accent_primary)
+            # Evitar kicker oscuro ilegible sobre scrim oscuro cuando el tema base es claro
+            if is_dark_scrim and theme.color_scheme == "light":
+                accent_rgb = (255, 138, 76)
+            else:
+                accent_rgb = raw_accent
             shadow_rgb = (0, 0, 0, 180) if is_dark_scrim else (255, 255, 255, 190)
 
             pad_x = int(out_w * 0.065)

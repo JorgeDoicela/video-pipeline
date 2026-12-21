@@ -558,8 +558,9 @@ def _materialize_video_clip_segments(
 ) -> StoryboardSpec:
     """Pre-recorta subclips sincronizados para escenas `video_clip` con `sync_to_scene` o `clip_start`."""
     import hashlib
-    import shutil
     import subprocess
+
+    from video_pipeline.audio.silence import _resolve_media_bin
 
     needs_cut = any(
         sc.component == "video_clip"
@@ -572,7 +573,7 @@ def _materialize_video_clip_segments(
     if not needs_cut:
         return storyboard
 
-    ffmpeg_bin = shutil.which("ffmpeg") or "ffmpeg"
+    ffmpeg_bin = _resolve_media_bin("ffmpeg")
     seg_dir = project_dir / "assets" / "videos"
     seg_dir.mkdir(parents=True, exist_ok=True)
     updated_scenes: list[SceneSpec] = []

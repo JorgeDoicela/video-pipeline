@@ -121,6 +121,24 @@ def test_reframe_crop_geometry_and_skin_center_detection() -> None:
     assert 0.68 <= est_x <= 0.82
 
 
+def test_reframe_rembg_method_uses_internal_onnx_processor(monkeypatch) -> None:
+    arr = np.full((120, 200, 3), 18, dtype=np.uint8)
+    img = Image.fromarray(arr, mode="RGB")
+
+    def fake_onnx_mask(pil_img, model_name="isnet-general-use"):
+        mask = np.zeros((pil_img.height, pil_img.width), dtype=np.uint8)
+        mask[10:70, 30:70] = 255  # sujeto centrado en x ~ 50 / 200 = 0.25
+        return mask
+
+    monkeypatch.setattr(
+        "video_pipeline.integrations.image.reframe.compute_alpha_mask_onnx",
+        fake_onnx_mask,
+    )
+    est_x = estimate_subject_center_x(img, method="rembg")
+    assert est_x is not None
+    assert 0.22 <= est_x <= 0.28
+
+
 def test_auto_storyboard_talking_head_mode_validates_cleanly(tmp_path: Path) -> None:
     import json
 

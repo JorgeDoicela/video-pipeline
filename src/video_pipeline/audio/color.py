@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import shutil
 import subprocess
 from pathlib import Path
+
+from video_pipeline.audio.silence import _resolve_media_bin
 
 COLOR_PRESETS: dict[str, str] = {
     "natural_punch": "eq=contrast=1.06:brightness=0.01:saturation=1.10,unsharp=3:3:0.35:3:3:0.0",
@@ -82,7 +83,7 @@ def apply_color_grade(
     dst = Path(output_file)
     dst.parent.mkdir(parents=True, exist_ok=True)
 
-    ffmpeg_bin = shutil.which("ffmpeg") or "ffmpeg"
+    ffmpeg_bin = _resolve_media_bin("ffmpeg")
     cmd = [
         ffmpeg_bin,
         "-hide_banner",

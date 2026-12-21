@@ -158,11 +158,20 @@ def handle_cut(args: argparse.Namespace) -> None:
         import shutil
 
         from video_pipeline.audio.color import apply_color_grade
+        from video_pipeline.audio.silence import has_video_stream
 
         out_path = Path(args.output)
+        if not has_video_stream(str(out_path)):
+            raise ValueError(
+                f"No se puede aplicar --color-grade/--lut a un archivo sin pista de video: '{out_path}'."
+            )
         tmp_graded = out_path.with_name(f"_graded_{out_path.name}")
-        apply_color_grade(out_path, tmp_graded, preset=args.color_grade, lut_path=args.lut)
-        shutil.move(str(tmp_graded), str(out_path))
+        try:
+            apply_color_grade(out_path, tmp_graded, preset=args.color_grade, lut_path=args.lut)
+            shutil.move(str(tmp_graded), str(out_path))
+        finally:
+            if tmp_graded.exists():
+                tmp_graded.unlink()
         print(f"[Color] Gradación aplicada -> {out_path}")
 
 
@@ -205,7 +214,7 @@ def handle_captions(args: argparse.Namespace) -> None:
 
                 sb_loaded = align_storyboard_to_transcript(load_storyboard(sb_file), t_data)
                 scene_schemes = extract_scene_color_schemes(sb_loaded) or None
-            except Exception:
+            except (OSError, ValueError, KeyError, json.JSONDecodeError):
                 scene_schemes = None
     h_code, g_code = generate_html_and_gsap(
         grps,
