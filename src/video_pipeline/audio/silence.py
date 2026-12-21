@@ -206,7 +206,18 @@ def cut_and_concat(
             conv_cmd.extend(["-vn", "-c:a", "pcm_s16le", str(out_path)])
         else:
             conv_cmd.extend(["-c:a", "aac", "-b:a", "192k", str(out_path)])
-        subprocess.run(conv_cmd, check=True)
+        conv_res = subprocess.run(
+            conv_cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if conv_res.returncode != 0:
+            raise subprocess.CalledProcessError(
+                conv_res.returncode, conv_cmd, stderr=conv_res.stderr
+            )
         return
 
     video_present = has_video_stream(input_file) if include_video is None else include_video
@@ -252,5 +263,14 @@ def cut_and_concat(
             cmd.extend(["-c:a", "aac", "-b:a", "192k", str(out_path)])
 
         print(f"[FFmpeg] Ensamblando medio sin silencios ({len(keep_intervals)} tomas útiles)...")
-        subprocess.run(cmd, check=True)
+        cut_res = subprocess.run(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if cut_res.returncode != 0:
+            raise subprocess.CalledProcessError(cut_res.returncode, cmd, stderr=cut_res.stderr)
     print(f"[FFmpeg] Medio exportado con éxito a: {out_path.resolve()}")

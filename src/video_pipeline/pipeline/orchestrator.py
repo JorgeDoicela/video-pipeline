@@ -316,19 +316,39 @@ def produce_pipeline(
     print("\n--> [Paso 4/5] Generando e inyectando subtítulos cinéticos en HTML/GSAP...")
     transcript_data = load_transcript(transcript_path)
     words = extract_word_list(transcript_data)
+
+    # Pre-alinear storyboard con la transcripción antes de los subtítulos para que
+    # `extract_scene_color_schemes` reciba los intervalos exactos resueltos por `cue_word`.
+    aligned_sb = None
+    if preloaded_sb is not None:
+        sb_pre = preloaded_sb
+        if profile_obj:
+            sb_updates: dict[str, object] = {}
+            if not sb_pre.brand and profile_obj.brand:
+                sb_updates["brand"] = profile_obj.brand
+            if not sb_pre.category and profile_obj.category:
+                sb_updates["category"] = profile_obj.category
+            if sb_pre.postfx is None and profile_obj.postfx:
+                from video_pipeline.scenes.postfx import parse_postfx_spec
+
+                sb_updates["postfx"] = parse_postfx_spec(profile_obj.postfx)
+            if sb_updates:
+                sb_pre = replace(sb_pre, **sb_updates)
+        aligned_sb = align_storyboard_to_transcript(
+            sb_pre, transcript_data, total_duration=cut_dur if cut_dur > 0 else None
+        )
+
     effective_wpg = (
         effective_wpg_arg
         if effective_wpg_arg is not None
-        else (preloaded_sb.words_per_group if preloaded_sb and preloaded_sb.words_per_group else 6)
+        else (aligned_sb.words_per_group if aligned_sb and aligned_sb.words_per_group else 6)
     )
-    emphasis_words = preloaded_sb.emphasis_words if preloaded_sb else None
+    emphasis_words = aligned_sb.emphasis_words if aligned_sb else None
     if words:
         groups = group_words(words, words_per_group=effective_wpg, pause_threshold=0.4)
         export_srt(groups, project_dir / "subtitles.srt")
         export_vtt(groups, project_dir / "subtitles.vtt")
-        scene_schemes = (
-            extract_scene_color_schemes(preloaded_sb) if preloaded_sb is not None else None
-        )
+        scene_schemes = extract_scene_color_schemes(aligned_sb) if aligned_sb is not None else None
         html_code, gsap_code = generate_html_and_gsap(
             groups,
             caption_style=resolved_caption_style,
@@ -364,22 +384,25 @@ def produce_pipeline(
         )
     if effective_sb_path is not None:
         print(f"\n--> [Storyboard] Sincronizando escenas y audio ({effective_sb_path.name})...")
-        sb = preloaded_sb if preloaded_sb is not None else load_storyboard(effective_sb_path)
-        if profile_obj:
-            sb_updates: dict[str, object] = {}
-            if not sb.brand and profile_obj.brand:
-                sb_updates["brand"] = profile_obj.brand
-            if not sb.category and profile_obj.category:
-                sb_updates["category"] = profile_obj.category
-            if sb.postfx is None and profile_obj.postfx:
-                from video_pipeline.scenes.postfx import parse_postfx_spec
+        if aligned_sb is not None:
+            sb = aligned_sb
+        else:
+            sb = load_storyboard(effective_sb_path)
+            if profile_obj:
+                sb_updates = {}
+                if not sb.brand and profile_obj.brand:
+                    sb_updates["brand"] = profile_obj.brand
+                if not sb.category and profile_obj.category:
+                    sb_updates["category"] = profile_obj.category
+                if sb.postfx is None and profile_obj.postfx:
+                    from video_pipeline.scenes.postfx import parse_postfx_spec
 
-                sb_updates["postfx"] = parse_postfx_spec(profile_obj.postfx)
-            if sb_updates:
-                sb = replace(sb, **sb_updates)
-        sb = align_storyboard_to_transcript(
-            sb, transcript_data, total_duration=cut_dur if cut_dur > 0 else None
-        )
+                    sb_updates["postfx"] = parse_postfx_spec(profile_obj.postfx)
+                if sb_updates:
+                    sb = replace(sb, **sb_updates)
+            sb = align_storyboard_to_transcript(
+                sb, transcript_data, total_duration=cut_dur if cut_dur > 0 else None
+            )
         inject_storyboard_into_html(project_dir / "index.html", sb)
         events = [] if skip_sfx else extract_sfx_events(sb, include_sub_events=True)
         effective_music = effective_music_arg or sb.music

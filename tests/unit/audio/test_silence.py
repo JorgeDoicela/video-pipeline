@@ -2,6 +2,8 @@
 Pruebas unitarias para el algoritmo de recorte y cálculo de intervalos de silencio.
 """
 
+import subprocess
+
 from video_pipeline.audio.silence import build_concat_filter, compute_keep_intervals, cut_and_concat
 
 
@@ -78,9 +80,10 @@ def test_cut_and_concat_empty_intervals_respects_format(tmp_path, monkeypatch):
     dst_conv = tmp_path / "conv.wav"
     captured_cmds: list[list[str]] = []
 
-    def fake_run(cmd, check=True):
+    def fake_run(cmd, **kwargs):
         captured_cmds.append(cmd)
         dst_conv.write_bytes(b"RIFFconverted")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
 
     monkeypatch.setattr("video_pipeline.audio.silence._resolve_media_bin", lambda name: name)
     monkeypatch.setattr("video_pipeline.audio.silence.subprocess.run", fake_run)

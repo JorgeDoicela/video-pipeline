@@ -154,11 +154,13 @@ def handle_captions(args: argparse.Namespace) -> None:
         if sb_file.is_file():
             try:
                 from video_pipeline.scenes.compiler import (
+                    align_storyboard_to_transcript,
                     extract_scene_color_schemes,
                     load_storyboard,
                 )
 
-                scene_schemes = extract_scene_color_schemes(load_storyboard(sb_file)) or None
+                sb_loaded = align_storyboard_to_transcript(load_storyboard(sb_file), t_data)
+                scene_schemes = extract_scene_color_schemes(sb_loaded) or None
             except Exception:
                 scene_schemes = None
     h_code, g_code = generate_html_and_gsap(

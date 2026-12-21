@@ -194,3 +194,89 @@ const tl = gsap.timeline({ paused: true });
     sub_a = (tmp_path / "compositions" / "sc_a.html").read_text(encoding="utf-8")
     assert 'data-composition-id="sc_a"' in sub_a
     assert 'window.__timelines["sc_a"] = tl;' in sub_a
+
+
+def test_validator_file_warns_on_unknown_scene_and_overlay_keys(tmp_path: Path) -> None:
+    import json
+
+    from video_pipeline.scenes.validator import validate_storyboard_file
+
+    sb_file = tmp_path / "storyboard.json"
+    sb_file.write_text(
+        json.dumps(
+            {
+                "title": "Unknown Keys",
+                "duration": 5.0,
+                "scenes": [
+                    {
+                        "id": "s1",
+                        "start": 0.0,
+                        "end": 5.0,
+                        "duration": 5.0,
+                        "component": "retro_hero",
+                        "overlays": [
+                            {
+                                "type": "callout_tag",
+                                "position": "top_right",
+                                "text": "Mal anidado",
+                            }
+                        ],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    report = validate_storyboard_file(sb_file)
+    assert report.valid
+    warn_fields = {w.field for w in report.warnings}
+    assert "duration" in warn_fields
+    assert "overlays[0].text" in warn_fields
+
+
+def test_adaptive_captions_align_with_cue_word_scene_themes() -> None:
+    from video_pipeline.scenes.compiler import align_storyboard_to_transcript
+
+    sb = StoryboardSpec(
+        title="Cue Align",
+        duration=10.0,
+        scenes=[
+            SceneSpec(
+                id="s1",
+                start=0.0,
+                end=2.5,
+                headline="",
+                component="retro_hero",
+                theme="editorial_bright",
+            ),
+            SceneSpec(
+                id="s2",
+                start=2.5,
+                end=5.0,
+                cue_word="oscuro",
+                headline="",
+                component="dossier_stamp",
+                theme="dark_violet",
+            ),
+        ],
+    )
+    transcript = {
+        "segments": [
+            {
+                "words": [
+                    {"word": "inicio", "start": 0.5, "end": 1.0},
+                    {"word": "oscuro", "start": 6.0, "end": 6.8},
+                    {"word": "final", "start": 7.5, "end": 8.5},
+                ]
+            }
+        ]
+    }
+    aligned = align_storyboard_to_transcript(sb, transcript, total_duration=10.0)
+    schemes = extract_scene_color_schemes(aligned)
+    groups = [
+        [{"word": "inicio", "start": 0.5, "end": 1.0}],
+        [{"word": "final", "start": 7.5, "end": 8.5}],
+    ]
+    cap_html, _ = generate_html_and_gsap(groups, scene_schemes=schemes)
+    assert 'id="cg_0" class="caption-phrase caption-on-light"' in cap_html
+    assert 'id="cg_1" class="caption-phrase caption-on-dark"' in cap_html

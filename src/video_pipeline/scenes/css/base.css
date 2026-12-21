@@ -307,18 +307,20 @@
         z-index: 1;
       }
       .caption-phrase.caption-on-dark .word {
-        color: rgba(248, 250, 252, 0.82);
+        color: rgba(248, 250, 252, 0.88);
         text-shadow: 0 4px 20px rgba(0, 0, 0, 0.92);
       }
-      .caption-phrase.caption-on-dark .word.active {
-        color: #ff6b2b;
+      .caption-phrase.caption-on-dark .word.active,
+      .caption-phrase.caption-on-dark .word.word-emphasis.active {
+        color: #ff8a4c;
         opacity: 1;
       }
       .caption-phrase.caption-on-light .word {
-        color: rgba(22, 22, 24, 0.78);
+        color: rgba(22, 22, 24, 0.84);
         text-shadow: 0 2px 10px rgba(255, 255, 255, 0.92);
       }
-      .caption-phrase.caption-on-light .word.active {
+      .caption-phrase.caption-on-light .word.active,
+      .caption-phrase.caption-on-light .word.word-emphasis.active {
         color: #a53409;
         opacity: 1;
       }

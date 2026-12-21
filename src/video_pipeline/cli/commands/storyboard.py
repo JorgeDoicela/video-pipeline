@@ -42,6 +42,14 @@ def handle_storyboard(args: argparse.Namespace) -> None:
 
     html_path = p_dir / "index.html"
     sb = load_storyboard(spec_path)
+    transcript_file = p_dir / "transcript.json"
+    if transcript_file.is_file() and any(s.cue_word for s in sb.scenes):
+        from video_pipeline.captions.sync import load_transcript
+        from video_pipeline.scenes.compiler import align_storyboard_to_transcript
+
+        sb = align_storyboard_to_transcript(
+            sb, load_transcript(transcript_file), total_duration=sb.duration
+        )
     if args.snap_to_beats:
         beat_source = resolve_music_source(args.music or sb.music, project_dir=p_dir)
         if beat_source is None and args.audio and Path(args.audio).is_file():

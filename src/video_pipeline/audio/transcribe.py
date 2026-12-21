@@ -162,7 +162,7 @@ def transcribe(
     hotwords: str | None = None,
     replacements: dict[str, str] | None = None,
     script_path: str | Path | None = None,
-):
+) -> dict[str, Any]:
     input_file = Path(audio_path)
     if not input_file.exists():
         raise FileNotFoundError(f"El archivo de entrada '{audio_path}' no existe.")
@@ -239,3 +239,4 @@ def transcribe(
 
     print(f"[Whisper] Éxito: {len(data['segments'])} segmentos, {word_count} palabras transcritas.")
     print(f"[Whisper] Guardado en: {out_file.resolve()}")
+    return data

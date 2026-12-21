@@ -348,12 +348,79 @@ def validate_storyboard(
     return ValidationReport(errors=tuple(errors), warnings=tuple(warnings))
 
 
+_KNOWN_SCENE_KEYS = frozenset(
+    {
+        "id",
+        "start",
+        "end",
+        "cue_word",
+        "headline",
+        "badge",
+        "component",
+        "props",
+        "transition",
+        "sfx",
+        "accent",
+        "atmosphere",
+        "theme",
+        "camera",
+        "overlays",
+    }
+)
+_KNOWN_OVERLAY_KEYS = frozenset({"type", "position", "start_offset", "duration", "accent", "props"})
+
+
 def validate_storyboard_file(
     path: Path,
     *,
     project_dir: Path | None = None,
 ) -> ValidationReport:
-    """Carga un `storyboard.json` y ejecuta la validación estática completa."""
+    """Carga un `storyboard.json` y ejecuta la validación estática completa (incluyendo claves desconocidas)."""
+    import json
+
+    raw_warnings: list[ValidationIssue] = []
+    raw_data = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(raw_data, dict) and isinstance(raw_data.get("scenes"), list):
+        for idx, raw_scene in enumerate(raw_data["scenes"]):
+            if not isinstance(raw_scene, dict):
+                continue
+            sid = str(raw_scene.get("id") or f"scene_{idx + 1}")
+            for key in raw_scene:
+                if key not in _KNOWN_SCENE_KEYS:
+                    hint = " Usa 'end' en lugar de 'duration'." if key == "duration" else ""
+                    raw_warnings.append(
+                        ValidationIssue(
+                            "warning",
+                            sid,
+                            key,
+                            f"Clave desconocida '{key}' en escena '{sid}' (será ignorada).{hint}",
+                        )
+                    )
+            raw_overlays = raw_scene.get("overlays")
+            if isinstance(raw_overlays, list):
+                for ov_idx, raw_ov in enumerate(raw_overlays):
+                    if not isinstance(raw_ov, dict):
+                        continue
+                    for ov_key in raw_ov:
+                        if ov_key not in _KNOWN_OVERLAY_KEYS:
+                            raw_warnings.append(
+                                ValidationIssue(
+                                    "warning",
+                                    sid,
+                                    f"overlays[{ov_idx}].{ov_key}",
+                                    (
+                                        f"Clave desconocida '{ov_key}' en overlay[{ov_idx}]; "
+                                        f"¿quisiste anidarla dentro de 'props'?"
+                                    ),
+                                )
+                            )
+
     spec = load_storyboard(path)
     effective_project = project_dir if project_dir is not None else path.parent
-    return validate_storyboard(spec, project_dir=effective_project)
+    report = validate_storyboard(spec, project_dir=effective_project)
+    if not raw_warnings:
+        return report
+    return ValidationReport(
+        errors=report.errors,
+        warnings=tuple([*report.warnings, *raw_warnings]),
+    )
