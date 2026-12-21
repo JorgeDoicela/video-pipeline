@@ -64,6 +64,10 @@ uv run --no-sync video-pipeline transcribe -i mi_voz.wav -o projects/<slug>/tran
 # Producir video multi-escena (o con --profile tech_short --dated)
 uv run --no-sync video-pipeline produce -i mi_voz.wav -p mi-video -t explainer_scenes_9_16 -d cinematic -s dark_violet --storyboard guion.json --script turns.json --replace lidis=Redis --ambient-bed --auto-render
 
+# Flujo Creator Pro a cámara (1 comando: auto-reencuadre 16:9->9:16, color grading/LUT, corte de tomas repetidas y storyboard talking_head)
+uv run --no-sync video-pipeline produce -i mi_camara_16_9.mp4 -p mi-reel -t explainer_scenes_9_16 -d editorial -s dark_violet --reframe 9:16 --color-grade natural_punch --dedupe-takes --auto-storyboard --storyboard-mode talking_head --voice-polish --auto-render
+uv run --no-sync video-pipeline image reframe -i mi_camara_16_9.mp4 -o vertical.mp4 --aspect 9:16 --method skin
+
 # Cambiar estilo sin perder escenas ni subtítulos
 uv run --no-sync video-pipeline style projects/<slug> -d editorial -s paper_warm --layout standard --motion minimal
 

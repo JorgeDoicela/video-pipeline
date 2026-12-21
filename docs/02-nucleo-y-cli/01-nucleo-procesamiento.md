@@ -311,6 +311,17 @@ El paquete [integrations/genai/](../../src/video_pipeline/integrations/genai/) e
 > [!NOTE]
 > Los cuatro comandos de generacion (`image`, `video`, `tts`, `music`) aceptan `-p/--project`, `--channel`, `--output-dir` y `-o/--output` (ademas de respetar `VIDEO_PIPELINE_WORKSPACE`) para aislar todos los activos generados fuera del repositorio motor.
 
+### 5.7. Suite Creator Pro para Grabaciones a Cámara (`takes.py`, `color.py`, `reframe.py`, `auto_storyboard.py`)
+
+Para grabaciones talking-head donde el presentador permanece en pantalla, el pipeline integra 4 utilidades 100% locales combinables desde `video-pipeline produce`, `cut` e `image`:
+
+| Capacidad | Módulo | Flags CLI | Descripción técnica |
+| :--- | :--- | :--- | :--- |
+| Corte de tomas repetidas | `audio/takes.py` | `--dedupe-takes` (`produce`, `cut --transcript`) | Agrupa cláusulas en `transcript.json`, detecta falsas partidas (`false_start_prefix`) y repeticiones (`repeated_take`) y conserva la última toma limpia con `cut_and_concat`. |
+| Corrección de color y LUT | `audio/color.py` | `--color-grade {natural_punch,warm_editorial,cool_tech,cinema_clean}`, `--lut <archivo.cube>` | Aplica filtros calibrados FFmpeg (`eq`, `colorbalance`, `unsharp`) y/o tablas 3D `.cube` (`lut3d`) preservando el stream de audio sin re-codificar. |
+| Auto-reencuadre de rostro | `integrations/image/reframe.py` | `image reframe`, `--reframe {9:16,16:9,1:1,4:5}` + `--reframe-method {skin,rembg,center}` | Muestrea fotogramas, estima la mediana horizontal del rostro/sujeto (YCbCr rápido o máscara ONNX `rembg`) y recorta sin jitter al aspecto destino. |
+| Auto-storyboard talking-head | `scenes/auto_storyboard.py` | `--auto-storyboard --storyboard-mode talking_head` | Genera automáticamente una secuencia híbrida alrededor del presentador (`video_clip` full-bleed, PiP con `panel_mode="timeline"\|"terminal"`, `rec_hud`, overlays y lip-sync `sync_to_scene`). |
+
 ---
 
 ## 6. Enlaces Relacionados

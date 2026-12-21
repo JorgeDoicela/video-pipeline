@@ -51,6 +51,12 @@ def handle_produce(args: argparse.Namespace) -> None:
         dated=args.dated,
         device=args.device,
         allow_check_warnings=args.allow_check_warnings,
+        dedupe_takes=args.dedupe_takes,
+        color_grade=args.color_grade,
+        lut_path=args.lut,
+        reframe_aspect=args.reframe,
+        reframe_method=args.reframe_method,
+        storyboard_mode=args.storyboard_mode,
     )
 
 
@@ -107,6 +113,40 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         "--auto-storyboard",
         action="store_true",
         help="Generar storyboard.json automáticamente a partir de transcript.json",
+    )
+    p_produce.add_argument(
+        "--storyboard-mode",
+        default="graphics",
+        choices=["graphics", "talking_head"],
+        help="Modo para --auto-storyboard: 'graphics' (gráficos) o 'talking_head' (edición alrededor del presentador)",
+    )
+    p_produce.add_argument(
+        "--dedupe-takes",
+        action="store_true",
+        help="Detectar y recortar automáticamente tomas repetidas / falsas partidas conservando la última toma limpia",
+    )
+    p_produce.add_argument(
+        "--color-grade",
+        default=None,
+        choices=["natural_punch", "warm_editorial", "cool_tech", "cinema_clean"],
+        help="Aplicar preset calibrado de corrección de color FFmpeg al video de entrada",
+    )
+    p_produce.add_argument(
+        "--lut",
+        default=None,
+        help="Ruta a un archivo LUT .cube para gradación de color en FFmpeg",
+    )
+    p_produce.add_argument(
+        "--reframe",
+        default=None,
+        choices=["9:16", "16:9", "1:1", "4:5"],
+        help="Auto-reencuadrar el video fuente al aspecto indicado centrándose en el presentador",
+    )
+    p_produce.add_argument(
+        "--reframe-method",
+        default="skin",
+        choices=["skin", "rembg", "center"],
+        help="Método de detección de sujeto para --reframe (defecto: skin)",
     )
     p_produce.add_argument(
         "--prompt",

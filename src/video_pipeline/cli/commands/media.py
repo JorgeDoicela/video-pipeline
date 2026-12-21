@@ -49,6 +49,27 @@ def register_cut_arguments(parser: argparse.ArgumentParser) -> None:
         default=0.45,
         help="Duración mínima de pausa a recortar en segundos (por defecto 0.45)",
     )
+    parser.add_argument(
+        "--dedupe-takes",
+        action="store_true",
+        help="Detectar y eliminar tomas repetidas usando --transcript",
+    )
+    parser.add_argument(
+        "--transcript",
+        default=None,
+        help="Ruta a transcript.json requerida cuando se usa --dedupe-takes",
+    )
+    parser.add_argument(
+        "--color-grade",
+        default=None,
+        choices=["natural_punch", "warm_editorial", "cool_tech", "cinema_clean"],
+        help="Aplicar preset calibrado de corrección de color FFmpeg al archivo resultante",
+    )
+    parser.add_argument(
+        "--lut",
+        default=None,
+        help="Ruta a un archivo LUT .cube para gradación de color FFmpeg",
+    )
 
 
 def register_transcribe_arguments(parser: argparse.ArgumentParser) -> None:
@@ -116,10 +137,33 @@ def register_captions_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def handle_cut(args: argparse.Namespace) -> None:
-    dur = get_media_duration(args.input)
-    sil = detect_silence(args.input, args.noise_db, args.min_silence)
-    keep = compute_keep_intervals(dur, sil)
-    cut_and_concat(args.input, args.output, keep)
+    if getattr(args, "dedupe_takes", False):
+        if not getattr(args, "transcript", None):
+            raise ValueError("--dedupe-takes requiere --transcript <transcript.json>.")
+        from video_pipeline.audio.takes import dedupe_media_takes
+
+        tr_data = load_transcript(Path(args.transcript))
+        res = dedupe_media_takes(args.input, args.output, tr_data)
+        print(
+            f"[Takes] {len(res.dropped_takes)} toma(s) repetida(s) descartada(s) "
+            f"({res.original_duration:.2f}s -> {res.kept_duration:.2f}s) -> {args.output}"
+        )
+    else:
+        dur = get_media_duration(args.input)
+        sil = detect_silence(args.input, args.noise_db, args.min_silence)
+        keep = compute_keep_intervals(dur, sil)
+        cut_and_concat(args.input, args.output, keep)
+
+    if getattr(args, "color_grade", None) or getattr(args, "lut", None):
+        import shutil
+
+        from video_pipeline.audio.color import apply_color_grade
+
+        out_path = Path(args.output)
+        tmp_graded = out_path.with_name(f"_graded_{out_path.name}")
+        apply_color_grade(out_path, tmp_graded, preset=args.color_grade, lut_path=args.lut)
+        shutil.move(str(tmp_graded), str(out_path))
+        print(f"[Color] Gradación aplicada -> {out_path}")
 
 
 def handle_transcribe(args: argparse.Namespace) -> None:

@@ -129,6 +129,12 @@ def produce_pipeline(
     dated: bool = False,
     device: str = "cpu",
     allow_check_warnings: bool = False,
+    dedupe_takes: bool = False,
+    color_grade: str | None = None,
+    lut_path: str | Path | None = None,
+    reframe_aspect: str | None = None,
+    reframe_method: str = "skin",
+    storyboard_mode: str = "graphics",
 ) -> Path:
     """Ejecuta la tubería de producción completa de extremo a extremo."""
     start_time = time.time()
@@ -274,6 +280,33 @@ def produce_pipeline(
         keep_intervals = compute_keep_intervals(total_dur, silences)
         cut_and_concat(str(input_path), str(cut_video_path), keep_intervals)
 
+    # 2b. Auto-reencuadre inteligente (ej. 16:9 -> 9:16) y corrección de color / LUT en video
+    if not is_audio_only and reframe_aspect:
+        from video_pipeline.integrations.image.reframe import reframe_video
+
+        tmp_reframe = project_dir / "_cut_reframed.mp4"
+        print(
+            f"\n--> [Reframe] Reencuadrando video a {reframe_aspect} (method={reframe_method})..."
+        )
+        rf_res = reframe_video(
+            cut_video_path,
+            tmp_reframe,
+            target_aspect=reframe_aspect,
+            method=reframe_method,
+        )
+        shutil.move(str(tmp_reframe), str(cut_video_path))
+        print(
+            f"[Reframe] Crop {rf_res.crop_w}x{rf_res.crop_h} (x={rf_res.crop_x}, focus_x={rf_res.focus_x_norm:.2f})"
+        )
+
+    if not is_audio_only and (color_grade or lut_path):
+        from video_pipeline.audio.color import apply_color_grade
+
+        tmp_graded = project_dir / "_cut_graded.mp4"
+        print(f"\n--> [Color] Aplicando gradación (preset={color_grade}, lut={lut_path})...")
+        apply_color_grade(cut_video_path, tmp_graded, preset=color_grade, lut_path=lut_path)
+        shutil.move(str(tmp_graded), str(cut_video_path))
+
     cut_dur = get_media_duration(str(cut_video_path))
     if cut_dur > 0:
         update_composition_duration(project_dir / "index.html", cut_dur)
@@ -281,7 +314,7 @@ def produce_pipeline(
     # 3. Transcripción con Whisper (Timestamps palabra por palabra)
     transcript_path = project_dir / "transcript.json"
     print(f"\n--> [Paso 3/5] Transcribiendo audio con faster-whisper (device={device})...")
-    transcribe(
+    tr_initial = transcribe(
         audio_path=str(cut_video_path),
         output_path=str(transcript_path),
         model_size=effective_whisper_model,
@@ -290,8 +323,54 @@ def produce_pipeline(
         initial_prompt=effective_prompt,
         hotwords=effective_hotwords,
         replacements=merged_replacements or None,
-        script_path=script_path,
+        script_path=None if dedupe_takes else script_path,
     )
+
+    if dedupe_takes:
+        from video_pipeline.audio.takes import dedupe_media_takes
+
+        tmp_deduped = project_dir / f"_cut_deduped{cut_video_path.suffix}"
+        dedupe_res = dedupe_media_takes(
+            str(cut_video_path),
+            str(tmp_deduped),
+            tr_initial,
+        )
+        if dedupe_res.dropped_takes:
+            shutil.move(str(tmp_deduped), str(cut_video_path))
+            cut_dur = get_media_duration(str(cut_video_path))
+            if cut_dur > 0:
+                update_composition_duration(project_dir / "index.html", cut_dur)
+            print(
+                f"[Takes] {len(dedupe_res.dropped_takes)} toma(s) repetida(s) eliminada(s) "
+                f"({dedupe_res.original_duration:.2f}s -> {cut_dur:.2f}s). Re-transcribiendo corte limpio..."
+            )
+            transcribe(
+                audio_path=str(cut_video_path),
+                output_path=str(transcript_path),
+                model_size=effective_whisper_model,
+                language=effective_language,
+                device=device,
+                initial_prompt=effective_prompt,
+                hotwords=effective_hotwords,
+                replacements=merged_replacements or None,
+                script_path=script_path,
+            )
+        else:
+            if tmp_deduped.exists():
+                tmp_deduped.unlink()
+            if script_path:
+                transcribe(
+                    audio_path=str(cut_video_path),
+                    output_path=str(transcript_path),
+                    model_size=effective_whisper_model,
+                    language=effective_language,
+                    device=device,
+                    initial_prompt=effective_prompt,
+                    hotwords=effective_hotwords,
+                    replacements=merged_replacements or None,
+                    script_path=script_path,
+                )
+            print("[Takes] Sin tomas repetidas detectadas; pista preservada.")
 
     # Pre-resolución de storyboard para heredar ritmo y palabras de énfasis en subtítulos
     effective_sb_path: Path | None = None
@@ -307,7 +386,7 @@ def produce_pipeline(
             effective_sb_path = dest_sb
         else:
             effective_sb_path = src_sb
-    elif (project_dir / "storyboard.json").exists():
+    elif not auto_storyboard and (project_dir / "storyboard.json").exists():
         effective_sb_path = project_dir / "storyboard.json"
     if effective_sb_path is not None and effective_sb_path.exists():
         preloaded_sb = load_storyboard(effective_sb_path)
@@ -377,6 +456,7 @@ def produce_pipeline(
             transcript_data,
             title=title or project_name,
             aspect_ratio=detected_aspect,
+            mode=storyboard_mode,
         )
         effective_sb_path = project_dir / "storyboard.json"
         effective_sb_path.write_text(

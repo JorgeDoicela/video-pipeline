@@ -257,6 +257,32 @@ def register_image_subparsers(
         help="Ignorar caché SHA-256 y reprocesar el video completo",
     )
 
+    # 6. Subcomando: reframe
+    p_reframe = sub.add_parser(
+        "reframe",
+        help="Auto-reencuadrar video (ej. 16:9 -> 9:16) centrado en el presentador",
+    )
+    p_reframe.add_argument("-i", "--input", required=True, help="Video fuente (.mp4, .mov)")
+    p_reframe.add_argument("-o", "--output", required=True, help="Video reencuadrado de salida")
+    p_reframe.add_argument(
+        "--aspect",
+        default="9:16",
+        choices=["9:16", "16:9", "1:1", "4:5"],
+        help="Relación de aspecto destino (defecto: 9:16)",
+    )
+    p_reframe.add_argument(
+        "--method",
+        default="skin",
+        choices=["skin", "rembg", "center"],
+        help="Detección de encuadre: skin (rápido), rembg (máscara IA ONNX) o center",
+    )
+    p_reframe.add_argument(
+        "--samples",
+        type=int,
+        default=7,
+        help="Fotogramas muestreados para calcular el centro estable del rostro (defecto: 7)",
+    )
+
 
 def dispatch_image_action(
     args: argparse.Namespace,
@@ -338,6 +364,20 @@ def dispatch_image_action(
             output_path=args.output,
             config=cfg,
             force=args.force,
+        )
+    elif img_act == "reframe":
+        from video_pipeline.integrations.image.reframe import reframe_video
+
+        res = reframe_video(
+            input_file=args.input,
+            output_file=args.output,
+            target_aspect=args.aspect,
+            method=args.method,
+            sample_count=args.samples,
+        )
+        print(
+            f"[Reframe] {res.source_width}x{res.source_height} -> crop {res.crop_w}x{res.crop_h} "
+            f"(x={res.crop_x}, focus_x={res.focus_x_norm:.2f}, method={res.method}) -> {res.output_path}"
         )
 
 

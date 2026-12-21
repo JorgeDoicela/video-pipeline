@@ -30,6 +30,12 @@ from video_pipeline.integrations.image.processor import (
     save_image,
     trim_transparent_or_solid_borders,
 )
+from video_pipeline.integrations.image.reframe import (
+    ReframeResult,
+    compute_reframe_crop,
+    estimate_subject_center_x,
+    reframe_video,
+)
 from video_pipeline.integrations.image.video_matting import (
     VALID_MATTE_CODECS,
     VALID_MATTE_METHODS,
@@ -72,13 +78,17 @@ __all__ = [
     "compute_alpha_mask_onnx",
     "compute_matte_cache_key",
     "compute_output_dimensions",
+    "compute_reframe_crop",
     "crop_and_resize_image",
     "ensure_onnx_rembg_model",
+    "estimate_subject_center_x",
     "extract_video_frame",
     "load_image",
     "matte_video_clip",
     "probe_video_stream",
     "process_image_pipeline",
+    "ReframeResult",
+    "reframe_video",
     "remove_background_color_key",
     "remove_background_onnx",
     "save_image",

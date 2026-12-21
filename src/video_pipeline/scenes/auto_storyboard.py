@@ -192,23 +192,194 @@ def _select_component_for_text(text: str, index: int) -> tuple[str, dict[str, An
     return cycle[index % len(cycle)]
 
 
+def _build_talking_head_scene(
+    scene_id: str,
+    start: float,
+    end: float,
+    text: str,
+    index: int,
+    *,
+    video_src: str = "cut.mp4",
+) -> dict[str, Any]:
+    """Construye una escena híbrida alrededor del presentador con lip-sync exacto (`sync_to_scene`)."""
+    low = text.lower()
+    words = [w.strip(".,;:¡!¿?") for w in text.split() if w.strip(".,;:¡!¿?")]
+    headline = " ".join(words[:4]).upper() or "PUNTO CLAVE"
+    num_match = re.search(r"\b(\d+(?:[.,]\d+)?)\s*(%|ms|s|x|k|gb|mb)?\b", low)
+
+    if index == 0:
+        return {
+            "id": scene_id,
+            "start": start,
+            "end": end,
+            "headline": "",
+            "component": "video_clip",
+            "transition": "cut",
+            "sfx": "none",
+            "props": {
+                "src": video_src,
+                "layout_mode": "full",
+                "sync_to_scene": True,
+                "muted": True,
+            },
+        }
+
+    if any(
+        k in low
+        for k in (
+            "código",
+            "codigo",
+            "terminal",
+            "comando",
+            "claude",
+            "ia ",
+            "prompt",
+            "skill",
+            "whisper",
+            "script",
+        )
+    ):
+        short_cmd = " ".join(words[:4]).lower()
+        return {
+            "id": scene_id,
+            "start": start,
+            "end": end,
+            "headline": "",
+            "component": "video_clip",
+            "transition": "slide_up",
+            "sfx": "pop",
+            "props": {
+                "src": video_src,
+                "layout_mode": "pip",
+                "panel_mode": "terminal",
+                "rec_hud": True,
+                "terminal_title": "Flujo Local",
+                "command": f"> /{short_cmd[:28]}",
+                "sync_to_scene": True,
+                "muted": True,
+            },
+        }
+
+    if num_match is not None:
+        raw_num = num_match.group(1).replace(",", ".")
+        try:
+            target_val = float(raw_num)
+        except ValueError:
+            target_val = 100.0
+        suffix = (num_match.group(2) or "").upper()
+        return {
+            "id": scene_id,
+            "start": start,
+            "end": end,
+            "headline": "",
+            "component": "video_clip",
+            "transition": "zoom_in",
+            "sfx": "pop",
+            "props": {
+                "src": video_src,
+                "layout_mode": "full",
+                "rec_hud": True,
+                "sync_to_scene": True,
+                "muted": True,
+            },
+            "overlays": [
+                {
+                    "type": "callout_tag",
+                    "position": "top_left",
+                    "start_offset": 0.25,
+                    "props": {"text": headline[:22], "subtext": "DATO CLAVE"},
+                },
+                {
+                    "type": "counter_hud",
+                    "position": "top_right",
+                    "start_offset": 0.45,
+                    "props": {
+                        "from_value": 0,
+                        "to_value": target_val,
+                        "suffix": suffix,
+                        "label": "IMPACTO",
+                    },
+                },
+            ],
+        }
+
+    if index % 2 == 1:
+        return {
+            "id": scene_id,
+            "start": start,
+            "end": end,
+            "headline": "",
+            "component": "video_clip",
+            "transition": "zoom_in",
+            "sfx": "whoosh",
+            "props": {
+                "src": video_src,
+                "layout_mode": "pip",
+                "panel_mode": "timeline",
+                "track_label": headline[:24],
+                "sync_to_scene": True,
+                "muted": True,
+            },
+        }
+
+    return {
+        "id": scene_id,
+        "start": start,
+        "end": end,
+        "headline": "",
+        "component": "video_clip",
+        "transition": "zoom_in",
+        "sfx": "pop",
+        "props": {
+            "src": video_src,
+            "layout_mode": "full",
+            "rec_hud": True,
+            "sync_to_scene": True,
+            "muted": True,
+        },
+        "overlays": [
+            {
+                "type": "callout_tag",
+                "position": "top_left",
+                "start_offset": 0.25,
+                "props": {"text": headline[:22], "subtext": "EN CAMARA"},
+            }
+        ],
+    }
+
+
 def build_storyboard_from_transcript(
     transcript: dict[str, Any],
     title: str = "Explainer",
     aspect_ratio: str = "9:16",
     atmosphere: str = "clean",
+    mode: str = "graphics",
 ) -> dict[str, Any]:
     """
     Genera automáticamente una estructura storyboard.json moderna en modo `full_bleed` a partir
-    de segmentos reales de Whisper, priorizando componentes de alto impacto visual sin marcos
-    de diapositiva ni encabezados redundantes.
+    de segmentos reales de Whisper. Soporta `mode="graphics"` (gráficos puros) y
+    `mode="talking_head"` (edición híbrida manteniendo al presentador en pantalla con lip-sync).
     """
     segments = transcript.get("segments", [])
     total_dur = float(transcript.get("duration", 0.0))
     safe_atmos = atmosphere if atmosphere in VALID_ATMOSPHERES else "clean"
+    safe_mode = mode if mode in {"graphics", "talking_head"} else "graphics"
 
     if not segments:
         dur = total_dur if total_dur > 0 else 5.0
+        if safe_mode == "talking_head":
+            return {
+                "title": title,
+                "duration": round(dur, 2),
+                "aspect_ratio": aspect_ratio,
+                "atmosphere": safe_atmos,
+                "presentation": "full_bleed",
+                "caption_position": "bottom",
+                "film_grain": False,
+                "voice_polish": True,
+                "words_per_group": 4,
+                "scenes": [_build_talking_head_scene("scene_1", 0.0, round(dur, 2), title, 0)],
+            }
         title_a, title_b = _split_hero_lines(title)
         return {
             "title": title,
@@ -268,6 +439,11 @@ def build_storyboard_from_transcript(
         if c_end <= c_start:
             c_end = round(c_start + 1.0, 3)
         full_text = " ".join(chunk["texts"]).strip()
+
+        if safe_mode == "talking_head":
+            scenes.append(_build_talking_head_scene(f"scene_{i + 1}", c_start, c_end, full_text, i))
+            continue
+
         words = full_text.split()
         headline = " ".join(words[:5]) + ("..." if len(words) > 5 else "")
         comp, props, sfx_name = _select_component_for_text(full_text, i)
@@ -294,7 +470,8 @@ def build_storyboard_from_transcript(
         "aspect_ratio": aspect_ratio,
         "atmosphere": safe_atmos,
         "presentation": "full_bleed",
-        "film_grain": True,
+        "caption_position": "bottom" if safe_mode == "talking_head" else "hero_top",
+        "film_grain": safe_mode != "talking_head",
         "voice_polish": True,
         "words_per_group": 4,
         "scenes": scenes,

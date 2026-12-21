@@ -360,6 +360,7 @@ _KNOWN_SCENE_KEYS = frozenset(
         "props",
         "transition",
         "sfx",
+        "sfx_volume",
         "accent",
         "atmosphere",
         "theme",

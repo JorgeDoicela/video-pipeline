@@ -178,14 +178,14 @@ video-pipeline/
 │   ├── cli/               # Bootstrap Command Registry (app.py, output.py con --json/--quiet) y 14 módulos de dominio en commands/ (20 subcomandos)
 │   ├── domain/            # runtime.py (raíz dinámica `find_repo_root()`), paths.py (cascada de assets), profiles.py e history.py
 │   ├── pipeline/          # orchestrator.py (producción end-to-end) y scaffold.py (creación desde plantillas)
-│   ├── audio/             # silence.py (FFmpeg), transcribe.py (faster-whisper), sfx.py (síntesis WAV) y mix.py (ducking + voice-polish)
+│   ├── audio/             # silence.py (FFmpeg), takes.py (corte de tomas repetidas), color.py (presets + LUT .cube), transcribe.py (faster-whisper), sfx.py (síntesis WAV) y mix.py (ducking + voice-polish)
 │   ├── captions/          # sync.py (subtítulos cinéticos GSAP, cortes por puntuación, SRT/VTT)
 │   ├── design/            # catalog/ (models, systems, themes, variants), renderer.py (inline + CSS externo) y facade.py (sistema 3x3)
-│   ├── scenes/            # Motor multi-escena: models.py, overlays.py, schemas.py, validator.py, compiler.py, preflight.py, asset_sync.py, js/ (pipeline-3d.js, pipeline-camera.js, pipeline-ide.js, pipeline-fx.js), css/ y 42 componentes
-│   ├── integrations/      # assets/, blender/ (EEVEE + caché SHA-256), image/ (ONNX + video_matting VP9/ProRes), manim/ (7 presets) y genai/ (Gemini API opcional + cache.py SHA-256)
-│   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10), packager.py, preview.py (contact sheet FFmpeg) y analyze.py (análisis forense)
+│   ├── scenes/            # Motor multi-escena: models.py, overlays.py, schemas.py, validator.py, compiler.py, auto_storyboard.py (graphics y talking_head), preflight.py, asset_sync.py, js/, css/ y 42 componentes
+│   ├── integrations/      # assets/, blender/ (EEVEE + caché SHA-256), image/ (ONNX + video_matting VP9/ProRes + reframe 16:9->9:16), manim/ (7 presets) y genai/ (Gemini API opcional + cache.py SHA-256)
+│   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10), packager.py, preview.py (contact sheet FFmpeg), thumbnail.py (portadas) y analyze.py (análisis forense)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean, documentary_3d, agency_reel)
-├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 311 tests)
+├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 319 tests)
 │   ├── integration/       # Gobernanza arquitectónica (test_architecture.py), contrato de 11 plantillas (test_templates_contract.py) y baseline golden (test_refactor_baseline.py)
 │   └── unit/              # Pruebas unitarias 1:1 por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code
