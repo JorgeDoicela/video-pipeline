@@ -447,11 +447,11 @@ def _render_video_clip(
             )
         else:
             gsap_lines.append(
-                f'tl.fromTo("#{scene_id}_vid_frame", {{ opacity: 0, scale: 0.96 }}, {{ opacity: 1, scale: 1, duration: 0.38, ease: "power2.out" }}, {t_in:.3f});'
+                f'tl.fromTo("#{scene_id}_vid_frame", {{ scale: 0.98 }}, {{ scale: 1, duration: 0.34, ease: "power2.out", immediateRender: false }}, {start:.3f});'
             )
         if caption_block:
             gsap_lines.append(
-                f'tl.fromTo("#{scene_id}_vid_overlay", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.36, ease: "power2.out" }}, {t_in + 0.16:.3f});'
+                f'tl.fromTo("#{scene_id}_vid_overlay", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.36, ease: "power2.out", immediateRender: false }}, {t_in + 0.16:.3f});'
             )
     elif layout_mode == "pip":
         if panel_mode == "timeline":
@@ -550,11 +550,11 @@ def _render_video_clip(
         else:
             gsap_lines.insert(
                 0,
-                f'tl.fromTo("#{scene_id}_vid_frame", {{ opacity: 0, y: 24, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power2.out" }}, {t_in:.3f});',
+                f'tl.fromTo("#{scene_id}_vid_frame", {{ y: 18, scale: 0.96 }}, {{ y: 0, scale: 1, duration: 0.36, ease: "power2.out", immediateRender: false }}, {start:.3f});',
             )
         gsap_lines.insert(
             1,
-            f'tl.fromTo("#{scene_id}_vid_panel", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.38, ease: "power2.out" }}, {t_in + 0.10:.3f});',
+            f'tl.fromTo("#{scene_id}_vid_panel", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.36, ease: "power2.out", immediateRender: false }}, {t_in + 0.08:.3f});',
         )
     else:
         meta_block = (
@@ -576,11 +576,11 @@ def _render_video_clip(
             )
         else:
             gsap_lines.append(
-                f'tl.fromTo("#{scene_id}_vid_frame", {{ opacity: 0, y: 28, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power2.out" }}, {t_in:.3f});'
+                f'tl.fromTo("#{scene_id}_vid_frame", {{ y: 20, scale: 0.96 }}, {{ y: 0, scale: 1, duration: 0.38, ease: "power2.out", immediateRender: false }}, {start:.3f});'
             )
         if meta_block:
             gsap_lines.append(
-                f'tl.fromTo("#{scene_id}_vid_meta", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.34, ease: "power2.out" }}, {t_in + 0.16:.3f});'
+                f'tl.fromTo("#{scene_id}_vid_meta", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.34, ease: "power2.out", immediateRender: false }}, {t_in + 0.16:.3f});'
             )
 
     return markup, "\n".join(gsap_lines)
