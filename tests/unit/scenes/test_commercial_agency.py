@@ -18,7 +18,7 @@ def test_editorial_bright_theme_and_agency_reel_profile() -> None:
     theme = styles.get_theme("editorial_bright")
     assert theme.color_scheme == "light"
     assert theme.bg == "#ebe5d9"
-    assert theme.accent_primary == "#c93f0b"
+    assert theme.accent_primary == "#a53409"
 
     prof = load_profile("agency_reel")
     assert prof.style == "editorial_bright"

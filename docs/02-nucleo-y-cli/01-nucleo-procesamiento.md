@@ -197,10 +197,11 @@ El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap l
 | `transcribe` | `audio/transcribe.py` + `audio/align.py` | Transcribe con `faster-whisper` (`int8`), alineación contra guion (`--script`) y reemplazos de vocabulario técnico. |
 | `captions` | `captions/sync.py` | Agrupa palabras, inyecta subtítulos cinéticos HTML/GSAP y exporta SRT/VTT. |
 | `style` | `design/facade.py` | Lista catálogo (`--list`), inspecciona (`--inspect`) o conmuta diseño 3 niveles (`-d`, `-s`, `--layout`, `--motion`, `--set`) en `<style>` inline o `styles/design.css`. |
-| `storyboard` | `scenes/` + `audio/mix.py` | Valida (`--validate`), compila `storyboard.json` en `index.html`/`styles/scenes.css` y mezcla voz, SFX y música con ducking. |
+| `storyboard` | `scenes/` + `audio/mix.py` | Valida (`--validate`), compila `storyboard.json` en `index.html`/`styles/scenes.css` (o `compositions/*.html` con `--split-compositions`), alinea cortes al beat (`--snap-to-beats`), soporta `theme` por escena y mezcla voz, SFX y música con duración exacta (`apad`/`atrim`). |
 | `mix` | `audio/mix.py` | Mezcla declarativa desde `audio_mix.json` (voz con polish opcional, música con *sidechain ducking*, eventos SFX con `adelay` en ms y `loudnorm` `-14 LUFS`). |
 | `catalog` | `scenes/schemas.py` | Introspección compacta (`catalog [--json]` y `catalog describe <comp...> [--json]`) de plantillas, diseños, 10 transiciones, SFX y esquemas tipados de los 42 componentes. |
 | `preview-sheet` | `export/preview.py` | Genera una hoja de contacto (`preview_sheet.jpg`) desde proyecto o `--mp4` directo con `--timestamps` y sello `--stamp` (`t=X.XXs`) en grid FFmpeg `tile`. |
+| `thumbnail` | `export/thumbnail.py` | Genera portadas limpias (`16:9`, `9:16`, `1:1`) desde el fotograma `--at` con la paleta del proyecto y recorte ONNX opcional (`--cutout`). |
 | `analyze` | `export/analyze.py` | Análisis forense integral de un video de referencia en un solo paso (`ffprobe` JSON, extracción `audio.wav`, `beats.json`, `transcript.json` Whisper, `contact_sheet.jpg` y `analysis.json`). |
 | `sfx` | `audio/sfx.py` | Verifica o regenera (`--force`) los 15 SFX WAV y 6 camas musicales semilla en `assets/`. |
 | `beats` | `audio/beats.py` | Analiza BPM, rejilla de beats y onsets de un audio o video de forma local (`beats.json`). |

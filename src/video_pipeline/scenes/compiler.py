@@ -124,6 +124,7 @@ def load_storyboard(path: Path) -> StoryboardSpec:
                 cue_word=str(item["cue_word"]).strip() if item.get("cue_word") else None,
                 accent=str(item["accent"]).strip() if item.get("accent") else None,
                 atmosphere=str(sc_atmos) if sc_atmos else None,
+                theme=str(item["theme"]).strip() if item.get("theme") else None,
                 overlays=overlays,
                 camera=parse_camera_spec(item.get("camera")),
             )
@@ -357,6 +358,36 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
 
         accent_css = _resolve_accent_css(scene.accent)
         style_extra = f" --scene-accent: {accent_css};" if accent_css else ""
+        theme_attr = ""
+        scene_bg_html = ""
+        if scene.theme:
+            from video_pipeline.design.catalog.themes import THEMES
+
+            sc_theme = THEMES.get(scene.theme)
+            if sc_theme is not None:
+                theme_attr = f' data-scene-theme="{html.escape(sc_theme.slug, quote=True)}"'
+                style_extra += (
+                    f" --bg: {sc_theme.bg};"
+                    f" --bg-gradient: {sc_theme.bg_gradient};"
+                    f" --surface: {sc_theme.surface};"
+                    f" --surface-elevated: {sc_theme.surface_elevated};"
+                    f" --border: {sc_theme.border};"
+                    f" --border-strong: {sc_theme.border_strong};"
+                    f" --shadow: {sc_theme.shadow};"
+                    f" --text-primary: {sc_theme.text_primary};"
+                    f" --text-secondary: {sc_theme.text_secondary};"
+                    f" --text-muted: {sc_theme.text_muted};"
+                    f" --accent-primary: {sc_theme.accent_primary};"
+                    f" --accent-secondary: {sc_theme.accent_secondary};"
+                    f" --accent-tertiary: {sc_theme.accent_tertiary};"
+                    f" --accent-warning: {sc_theme.accent_warning};"
+                    f" --accent-danger: {sc_theme.accent_danger};"
+                    f" color: {sc_theme.text_primary};"
+                )
+                scene_bg_html = (
+                    f'<div class="scene-bg" aria-hidden="true" data-layout-ignore '
+                    f'style="background: {sc_theme.bg_gradient}, {sc_theme.bg};"></div>'
+                )
         is_opening_scene = idx == 0 and scene.start <= 0.01
         initial_style = (
             f"opacity: 1; display: flex;{style_extra}"
@@ -366,7 +397,8 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
 
         overlays_block = f"  {overlays_html}" if overlays_html else ""
         html_parts.append(
-            f'<section id="{scene.id}" class="scene-node" style="{initial_style}">'
+            f'<section id="{scene.id}" class="scene-node"{theme_attr} style="{initial_style}">'
+            f"{scene_bg_html}"
             f"  {header_block}"
             f'  <div class="scene-body">{comp_html}</div>'
             f"{overlays_block}"
@@ -375,11 +407,11 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
 
         if is_opening_scene:
             if scene.transition == "slide_up":
-                entry_from = "{ opacity: 1, y: 18 }"
-                entry_to = '{ opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }'
+                entry_from = "{ y: 18 }"
+                entry_to = '{ y: 0, duration: 0.35, ease: "power3.out" }'
             else:
-                entry_from = "{ opacity: 1, scale: 0.96 }"
-                entry_to = '{ opacity: 1, scale: 1, duration: 0.38, ease: "power3.out" }'
+                entry_from = "{ scale: 0.96 }"
+                entry_to = '{ scale: 1, duration: 0.38, ease: "power3.out" }'
         elif scene.transition == "zoom_in":
             entry_from = "{ opacity: 0, scale: 0.90 }"
             entry_to = '{ opacity: 1, scale: 1, duration: 0.28, ease: "power3.out" }'
@@ -468,7 +500,64 @@ def _set_root_attr(content: str, attr: str, value: str) -> str:
     return re.sub(r'<div\b[^>]*\bdata-composition-id="main"[^>]*>', _repl, content, count=1)
 
 
-def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> None:
+def export_scene_subcompositions(project_dir: Path, storyboard: StoryboardSpec) -> list[Path]:
+    """
+    Exporta cada escena del storyboard como una sub-composición HyperFrames independiente
+    en `<project_dir>/compositions/<scene_id>.html` con timeline relativo desde `t=0.00s`.
+    """
+    comp_dir = project_dir / "compositions"
+    comp_dir.mkdir(parents=True, exist_ok=True)
+    target_w, target_h = ASPECT_DIMENSIONS.get(storyboard.aspect_ratio, (1080, 1920))
+
+    written: list[Path] = []
+    for scene in storyboard.scenes:
+        rel_scene = replace(scene, start=0.0, end=scene.duration)
+        sub_sb = replace(
+            storyboard,
+            duration=scene.duration,
+            brand=None,
+            category=None,
+            scenes=[rel_scene],
+        )
+        sc_html, sc_gsap = build_storyboard_html_and_gsap(sub_sb, project_dir=project_dir)
+        sub_doc = (
+            "<!DOCTYPE html>\n"
+            '<html lang="es">\n'
+            "  <head>\n"
+            '    <meta charset="UTF-8" />\n'
+            f'    <meta name="viewport" content="width={target_w}, height={target_h}" />\n'
+            '    <link rel="stylesheet" href="../styles/design.css" />\n'
+            '    <link rel="stylesheet" href="../styles/scenes.css" />\n'
+            '    <script src="../assets/vendor/gsap.min.js"></script>\n'
+            "  </head>\n"
+            "  <body>\n"
+            f'    <div id="root" data-composition-id="{scene.id}" data-start="0" '
+            f'data-duration="{scene.duration:.2f}" data-width="{target_w}" data-height="{target_h}" '
+            f'data-presentation="{storyboard.presentation}">\n'
+            f"      {sc_html}\n"
+            "    </div>\n"
+            "    <script>\n"
+            "      const tl = gsap.timeline({ paused: true });\n"
+            f"      window.__timelines = window.__timelines || {{}};\n"
+            f'      window.__timelines["{scene.id}"] = tl;\n'
+            f"      {sc_gsap}\n"
+            "      tl.seek(0);\n"
+            "    </script>\n"
+            "  </body>\n"
+            "</html>\n"
+        )
+        out_file = comp_dir / f"{scene.id}.html"
+        out_file.write_text(sub_doc, encoding="utf-8")
+        written.append(out_file)
+    return written
+
+
+def inject_storyboard_into_html(
+    html_path: Path,
+    storyboard: StoryboardSpec,
+    *,
+    split_compositions: bool = False,
+) -> None:
     """Inyecta de forma idempotente CSS de componentes, escenas HTML y coreografía GSAP en index.html."""
     if not html_path.exists():
         raise FileNotFoundError(f"No se encontró el archivo HTML: {html_path}")
@@ -483,9 +572,26 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
     _sync_motion_path_plugin(html_path.parent, used_components)
     _sync_gsap_core_if_available(html_path.parent)
     extra_vendor_scripts = _sync_pipeline_js_runtimes(html_path.parent, storyboard)
-    scenes_html, scenes_gsap = build_storyboard_html_and_gsap(
-        storyboard, project_dir=html_path.parent
-    )
+    if split_compositions:
+        export_scene_subcompositions(html_path.parent, storyboard)
+        slot_lines = ["<!-- @scenes:start -->", '<div id="scenes-stage">']
+        for sc in storyboard.scenes:
+            slot_lines.append(
+                f'  <div id="slot_{sc.id}" class="scene-slot" '
+                f'data-composition-src="./compositions/{sc.id}.html" '
+                f'data-start="{sc.start:.2f}" data-duration="{sc.duration:.2f}"></div>'
+            )
+        slot_lines.extend(["</div>", "<!-- @scenes:end -->"])
+        scenes_html = "\n".join(slot_lines)
+        scenes_gsap = (
+            "// @scenes-gsap:start\n"
+            f'tl.fromTo("#progress-bar", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {storyboard.duration:.3f}, ease: "none" }}, 0);\n'
+            "// @scenes-gsap:end"
+        )
+    else:
+        scenes_html, scenes_gsap = build_storyboard_html_and_gsap(
+            storyboard, project_dir=html_path.parent
+        )
     scenes_css = build_scenes_css(used_components=used_components)
     content = html_path.read_text(encoding="utf-8")
 
@@ -570,6 +676,62 @@ def inject_storyboard_into_html(html_path: Path, storyboard: StoryboardSpec) -> 
     )
 
     html_path.write_text(content, encoding="utf-8")
+
+
+def snap_storyboard_to_beats(
+    storyboard: StoryboardSpec,
+    beats: list[float] | tuple[float, ...],
+    *,
+    max_shift: float = 0.35,
+    min_scene_duration: float = 0.6,
+) -> StoryboardSpec:
+    """
+    Ajusta los cortes internos entre escenas contiguas al beat musical más cercano dentro de
+    `±max_shift` segundos. Respeta las escenas que ya declaran `cue_word`, mantiene la primera
+    escena en su `start` original y conserva la duración total del storyboard intacta.
+    """
+    if len(storyboard.scenes) < 2 or not beats or max_shift <= 0:
+        return storyboard
+
+    sorted_beats = sorted(float(b) for b in beats if b >= 0.0)
+    if not sorted_beats:
+        return storyboard
+
+    updated = list(storyboard.scenes)
+    for idx in range(1, len(updated)):
+        prev_sc = updated[idx - 1]
+        cur_sc = updated[idx]
+        if cur_sc.cue_word:
+            continue
+        # Solo ajustar fronteras contiguas
+        if abs(prev_sc.end - cur_sc.start) > 0.05:
+            continue
+
+        boundary = cur_sc.start
+        nearest = min(sorted_beats, key=lambda b: abs(b - boundary))
+        if abs(nearest - boundary) > max_shift:
+            continue
+        if (nearest - prev_sc.start) < min_scene_duration:
+            continue
+        if (cur_sc.end - nearest) < min_scene_duration:
+            continue
+
+        snapped = round(nearest, 3)
+        updated[idx - 1] = replace(prev_sc, end=snapped)
+        updated[idx] = replace(cur_sc, start=snapped)
+
+    return replace(storyboard, scenes=updated)
+
+
+def extract_scene_color_schemes(storyboard: StoryboardSpec) -> list[tuple[float, float, str]]:
+    """Devuelve rangos `(start, end, 'dark'|'light')` para escenas que declaran `theme` propio."""
+    from video_pipeline.design.catalog.themes import THEMES
+
+    schemes: list[tuple[float, float, str]] = []
+    for scene in storyboard.scenes:
+        if scene.theme and scene.theme in THEMES:
+            schemes.append((scene.start, scene.end, THEMES[scene.theme].color_scheme))
+    return schemes
 
 
 def attach_audio_track_to_html(html_path: Path, audio_filename: str, duration: float) -> None:

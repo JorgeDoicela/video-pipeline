@@ -156,10 +156,24 @@ def export_vtt(groups: list[list[dict]], output_path: Path) -> None:
     print(f"[Captions] Subtítulos WebVTT exportados a: {output_path.resolve()}")
 
 
+def resolve_caption_color_scheme(
+    midpoint: float,
+    scene_schemes: list[tuple[float, float, str]] | None,
+) -> str | None:
+    """Devuelve `'dark'` o `'light'` si `midpoint` cae dentro de una escena con tema propio."""
+    if not scene_schemes:
+        return None
+    for s_start, s_end, scheme in scene_schemes:
+        if s_start <= midpoint <= s_end and scheme in {"dark", "light"}:
+            return scheme
+    return None
+
+
 def generate_html_and_gsap(
     groups: list[list[dict]],
     caption_style: str = DEFAULT_CAPTION_STYLE,
     emphasis_words: list[str] | set[str] | None = None,
+    scene_schemes: list[tuple[float, float, str]] | None = None,
 ) -> tuple[str, str]:
     """
     Genera el bloque HTML de subtítulos agrupados y el código JavaScript para la línea de tiempo GSAP.
@@ -189,9 +203,11 @@ def generate_html_and_gsap(
         g_end = group[-1]["end"]
         group_id = f"cg_{g_idx}"
 
-        # Grupo contenedor en HTML oculto por defecto
+        # Grupo contenedor en HTML oculto por defecto (con contraste adaptativo si la escena declara tema)
+        scheme = resolve_caption_color_scheme((g_start + g_end) / 2.0, scene_schemes)
+        phrase_cls = f"caption-phrase caption-on-{scheme}" if scheme else "caption-phrase"
         html_parts.append(
-            f'  <div id="{group_id}" class="caption-phrase" style="opacity: 0; display: none;">'
+            f'  <div id="{group_id}" class="{phrase_cls}" style="opacity: 0; display: none;">'
         )
 
         word_classes: list[str] = []

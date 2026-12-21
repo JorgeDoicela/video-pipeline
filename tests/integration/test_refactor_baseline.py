@@ -32,6 +32,7 @@ EXPECTED_CLI_COMMANDS = (
     "storyboard",
     "catalog",
     "preview-sheet",
+    "thumbnail",
     "assets",
     "blender",
     "image",
@@ -93,30 +94,30 @@ EXPECTED_COMPONENTS = (
 GOLDEN_STORYBOARD_HASHES = {
     "explainer_scenes_9_16": {
         "html": "55761832cd33a16b91cb72c945863751aa09718cf21540f099ae68fc263a9d7a",
-        "gsap": "f474e0bfb58c34511461be2fbe21cdfcc4771e3215a8c291ea2e9bc787a1c4cf",
-        "css": "9301166c423bee77ccf302141f405540795c9ed8241d6635d1811a3eca14e9ea",
+        "gsap": "f80a84b0c4b262c3f387a74f41af8daa77438fa56c82aed6fd1e8d97d01b01d5",
+        "css": "de3c3ad66d2c15129b822fdbaed289049239e8aa3ae1e8f56bc7382a24a2e604",
     },
     "explainer_scenes_16_9": {
         "html": "a365600cc24995a29be794b7e6ca43bcb9c3578693aa2d68c8badefcb1e0d094",
-        "gsap": "870fa7c0806c43da367bc0991ca1292761b89423a053084170dba189848d8fca",
-        "css": "8e35424af388ebb41a099f0e0497d92ca9c23e8e61033e54cb91ffcdae458d08",
+        "gsap": "dc384650c67bda3d8e4a49ddd8ffd0db6b2d63885634c7b1b05c98a1991bc592",
+        "css": "a0fe7921921d867160a16e90f6c991ea69b9a9519bb6d3e3c3edb9be497500b1",
     },
 }
 
-GOLDEN_ALL_SCENES_CSS_HASH = "ac0c09c9d23cb3c14a4c4cc899e77440dbcfc30bc1d48beacbfa5e2c2805b7ba"
+GOLDEN_ALL_SCENES_CSS_HASH = "be7571313a31b0c885ed8d9640b3baadbd199802d71f550902414181d8fba0c5"
 
 GOLDEN_STYLE_HASHES = {
     "cinematic:clean_light": "c3df49ea4134a7a75a6c886b256b83ee13aa81748ce8421e6aa2d35a259ccfa5",
     "cinematic:dark_violet": "35a270ae31b9f4671eee5dd83fa45e5bcba6cd2758b250bc5fcf54809696865d",
-    "cinematic:editorial_bright": "2e140abd989a6d04a4d1e63abd077dadc506453ec0d41522e4662c5ca666ceb8",
+    "cinematic:editorial_bright": "9dbc9977a368e675ab9a924a15e028f923aa3d3933fe379445b97cb3d9e795d0",
     "cinematic:paper_warm": "f101421bf76877e632ecdd84829f94cf2854f904d623bcd951baa2d5705de22d",
     "clean:clean_light": "16802774cac702aee316add4b5f96ffcc2bc8a00d471fe72c39f89e92b8a8ca7",
     "clean:dark_violet": "0c17a6f68ef334ed5f30d255ce158d4a75180303c87f7a5db7d87b7a69079c03",
-    "clean:editorial_bright": "6d5ed4c0a0f96a970fc04cd886102e367ae00cb67433a98876f834f3e512761b",
+    "clean:editorial_bright": "a3c001a52b381b3e42ae09baecba776a34f1410678d6d8c272b58bb2aebede41",
     "clean:paper_warm": "4ac70a129210cb545744c9db5d864e4a2cdc9e5c20fd09239182c091f3e9ac65",
     "editorial:clean_light": "702e381ef12d02a80ffa7729f8ad2d5a330f122b13956486923d2dd45c132ffa",
     "editorial:dark_violet": "f327d5d242d775b170f4898e8af123bcfce491a13e50aee2c0e685135c85204f",
-    "editorial:editorial_bright": "f49ceec1d94533c52c5817afd4591fa0bd2ddd3c956bd06e19962cd0a1327aac",
+    "editorial:editorial_bright": "20f183f9d6345b94f085c3651339999c3292eef98da5a2287497c2304b8561c0",
     "editorial:paper_warm": "e6de517895e8a4955a87e15aff912c1889038323b0ef8342f03bcaa134753f11",
 }
 

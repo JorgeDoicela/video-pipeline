@@ -1,4 +1,4 @@
-"""Motor Multi-Escena (Storyboard) y Librería de 32 Componentes Narrativos."""
+"""Motor Multi-Escena (Storyboard) y Librería de 42 Componentes Narrativos."""
 
 from __future__ import annotations
 
@@ -16,9 +16,12 @@ from video_pipeline.scenes.compiler import (
     align_storyboard_to_transcript,
     attach_audio_track_to_html,
     build_storyboard_html_and_gsap,
+    export_scene_subcompositions,
+    extract_scene_color_schemes,
     extract_sfx_events,
     inject_storyboard_into_html,
     load_storyboard,
+    snap_storyboard_to_beats,
 )
 from video_pipeline.scenes.components import COMPONENT_REGISTRY, _resolve_manim_clip_filename
 from video_pipeline.scenes.css import (
@@ -88,12 +91,15 @@ __all__ = [
     "build_storyboard_from_transcript",
     "build_storyboard_html_and_gsap",
     "describe_components",
+    "export_scene_subcompositions",
+    "extract_scene_color_schemes",
     "extract_sfx_events",
     "get_component_schema",
     "inject_storyboard_into_html",
     "list_component_summaries",
     "load_storyboard",
     "render_scene_overlays",
+    "snap_storyboard_to_beats",
     "validate_storyboard",
     "validate_storyboard_file",
 ]

@@ -21,12 +21,19 @@ from video_pipeline.export.stems import (
     _has_audio_stream,
     _run_ffmpeg,
 )
+from video_pipeline.export.thumbnail import (
+    THUMBNAIL_PRESETS,
+    ThumbnailResult,
+    generate_thumbnail,
+)
 
 __all__ = [
     "ExportedClip",
     "ExportedStem",
     "NleExportResult",
     "PreviewSheetResult",
+    "THUMBNAIL_PRESETS",
+    "ThumbnailResult",
     "TimelineSegment",
     "_cut_video_segment",
     "_export_audio_stems",
@@ -37,6 +44,7 @@ __all__ = [
     "build_layer_html",
     "export_nle_package",
     "generate_preview_sheet",
+    "generate_thumbnail",
     "parse_cuts_argument",
     "read_composition_meta",
     "resolve_timeline_segments",

@@ -44,6 +44,7 @@ from video_pipeline.scenes import (
     align_storyboard_to_transcript,
     attach_audio_track_to_html,
     build_storyboard_from_transcript,
+    extract_scene_color_schemes,
     extract_sfx_events,
     inject_storyboard_into_html,
     load_storyboard,
@@ -325,10 +326,14 @@ def produce_pipeline(
         groups = group_words(words, words_per_group=effective_wpg, pause_threshold=0.4)
         export_srt(groups, project_dir / "subtitles.srt")
         export_vtt(groups, project_dir / "subtitles.vtt")
+        scene_schemes = (
+            extract_scene_color_schemes(preloaded_sb) if preloaded_sb is not None else None
+        )
         html_code, gsap_code = generate_html_and_gsap(
             groups,
             caption_style=resolved_caption_style,
             emphasis_words=emphasis_words,
+            scene_schemes=scene_schemes or None,
         )
         inject_into_html(
             project_dir / "index.html",

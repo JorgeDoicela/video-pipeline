@@ -126,11 +126,12 @@ El sistema cuenta con **11 plantillas esenciales** (`-t`, 100% offline con `gsap
 | Tarea | Comando | Descripcion Tecnica |
 | :--- | :--- | :--- |
 | **Pipeline Completo** | `uv run video-pipeline produce -i <raw> -p <slug> -t <tpl> -d <diseño> -s <estilo> --auto-render` | Ejecuta corte (audio o video), transcripción, diseño macro, subtitulado, storyboard (`--storyboard` o `--auto-storyboard`), mezcla SFX, auditoría y renderizado. |
-| **Compilar / Validar Storyboard** | `uv run --no-sync video-pipeline storyboard <slug> [--validate] [--mix-sfx]` | Valida esquema de componentes/props (`--validate`), compila `storyboard.json` en `index.html` (y `styles/scenes.css`) y mezcla SFX + voz opcional (`--audio`) en `audio_mix.wav`. |
+| **Compilar / Validar Storyboard** | `uv run --no-sync video-pipeline storyboard <slug> [--validate] [--mix-sfx] [--snap-to-beats] [--split-compositions]` | Valida esquema (`--validate`), compila `storyboard.json` en `index.html` (o sub-composiciones `compositions/*.html` con `--split-compositions`), alinea cortes al beat (`--snap-to-beats`), soporta `theme` por escena y mezcla audio exacto (`apad`/`atrim`) en `audio_mix.wav`. |
 | **Introspección Compacta** | `uv run --no-sync video-pipeline catalog [describe <comp...>] [--json]` | Lista en formato compacto plantillas, diseños, temas, aspectos, 10 transiciones, presets `postfx`, cámara, presets Blender, SFX y los 42 componentes con esquema tipado de `props`. |
 | **Análisis Forense de Referencia** | `uv run --no-sync video-pipeline analyze -i <video.mp4> -o <dir> [--count 12]` | Unifica en un solo paso inspección `ffprobe` JSON, extracción WAV, `beats.json`, transcripción Whisper (`transcript.json`), hoja de contacto etiquetada (`contact_sheet.jpg`) y `analysis.json`. |
 | **Análisis de Beats (Local)** | `uv run --no-sync video-pipeline beats -i <audio> [-o beats.json]` | Extrae BPM, rejilla de beats, onsets y curva de energía RMS 100% local con PyAV + NumPy para sincronización rítmica. |
 | **Hoja de Contacto Visual** | `uv run --no-sync video-pipeline preview-sheet <slug> [--count 4] [--cols 2]` | Genera una única imagen grid (`preview_sheet.jpg`) con fotogramas clave vía FFmpeg para revisión visual rápida. |
+| **Miniatura / Portada** | `uv run --no-sync video-pipeline thumbnail <slug> [--aspect 16:9\|9:16] [--title ...] [--cutout]` | Genera una portada lista para publicar (`thumbnail_16_9.png` / `thumbnail_9_16.png`) con la paleta del proyecto, recorte ONNX opcional (`--cutout`) y tipografía limpia. |
 | **Salida Máquina (`--json`)** | `uv run --no-sync video-pipeline --json <subcomando> ...` | Flag global (`--json` / `--quiet`) que guarda logs verbosos en `<proyecto>/.logs/` (con redacción de secretos) y emite un único JSON compacto por stdout. |
 | **Gestor de Assets CC0** | `uv run video-pipeline assets <list\|seed-icons\|icon\|map\|audio\|model\|seed-models> ...` | Descarga iconos SVG (Iconify), compila mapas reales (Natural Earth GeoJSON), normaliza audio CC0 o importa/valida modelos 3D glTF/GLB en `assets/`. |
 | **Procesador de Imágenes y Video Matting** | `uv run video-pipeline image <rembg\|crop\|convert\|frame\|matte-video> ...` | Elimina el fondo en imágenes (IA local ONNX `rmbg-1.4`/`birefnet-lite`/`isnet` o color), recorta, convierte, extrae fotogramas y genera rotoscopia de video con canal alfa (`WebM VP9 yuva420p` / `ProRes 4444`, EMA adaptativo y caché SHA-256). |
@@ -152,7 +153,7 @@ El sistema cuenta con **11 plantillas esenciales** (`-t`, 100% offline con `gsap
 | **SFX y Camas Semilla** | `uv run video-pipeline sfx [--force]` | Verifica o regenera los 15 efectos WAV y 3 camas musicales procedurales en `assets/`. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
 | **Renderizado MP4** | `uv run video-pipeline render <slug> [-o <out.mp4>]` | Compila la escena web a video MP4 utilizando aceleracion GPU y registra el evento en `catalog.jsonl`. |
-| **Suite de Tests** | `uv run --no-sync --extra dev pytest tests` | Ejecuta las 301 pruebas automatizadas (unitarias 1:1 por dominio, CLI, video matting, `subject_depth`, componentes comerciales, motor Blender EEVEE, overlays/full_bleed, StaticGuard modular, analizador `analyze`, esquemas/validador, seguridad/hardening, gobernanza arquitectónica, contrato de las 11 plantillas y golden baselines). |
+| **Suite de Tests** | `uv run --no-sync --extra dev pytest tests` | Ejecuta las 311 pruebas automatizadas (unitarias 1:1 por dominio, CLI, video matting, `subject_depth`, componentes comerciales, temas por escena/subtítulos adaptativos, snap-to-beats, `thumbnail`, motor Blender EEVEE, overlays/full_bleed, StaticGuard modular, analizador `analyze`, esquemas/validador, seguridad/hardening, gobernanza arquitectónica, contrato de las 11 plantillas y golden baselines). |
 | **Auditoria Python** | `uv run --extra dev ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
@@ -184,7 +185,7 @@ video-pipeline/
 │   ├── integrations/      # assets/, blender/ (EEVEE + caché SHA-256), image/ (ONNX + video_matting VP9/ProRes), manim/ (7 presets) y genai/ (Gemini API opcional + cache.py SHA-256)
 │   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10), packager.py, preview.py (contact sheet FFmpeg) y analyze.py (análisis forense)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean, documentary_3d, agency_reel)
-├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 301 tests)
+├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 311 tests)
 │   ├── integration/       # Gobernanza arquitectónica (test_architecture.py), contrato de 11 plantillas (test_templates_contract.py) y baseline golden (test_refactor_baseline.py)
 │   └── unit/              # Pruebas unitarias 1:1 por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code

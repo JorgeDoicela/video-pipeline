@@ -260,12 +260,15 @@ def build_sfx_mix_command(
         mix_labels.append(f"[{label}]")
 
     if len(mix_labels) == 1:
-        filter_parts.append("[base]alimiter=limit=0.95[out]")
+        filter_parts.append(
+            f"[base]alimiter=limit=0.95,apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f}[out]"
+        )
     else:
         inputs_str = "".join(mix_labels)
         filter_parts.append(
             f"{inputs_str}amix=inputs={len(mix_labels)}:duration=first:"
-            "dropout_transition=0:normalize=0,alimiter=limit=0.95[out]"
+            f"dropout_transition=0:normalize=0,alimiter=limit=0.95,"
+            f"apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f}[out]"
         )
 
     cmd.extend(

@@ -80,6 +80,7 @@ class SceneSpec:
     cue_word: str | None = None
     accent: str | None = None
     atmosphere: str | None = None
+    theme: str | None = None
     overlays: list[OverlaySpec] = field(default_factory=list)
     camera: CameraRigSpec | None = None
 

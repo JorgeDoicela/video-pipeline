@@ -6,13 +6,16 @@ import argparse
 import sys
 from pathlib import Path
 
+from video_pipeline.audio.beats import analyze_audio_rhythm
 from video_pipeline.audio.mix import mix_storyboard_audio
+from video_pipeline.audio.sfx import resolve_music_source
 from video_pipeline.domain.runtime import resolve_project_dir
 from video_pipeline.scenes import (
     attach_audio_track_to_html,
     extract_sfx_events,
     inject_storyboard_into_html,
     load_storyboard,
+    snap_storyboard_to_beats,
     validate_storyboard_file,
 )
 
@@ -39,7 +42,22 @@ def handle_storyboard(args: argparse.Namespace) -> None:
 
     html_path = p_dir / "index.html"
     sb = load_storyboard(spec_path)
-    inject_storyboard_into_html(html_path, sb)
+    if args.snap_to_beats:
+        beat_source = resolve_music_source(args.music or sb.music, project_dir=p_dir)
+        if beat_source is None and args.audio and Path(args.audio).is_file():
+            beat_source = Path(args.audio)
+        if beat_source is not None and beat_source.is_file():
+            analysis = analyze_audio_rhythm(beat_source)
+            sb = snap_storyboard_to_beats(sb, analysis.beats, max_shift=args.beats_max_shift)
+            print(
+                f"[Storyboard] Cortes ajustados a beats ({beat_source.name}, "
+                f"BPM={analysis.bpm:.1f}, max_shift=±{args.beats_max_shift:.2f}s)"
+            )
+    inject_storyboard_into_html(
+        html_path,
+        sb,
+        split_compositions=bool(getattr(args, "split_compositions", False)),
+    )
     print(f"Storyboard inyectado en {html_path} ({len(sb.scenes)} escenas)")
     if args.mix_sfx:
         events = extract_sfx_events(sb, include_sub_events=True)
@@ -101,5 +119,21 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         "--voice-polish",
         action="store_true",
         help="Aplicar limpieza vocal de estudio FFmpeg (highpass, afftdn, compresor y loudnorm -14 LUFS)",
+    )
+    p_sb.add_argument(
+        "--snap-to-beats",
+        action="store_true",
+        help="Ajustar cortes de escena sin cue_word al beat musical más cercano",
+    )
+    p_sb.add_argument(
+        "--beats-max-shift",
+        type=float,
+        default=0.35,
+        help="Desplazamiento máximo en segundos al ajustar cortes a beats (defecto: 0.35)",
+    )
+    p_sb.add_argument(
+        "--split-compositions",
+        action="store_true",
+        help="Exportar cada escena en compositions/<id>.html y montarlas con data-composition-src",
     )
     p_sb.set_defaults(_handler=handle_storyboard)

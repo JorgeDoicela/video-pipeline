@@ -136,45 +136,58 @@ def _render_mosaic_tunnel(
             f'<div id="{scene_id}_mt_days" class="ng-mt-days" style="opacity:0;">{dots}</div>'
         )
 
+    is_opening = start <= 0.01
+    init_op = "" if is_opening else ' style="opacity:0;"'
     kicker_html = (
-        f'<div id="{scene_id}_mt_kicker" class="ng-mt-kicker" style="opacity:0;">{kicker}</div>'
+        f'<div id="{scene_id}_mt_kicker" class="ng-mt-kicker"{init_op}>{kicker}</div>'
         if kicker
         else ""
     )
     sub_html = (
-        f'<div id="{scene_id}_mt_sub" class="ng-mt-sub" style="opacity:0;">{subtext}</div>'
-        if subtext
-        else ""
+        f'<div id="{scene_id}_mt_sub" class="ng-mt-sub"{init_op}>{subtext}</div>' if subtext else ""
     )
 
     markup = f"""
     <div id="{scene_id}_mt_wrap" class="ng-mt-wrap">
-      <div id="{scene_id}_mt_left" class="ng-mt-rail ng-mt-rail-left" style="opacity:0;" data-layout-allow-overflow>{_build_rail_cards(0)}</div>
-      <div id="{scene_id}_mt_right" class="ng-mt-rail ng-mt-rail-right" style="opacity:0;" data-layout-allow-overflow>{_build_rail_cards(3)}</div>
+      <div id="{scene_id}_mt_left" class="ng-mt-rail ng-mt-rail-left"{init_op} data-layout-allow-overflow>{_build_rail_cards(0)}</div>
+      <div id="{scene_id}_mt_right" class="ng-mt-rail ng-mt-rail-right"{init_op} data-layout-allow-overflow>{_build_rail_cards(3)}</div>
       <div class="ng-mt-center">
         {kicker_html}
-        <div id="{scene_id}_mt_hl" class="ng-mt-hl" style="opacity:0;">{highlight}</div>
+        <div id="{scene_id}_mt_hl" class="ng-mt-hl"{init_op}>{highlight}</div>
         {sub_html}
         {days_html}
       </div>
     </div>"""
 
-    t_in = start + 0.06
+    t_in = 0.0 if is_opening else start + 0.06
     scroll_dur = max(0.8, dur - 0.12)
     gsap_lines = [
-        f'tl.fromTo("#{scene_id}_mt_left", {{ x: -90, opacity: 0 }}, {{ x: 0, opacity: 1, duration: 0.42, ease: "power3.out", immediateRender: false }}, {t_in:.3f});',
-        f'tl.fromTo("#{scene_id}_mt_right", {{ x: 90, opacity: 0 }}, {{ x: 0, opacity: 1, duration: 0.42, ease: "power3.out", immediateRender: false }}, {t_in:.3f});',
+        (
+            f'tl.fromTo("#{scene_id}_mt_left", {{ x: -24 }}, {{ x: 0, duration: 0.40, ease: "power3.out" }}, {t_in:.3f});'
+            if is_opening
+            else f'tl.fromTo("#{scene_id}_mt_left", {{ x: -90, opacity: 0 }}, {{ x: 0, opacity: 1, duration: 0.42, ease: "power3.out", immediateRender: false }}, {t_in:.3f});'
+        ),
+        (
+            f'tl.fromTo("#{scene_id}_mt_right", {{ x: 24 }}, {{ x: 0, duration: 0.40, ease: "power3.out" }}, {t_in:.3f});'
+            if is_opening
+            else f'tl.fromTo("#{scene_id}_mt_right", {{ x: 90, opacity: 0 }}, {{ x: 0, opacity: 1, duration: 0.42, ease: "power3.out", immediateRender: false }}, {t_in:.3f});'
+        ),
         f'tl.to("#{scene_id}_mt_left", {{ y: -150, duration: {scroll_dur:.3f}, ease: "none" }}, {t_in:.3f});',
         f'tl.to("#{scene_id}_mt_right", {{ y: 150, duration: {scroll_dur:.3f}, ease: "none" }}, {t_in:.3f});',
     ]
-    if kicker:
+    if kicker and not is_opening:
         gsap_lines.append(
             f'tl.fromTo("#{scene_id}_mt_kicker", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.30, ease: "power2.out", immediateRender: false }}, {t_in + 0.10:.3f});'
         )
-    gsap_lines.append(
-        f'tl.fromTo("#{scene_id}_mt_hl", {{ opacity: 0, scale: 0.76, y: 24 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.44, ease: "back.out(1.6)", immediateRender: false }}, {t_in + 0.22:.3f});'
-    )
-    if subtext:
+    if is_opening:
+        gsap_lines.append(
+            f'tl.fromTo("#{scene_id}_mt_hl", {{ scale: 0.92 }}, {{ scale: 1, duration: 0.40, ease: "back.out(1.4)" }}, 0.000);'
+        )
+    else:
+        gsap_lines.append(
+            f'tl.fromTo("#{scene_id}_mt_hl", {{ opacity: 0, scale: 0.76, y: 24 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.44, ease: "back.out(1.6)", immediateRender: false }}, {t_in + 0.22:.3f});'
+        )
+    if subtext and not is_opening:
         gsap_lines.append(
             f'tl.fromTo("#{scene_id}_mt_sub", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.34, ease: "power2.out", immediateRender: false }}, {t_in + 0.40:.3f});'
         )
@@ -278,31 +291,29 @@ def _render_retro_hero(
     img_raw = str(props.get("image_src", "")).strip()
     img_rel = _normalize_media_rel(img_raw, "images") if img_raw else ""
 
+    is_opening = start <= 0.01
+    init_op = "" if is_opening else ' style="opacity:0;"'
     img_html = (
         f'<img id="{scene_id}_rh_img" class="ng-rh-img" src="{html.escape(img_rel, quote=True)}" '
-        f'alt="{title}" style="opacity:0;" data-layout-ignore />'
+        f'alt="{title}"{init_op} data-layout-ignore />'
         if img_rel
         else ""
     )
     kicker_html = (
-        f'<div id="{scene_id}_rh_kicker" class="ng-rh-kicker" style="opacity:0;" data-layout-ignore>{kicker}</div>'
+        f'<div id="{scene_id}_rh_kicker" class="ng-rh-kicker"{init_op} data-layout-ignore>{kicker}</div>'
         if kicker
         else ""
     )
     title_html = (
-        f'<div id="{scene_id}_rh_title" class="ng-rh-title" style="opacity:0;">{title}</div>'
-        if title
-        else ""
+        f'<div id="{scene_id}_rh_title" class="ng-rh-title"{init_op}>{title}</div>' if title else ""
     )
     hl_html = (
-        f'<div id="{scene_id}_rh_hl" class="ng-rh-hl" style="opacity:0;">{highlight}</div>'
+        f'<div id="{scene_id}_rh_hl" class="ng-rh-hl"{init_op}>{highlight}</div>'
         if highlight
         else ""
     )
     sub_html = (
-        f'<div id="{scene_id}_rh_sub" class="ng-rh-sub" style="opacity:0;">{subtext}</div>'
-        if subtext
-        else ""
+        f'<div id="{scene_id}_rh_sub" class="ng-rh-sub"{init_op}>{subtext}</div>' if subtext else ""
     )
 
     rainbow_svg = ""
@@ -329,29 +340,34 @@ def _render_retro_hero(
       {rainbow_svg}
     </div>"""
 
-    t_in = start + 0.06
+    t_in = 0.0 if is_opening else start + 0.06
     gsap_lines: list[str] = []
     if show_rainbow:
         gsap_lines.append(
-            f'tl.fromTo("#{scene_id}_rh_rainbow", {{ y: 220, scale: 0.88 }}, {{ y: 0, scale: 1, duration: 0.58, ease: "back.out(1.2)", immediateRender: false }}, {t_in:.3f});'
+            f'tl.fromTo("#{scene_id}_rh_rainbow", {{ y: {60 if is_opening else 220}, scale: 0.92 }}, {{ y: 0, scale: 1, duration: 0.58, ease: "back.out(1.2)"{"" if is_opening else ", immediateRender: false"} }}, {t_in:.3f});'
         )
-    if img_rel:
+    if img_rel and not is_opening:
         gsap_lines.append(
             f'tl.fromTo("#{scene_id}_rh_img", {{ opacity: 0, y: -36, scale: 0.82 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.46, ease: "back.out(1.6)", immediateRender: false }}, {t_in + 0.08:.3f});'
         )
-    if kicker:
+    if kicker and not is_opening:
         gsap_lines.append(
             f'tl.fromTo("#{scene_id}_rh_kicker", {{ opacity: 0, y: 16 }}, {{ opacity: 1, y: 0, duration: 0.30, ease: "power2.out", immediateRender: false }}, {t_in + 0.14:.3f});'
         )
-    if title:
+    if title and not is_opening:
         gsap_lines.append(
             f'tl.fromTo("#{scene_id}_rh_title", {{ opacity: 0, y: 24 }}, {{ opacity: 1, y: 0, duration: 0.38, ease: "power3.out", immediateRender: false }}, {t_in + 0.22:.3f});'
         )
     if highlight:
-        gsap_lines.append(
-            f'tl.fromTo("#{scene_id}_rh_hl", {{ opacity: 0, scale: 0.78, y: 26 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.46, ease: "back.out(1.6)", immediateRender: false }}, {t_in + 0.34:.3f});'
-        )
-    if subtext:
+        if is_opening:
+            gsap_lines.append(
+                f'tl.fromTo("#{scene_id}_rh_hl", {{ scale: 0.92 }}, {{ scale: 1, duration: 0.42, ease: "back.out(1.4)" }}, 0.000);'
+            )
+        else:
+            gsap_lines.append(
+                f'tl.fromTo("#{scene_id}_rh_hl", {{ opacity: 0, scale: 0.78, y: 26 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.46, ease: "back.out(1.6)", immediateRender: false }}, {t_in + 0.34:.3f});'
+            )
+    if subtext and not is_opening:
         gsap_lines.append(
             f'tl.fromTo("#{scene_id}_rh_sub", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.34, ease: "power2.out", immediateRender: false }}, {t_in + 0.48:.3f});'
         )

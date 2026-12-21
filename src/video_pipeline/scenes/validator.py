@@ -215,6 +215,19 @@ def validate_storyboard(
                 )
             )
 
+        if scene.theme is not None:
+            from video_pipeline.design.catalog.themes import THEMES
+
+            if scene.theme not in THEMES:
+                errors.append(
+                    ValidationIssue(
+                        "error",
+                        sid,
+                        "theme",
+                        f"Tema de escena inválido '{scene.theme}'. Válidos: {sorted(THEMES.keys())}.",
+                    )
+                )
+
         if scene.atmosphere is not None and scene.atmosphere not in VALID_ATMOSPHERES:
             errors.append(
                 ValidationIssue(

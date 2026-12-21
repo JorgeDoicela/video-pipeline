@@ -148,7 +148,24 @@ def handle_captions(args: argparse.Namespace) -> None:
         export_srt(grps, Path(args.export_srt))
     if args.export_vtt:
         export_vtt(grps, Path(args.export_vtt))
-    h_code, g_code = generate_html_and_gsap(grps, caption_style=args.caption_style)
+    scene_schemes: list[tuple[float, float, str]] | None = None
+    if args.inject:
+        sb_file = Path(args.inject).parent / "storyboard.json"
+        if sb_file.is_file():
+            try:
+                from video_pipeline.scenes.compiler import (
+                    extract_scene_color_schemes,
+                    load_storyboard,
+                )
+
+                scene_schemes = extract_scene_color_schemes(load_storyboard(sb_file)) or None
+            except Exception:
+                scene_schemes = None
+    h_code, g_code = generate_html_and_gsap(
+        grps,
+        caption_style=args.caption_style,
+        scene_schemes=scene_schemes,
+    )
     if args.inject:
         inject_into_html(
             Path(args.inject),
