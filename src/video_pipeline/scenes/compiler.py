@@ -141,9 +141,9 @@ def load_storyboard(path: Path) -> StoryboardSpec:
     if caption_position not in VALID_CAPTION_POSITIONS:
         caption_position = "bottom"
 
-    presentation = str(raw.get("presentation", "standard")).strip()
+    presentation = str(raw.get("presentation", "full_bleed")).strip()
     if presentation not in VALID_PRESENTATIONS:
-        presentation = "standard"
+        presentation = "full_bleed"
 
     raw_wpg = raw.get("words_per_group")
     words_per_group = int(raw_wpg) if raw_wpg is not None else None

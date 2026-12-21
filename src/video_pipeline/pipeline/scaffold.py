@@ -91,7 +91,9 @@ def create_project(
 
     profile_obj = load_profile(profile, workspace_root=output_dir) if profile else None
 
-    effective_template = template or (profile_obj.template if profile_obj else "short_quote_9_16")
+    effective_template = template or (
+        profile_obj.template if profile_obj else "explainer_scenes_9_16"
+    )
     effective_design = design or (profile_obj.design if profile_obj else DEFAULT_DESIGN)
     effective_style = style if style is not None else (profile_obj.style if profile_obj else None)
     effective_layout = (

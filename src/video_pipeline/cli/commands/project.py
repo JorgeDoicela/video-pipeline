@@ -24,7 +24,7 @@ def register_scaffold_arguments(parser: argparse.ArgumentParser) -> None:
         "--template",
         default=None,
         choices=list(AVAILABLE_TEMPLATES.keys()),
-        help="Plantilla base a utilizar (defecto: del perfil o short_quote_9_16)",
+        help="Plantilla base a utilizar (defecto: del perfil o explainer_scenes_9_16)",
     )
     parser.add_argument(
         "--profile",

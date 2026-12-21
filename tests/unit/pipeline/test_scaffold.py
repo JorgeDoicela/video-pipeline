@@ -119,3 +119,17 @@ def test_scaffold_explainer_scenes_syncs_local_gsap_and_motion_path(tmp_path):
     assert (vendor / "gsap.min.js").is_file()
     assert (vendor / "MotionPathPlugin.min.js").is_file()
     shutil.rmtree(proj_path)
+
+
+def test_scaffold_default_template_is_explainer_scenes_9_16(tmp_path):
+    proj_path = create_project(
+        name="test-default-tpl",
+        output_dir=tmp_path,
+        record_history=False,
+    )
+    assert (proj_path / "storyboard.json").is_file()
+    assert (proj_path / "assets" / "vendor" / "MotionPathPlugin.min.js").is_file()
+    html_text = (proj_path / "index.html").read_text(encoding="utf-8")
+    assert 'data-width="1080"' in html_text
+    assert 'data-height="1920"' in html_text
+    shutil.rmtree(proj_path)

@@ -98,7 +98,7 @@ class StoryboardSpec:
     aspect_ratio_explicit: bool = False
     atmosphere: str = "sunburst"
     caption_position: str = "bottom"
-    presentation: str = "standard"
+    presentation: str = "full_bleed"
     brand: str | None = None
     category: str | None = None
     ambient_bed: bool = False

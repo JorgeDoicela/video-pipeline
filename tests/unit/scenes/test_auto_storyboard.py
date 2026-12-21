@@ -125,4 +125,35 @@ def test_build_storyboard_from_transcript_generates_valid_spec(tmp_path: Path):
     assert sb.title == "Mi Video"
     assert sb.aspect_ratio == "16:9"
     assert sb.atmosphere == "grid"
+    assert sb.presentation == "full_bleed"
+    assert sb.film_grain is True
+    assert sb.voice_polish is True
+    assert sb.words_per_group == 4
     assert len(sb.scenes) == 3
+
+
+def test_auto_storyboard_routes_modern_agency_components_without_redundant_headlines():
+    transcript = {
+        "duration": 14.0,
+        "segments": [
+            {
+                "start": 0.0,
+                "end": 3.5,
+                "text": "Imaginate escalar cientos de anuncios todos los días",
+            },
+            {"start": 3.5, "end": 7.0, "text": "Solo escribe un prompt de inteligencia artificial"},
+            {"start": 7.0, "end": 10.5, "text": "Con gráficos 3D deterministas en tiempo real"},
+            {"start": 10.5, "end": 14.0, "text": "Cambia por completo tu ritmo de producción"},
+        ],
+    }
+    raw_spec = build_storyboard_from_transcript(transcript, title="Agency Auto")
+    assert raw_spec["presentation"] == "full_bleed"
+    comps = [s["component"] for s in raw_spec["scenes"]]
+    assert comps[0] == "mosaic_tunnel"
+    assert comps[1] == "chat_prompt"
+    assert comps[2] == "scene_3d"
+    assert raw_spec["scenes"][2]["props"]["preset"] == "rubik_burst"
+    # Los componentes visuales autotitulados no duplican headline arriba
+    assert raw_spec["scenes"][0]["headline"] == ""
+    assert raw_spec["scenes"][1]["headline"] == ""
+    assert raw_spec["scenes"][2]["headline"] == ""
