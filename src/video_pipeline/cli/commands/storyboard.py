@@ -67,21 +67,35 @@ def handle_storyboard(args: argparse.Namespace) -> None:
         split_compositions=bool(getattr(args, "split_compositions", False)),
     )
     print(f"Storyboard inyectado en {html_path} ({len(sb.scenes)} escenas)")
-    if args.mix_sfx:
+    if args.mix_sfx or args.mix_clip_audio or sb.clip_audio:
+        from video_pipeline.scenes.compiler import extract_video_clip_audio_segments
+
         events = extract_sfx_events(sb, include_sub_events=True)
         voice_path = Path(args.audio) if args.audio else None
+        use_clip_audio = bool(args.mix_clip_audio or sb.clip_audio)
+        clip_segs = extract_video_clip_audio_segments(p_dir, sb) if use_clip_audio else None
+        eff_music_vol = (
+            args.music_volume
+            if args.music_volume is not None
+            else (sb.music_volume if sb.music_volume is not None else 0.14)
+        )
         mixed_wav = mix_storyboard_audio(
             project_dir=p_dir,
             events=events,
             total_duration=sb.duration,
             voice_path=voice_path,
             music_path=args.music or sb.music,
-            music_volume=args.music_volume,
+            music_volume=eff_music_vol,
             ambient_bed=args.ambient_bed or sb.ambient_bed,
             voice_polish=args.voice_polish or sb.voice_polish,
+            clip_audio_segments=clip_segs,
+            target_lufs=-14.0 if clip_segs else None,
         )
         attach_audio_track_to_html(html_path, mixed_wav.name, sb.duration)
-        print(f"Audio mezclado en {mixed_wav} ({len(events)} eventos SFX)")
+        clip_count = len(clip_segs) if clip_segs else 0
+        print(
+            f"Audio mezclado en {mixed_wav} ({len(events)} eventos SFX, {clip_count} pistas de clip)"
+        )
 
 
 def register(subparsers: argparse._SubParsersAction) -> None:
@@ -109,14 +123,19 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         help="Mezclar eventos SFX (y voz si se indica --audio) en audio_mix.wav",
     )
     p_sb.add_argument(
+        "--mix-clip-audio",
+        action="store_true",
+        help="Extraer y mezclar automáticamente las pistas de audio nativas de los video_clip con música y SFX",
+    )
+    p_sb.add_argument(
         "--music",
         help="Ruta opcional a pista musical para mezclar con ducking",
     )
     p_sb.add_argument(
         "--music-volume",
         type=float,
-        default=0.14,
-        help="Volumen base de pista musical (defecto: 0.14)",
+        default=None,
+        help="Volumen base de pista musical (defecto: storyboard.music_volume o 0.14)",
     )
     p_sb.add_argument(
         "--ambient-bed",

@@ -322,6 +322,18 @@ Para grabaciones talking-head donde el presentador permanece en pantalla, el pip
 | Auto-reencuadre de rostro | `integrations/image/reframe.py` | `image reframe`, `--reframe {9:16,16:9,1:1,4:5}` + `--reframe-method {skin,rembg,center}` | Muestrea fotogramas, estima la mediana horizontal del rostro/sujeto (YCbCr rápido o máscara ONNX `rembg`) y recorta sin jitter al aspecto destino. |
 | Auto-storyboard talking-head | `scenes/auto_storyboard.py` | `--auto-storyboard --storyboard-mode talking_head` | Genera automáticamente una secuencia híbrida alrededor del presentador (`video_clip` full-bleed, PiP con `panel_mode="timeline"\|"terminal"`, `rec_hud`, overlays y lip-sync `sync_to_scene`). |
 
+### 5.8. Orquestador Declarativo Multi-Plano y Micro-Edición de Acción (`src/video_pipeline/shots/`, `scenes/`, `audio/mix.py`)
+
+El paquete [shots/](../../src/video_pipeline/shots/) unifica la produccion cinematografica y anime multi-plano bajo un unico manifiesto declarativo (`shots.json`), operando de forma idempotente junto al compilador multi-escena y el mezclador nativo de audio:
+
+| Capacidad | Modulo | Contrato / CLI | Descripcion tecnica |
+| :--- | :--- | :--- | :--- |
+| Biblia visual topologica | `shots/loader.py` | `bible[]` con `refs[]` | Ordena automaticamente hojas de personaje, escenarios y keyframes respetando dependencias (algoritmo de Kahn) y detectando ciclos antes de invocar red. |
+| Encadenamiento de planos | `shots/runner.py` | `first_frame: "prev_last_frame"`, `extend_from` | Extrae automaticamente el ultimo fotograma real del plano anterior via FFmpeg (`extract_last_frame`) para inyectarlo como fotograma inicial del siguiente plano, manteniendo continuidad visual. |
+| Re-roll selectivo e idempotencia | `cli/commands/shots.py` | `shots <init\|validate\|status\|run\|compile>` | Reutiliza assets existentes en disco sin repetir llamadas a la API; permite regenerar un unico plano o keyframe con `--only <id> --force` y previsualizar el plan con `--dry-run`. |
+| Micro-edicion de accion | `scenes/compiler.py`, `scenes/components/media_3d.py` | `clip_start`, `clip_end`, `speed`, `hard_cut`, `impact_cut`, `impact_frames`, `camera_shakes` | Materializa subclips deterministas (`setpts=PTS/<speed>,fps=30`, `GOP=30`, cache SHA-256), suprime el fade-out saliente ante `hard_cut`/`impact_cut` e inyecta golpes visuales (`bw`/`invert`/`flash`) y sacudidas de camara amortiguadas por `at` o `beat`. |
+| Mezcla nativa de audio de clips | `audio/mix.py`, `cli/commands/storyboard.py` | `clip_audio: true`, `--mix-clip-audio`, `audio_volume`, `music_volume` | Detecta pistas de audio reales con `ffprobe`, aplica recorte, cadena segura `atempo` (`0.25x..4.0x`), micro-fades y mezcla multicapa con musica y SFX normalizada a `-14 LUFS`. |
+
 ---
 
 ## 6. Enlaces Relacionados

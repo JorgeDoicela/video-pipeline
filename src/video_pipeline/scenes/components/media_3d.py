@@ -398,11 +398,15 @@ def _render_video_clip(
     subtitle = html.escape(str(props.get("subtitle", "")).strip(), quote=False)
     raw_items = [html.escape(str(it), quote=False) for it in (props.get("items") or [])[:5]]
     muted_attr = " muted" if bool(props.get("muted", True)) else ""
+    obj_pos = str(props.get("object_position", "")).strip()
+    obj_pos_attr = (
+        f' style="object-position: {html.escape(obj_pos, quote=True)};"' if obj_pos else ""
+    )
     is_opening = start <= 0.01
 
     video_el = (
         f'<video id="{scene_id}_vid_el" class="ng-vid-el" src="{src_attr}" '
-        f'data-start="{start:.2f}" data-duration="{dur:.2f}"{muted_attr} playsinline></video>'
+        f'data-start="{start:.2f}" data-duration="{dur:.2f}"{muted_attr}{obj_pos_attr} playsinline></video>'
     )
     rec_hud_html = ""
     if rec_hud:
@@ -441,14 +445,17 @@ def _render_video_clip(
         {caption_block}
       </div>
     </div>"""
+        ken_burns = bool(props.get("ken_burns", True))
         if is_opening:
-            gsap_lines.append(
-                f'tl.fromTo("#{scene_id}_vid_frame", {{ scale: 1.0 }}, {{ scale: 1.03, duration: {max(0.4, dur):.3f}, ease: "none" }}, 0.000);'
-            )
+            if ken_burns:
+                gsap_lines.append(
+                    f'tl.fromTo("#{scene_id}_vid_frame", {{ scale: 1.0 }}, {{ scale: 1.03, duration: {max(0.4, dur):.3f}, ease: "none" }}, 0.000);'
+                )
         else:
-            gsap_lines.append(
-                f'tl.fromTo("#{scene_id}_vid_frame", {{ scale: 0.98 }}, {{ scale: 1, duration: 0.34, ease: "power2.out", immediateRender: false }}, {start:.3f});'
-            )
+            if ken_burns:
+                gsap_lines.append(
+                    f'tl.fromTo("#{scene_id}_vid_frame", {{ scale: 0.98 }}, {{ scale: 1, duration: 0.34, ease: "power2.out", immediateRender: false }}, {start:.3f});'
+                )
         if caption_block:
             gsap_lines.append(
                 f'tl.fromTo("#{scene_id}_vid_overlay", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.36, ease: "power2.out", immediateRender: false }}, {t_in + 0.16:.3f});'
@@ -581,6 +588,61 @@ def _render_video_clip(
         if meta_block:
             gsap_lines.append(
                 f'tl.fromTo("#{scene_id}_vid_meta", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.34, ease: "power2.out", immediateRender: false }}, {t_in + 0.16:.3f});'
+            )
+
+    # Impact frames deterministas (sakuga B/N, inversión o destello blanco en instantes clave)
+    raw_impacts = props.get("impact_frames")
+    if isinstance(raw_impacts, list):
+        impact_filters = {
+            "bw": "grayscale(1) contrast(3.4) brightness(1.35)",
+            "invert": "invert(1) contrast(2.4)",
+            "flash": "brightness(3.0) contrast(1.4)",
+        }
+        for imp in raw_impacts:
+            if not isinstance(imp, dict):
+                continue
+            rel_t = max(0.0, float(imp.get("at", 0.0)))
+            if rel_t >= dur:
+                continue
+            imp_dur = max(0.033, min(0.35, float(imp.get("duration", 0.08))))
+            imp_style = str(imp.get("style", "bw")).strip().lower()
+            flt = impact_filters.get(imp_style, impact_filters["bw"])
+            t_abs = round(start + rel_t, 3)
+            t_end = round(min(start + dur, t_abs + imp_dur), 3)
+            gsap_lines.append(f'tl.set("#{scene_id}_vid_el", {{ filter: "{flt}" }}, {t_abs:.3f});')
+            gsap_lines.append(f'tl.set("#{scene_id}_vid_el", {{ filter: "none" }}, {t_end:.3f});')
+
+    # Camera shakes deterministas con amortiguación exponencial y sobre-escala anti-bordes
+    raw_shakes = props.get("camera_shakes")
+    if isinstance(raw_shakes, list):
+        shake_pattern = (
+            (1.0, -0.7, 1.2),
+            (-0.85, 0.8, -1.0),
+            (0.65, 0.55, 0.75),
+            (-0.45, -0.5, -0.5),
+            (0.22, 0.2, 0.25),
+        )
+        for shk in raw_shakes:
+            if not isinstance(shk, dict):
+                continue
+            rel_t = max(0.0, float(shk.get("at", 0.0)))
+            if rel_t >= dur:
+                continue
+            intensity = max(2.0, min(60.0, float(shk.get("intensity", 16.0))))
+            shk_dur = max(0.10, min(1.0, float(shk.get("duration", 0.26))))
+            step_d = round(shk_dur / (len(shake_pattern) + 1), 3)
+            scale_pad = round(1.0 + min(0.12, (intensity * 2.2) / 1080.0 + 0.02), 3)
+            t_cur = start + rel_t
+            for dx_f, dy_f, rot_f in shake_pattern:
+                dx = round(intensity * dx_f, 1)
+                dy = round(intensity * dy_f, 1)
+                rot = round(min(3.5, (intensity / 14.0) * rot_f), 2)
+                gsap_lines.append(
+                    f'tl.to("#{scene_id}_vid_frame", {{ x: {dx}, y: {dy}, rotation: {rot}, scale: {scale_pad}, duration: {step_d:.3f}, ease: "power1.out" }}, {t_cur:.3f});'
+                )
+                t_cur += step_d
+            gsap_lines.append(
+                f'tl.to("#{scene_id}_vid_frame", {{ x: 0, y: 0, rotation: 0, scale: 1, duration: {step_d:.3f}, ease: "power2.out" }}, {t_cur:.3f});'
             )
 
     return markup, "\n".join(gsap_lines)

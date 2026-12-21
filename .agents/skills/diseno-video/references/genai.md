@@ -20,3 +20,9 @@ Leer este documento únicamente cuando el usuario solicite explícitamente gener
 * Cuando el usuario prefiera generar gratis en Google AI Studio / Gemini Web, escribir `<proyecto>/assets_brief.json` y exportar `<proyecto>/PROMPTS.md` con `brief export <proyecto>`.
 * Tras recibir las descargas en `<proyecto>/inbox/`, normalizarlas automáticamente con `brief ingest <proyecto>` (`30 fps/GOP=30` en video, WAV 48 kHz en audio/música, formato/aspect-ratio en imagen) y verificar con `brief status <proyecto> --json`.
 * Para resolver por API únicamente los ítems que sigan `PENDING` sin gastar créditos en los ya ingeridos: `brief fulfill <proyecto> [--only a,b] [--quality draft|prod] [--dry-run]`.
+
+## 4. Orquestador Declarativo Multi-Plano (`video-pipeline shots`)
+* Para producciones cinematográficas o de anime multi-plano con personajes consistentes, definir `<proyecto>/shots.json` (`shots init <slug> --preset anime_duel|cinema_trailer`).
+* **Biblia topológica (`bible[]`):** Ordena y genera hojas de personaje/escenarios antes que los keyframes que los referencian en `refs[]`, bloqueando ciclos en `shots validate`.
+* **Continuidad encadenada (`shots[]`):** Soporta `first_frame: "prev_last_frame"` (extrae automáticamente el último fotograma del plano anterior vía FFmpeg), `extend_from`, `clip_start`/`clip_end`/`speed`, `hard_cut`/`impact_cut`, `impact_frames` (`bw|invert|flash`) y `camera_shakes` (por `at` o `beat`).
+* **Ejecución idempotente y re-roll:** `shots run <slug> --dry-run`, `shots run <slug> --compile` (genera solo lo faltante, compila `storyboard.json`/`index.html` y mezcla `clip_audio` + música `lyria-3.5` en `audio_mix.wav`) y `shots run <slug> --only <id> --force --compile` para rehacer un plano puntual.

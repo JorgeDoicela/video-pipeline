@@ -28,6 +28,61 @@ class SfxEvent:
 
 
 @dataclass(frozen=True)
+class ClipAudioSegment:
+    """Representa un segmento de audio nativo extraído de un clip de video del storyboard."""
+
+    src: Path
+    timeline_start: float
+    duration: float
+    clip_start: float = 0.0
+    speed: float = 1.0
+    volume: float = 1.0
+
+
+def _build_atempo_chain(speed: float) -> str:
+    """Construye una cadena válida de filtros FFmpeg `atempo` (rango 0.5..2.0 por etapa)."""
+    factor = max(0.25, min(4.0, float(speed)))
+    stages: list[str] = []
+    while factor > 2.0 + 1e-4:
+        stages.append("atempo=2.0")
+        factor /= 2.0
+    while factor < 0.5 - 1e-4:
+        stages.append("atempo=0.5")
+        factor /= 0.5
+    if abs(factor - 1.0) > 1e-3:
+        stages.append(f"atempo={factor:.4f}")
+    return ",".join(stages)
+
+
+def has_audio_stream(media_path: Path) -> bool:
+    """Comprueba con ffprobe si un archivo multimedia contiene al menos una pista de audio."""
+    ffprobe_bin = shutil.which("ffprobe")
+    if not ffprobe_bin or not media_path.is_file():
+        return False
+    res = subprocess.run(
+        [
+            ffprobe_bin,
+            "-v",
+            "error",
+            "-select_streams",
+            "a:0",
+            "-show_entries",
+            "stream=codec_type",
+            "-of",
+            "default=nw=1:nk=1",
+            str(media_path),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    return res.returncode == 0 and "audio" in res.stdout.lower()
+
+
+@dataclass(frozen=True)
 class VoiceTrackSpec:
     """Configuración de la pista de voz principal en un manifiesto de mezcla."""
 
@@ -180,6 +235,8 @@ def build_sfx_mix_command(
     music_path: Path | None = None,
     music_volume: float = 0.14,
     voice_polish: bool = False,
+    clip_audio_segments: list[ClipAudioSegment] | None = None,
+    target_lufs: float | None = None,
 ) -> list[str]:
     """
     Construye el comando FFmpeg con filter_complex para mezclar voz (o silencio base),
@@ -258,16 +315,49 @@ def build_sfx_mix_command(
             f"volume={vol:.2f},adelay={delay_ms}|{delay_ms}[{label}]"
         )
         mix_labels.append(f"[{label}]")
+    next_input_idx += len(valid_events)
 
+    valid_clip_segs = [
+        seg
+        for seg in (clip_audio_segments or [])
+        if 0.0 <= seg.timeline_start < total_duration and seg.duration > 0.05 and seg.volume > 0.0
+    ]
+    for c_idx, seg in enumerate(valid_clip_segs):
+        in_idx = next_input_idx + c_idx
+        cmd.extend(["-i", str(seg.src)])
+        eff_dur = min(seg.duration, total_duration - seg.timeline_start)
+        spd = max(0.25, min(4.0, float(seg.speed)))
+        src_dur = max(0.05, eff_dur * spd)
+        atempo_str = _build_atempo_chain(spd)
+        atempo_part = f",{atempo_str}" if atempo_str else ""
+        fade_in_d = min(0.05, eff_dur / 4.0)
+        fade_out_d = min(0.06, eff_dur / 4.0)
+        fade_out_st = max(0.0, eff_dur - fade_out_d)
+        delay_ms = int(round(seg.timeline_start * 1000))
+        label = f"clip_a_{c_idx + 1}"
+        filter_parts.append(
+            f"[{in_idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+            f"atrim=start={max(0.0, seg.clip_start):.3f}:duration={src_dur:.3f},"
+            f"asetpts=PTS-STARTPTS{atempo_part},"
+            f"atrim=0:{eff_dur:.3f},"
+            f"afade=t=in:st=0:d={fade_in_d:.3f},"
+            f"afade=t=out:st={fade_out_st:.3f}:d={fade_out_d:.3f},"
+            f"volume={seg.volume:.2f},adelay={delay_ms}|{delay_ms}[{label}]"
+        )
+        mix_labels.append(f"[{label}]")
+
+    loudnorm_stage = (
+        f"loudnorm=I={target_lufs:g}:TP=-1.5:LRA=11," if target_lufs is not None else ""
+    )
     if len(mix_labels) == 1:
         filter_parts.append(
-            f"[base]alimiter=limit=0.95,apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f}[out]"
+            f"[base]{loudnorm_stage}alimiter=limit=0.95,apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f}[out]"
         )
     else:
         inputs_str = "".join(mix_labels)
         filter_parts.append(
             f"{inputs_str}amix=inputs={len(mix_labels)}:duration=first:"
-            f"dropout_transition=0:normalize=0,alimiter=limit=0.95,"
+            f"dropout_transition=0:normalize=0,{loudnorm_stage}alimiter=limit=0.95,"
             f"apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f}[out]"
         )
 
@@ -301,6 +391,8 @@ def mix_storyboard_audio(
     music_volume: float = 0.14,
     ambient_bed: bool = False,
     voice_polish: bool = False,
+    clip_audio_segments: list[ClipAudioSegment] | None = None,
+    target_lufs: float | None = None,
 ) -> Path:
     """Genera los SFX faltantes y mezcla la pista de audio final (voz + cama + SFX) en el proyecto."""
     sfx_map = ensure_sfx_assets()
@@ -337,6 +429,8 @@ def mix_storyboard_audio(
         music_path=effective_music,
         music_volume=music_volume,
         voice_polish=voice_polish,
+        clip_audio_segments=clip_audio_segments,
+        target_lufs=target_lufs,
     )
     with tempfile.TemporaryDirectory(prefix="vp_mix_") as tmp_dir:
         fc_idx = cmd.index("-filter_complex")
@@ -357,9 +451,10 @@ def mix_storyboard_audio(
                 f"Error de FFmpeg al mezclar audio ({output_wav.name}):\n{detail}"
             ) from exc
     bed_info = f" + cama ({effective_music.name})" if effective_music else ""
+    clip_info = f" + {len(clip_audio_segments)} clip(s)" if clip_audio_segments else ""
     polish_info = " + voice-polish" if (voice_polish and voice_path is not None) else ""
     print(
-        f"[AudioMix] Mezcla generada ({len(resolved_events)} SFX{bed_info}{polish_info}) -> {output_wav.name}"
+        f"[AudioMix] Mezcla generada ({len(resolved_events)} SFX{clip_info}{bed_info}{polish_info}) -> {output_wav.name}"
     )
     return output_wav
 

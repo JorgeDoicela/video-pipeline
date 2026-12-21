@@ -453,6 +453,29 @@ uv run --no-sync video-pipeline brief fulfill mi-onetake --dry-run
 uv run --no-sync video-pipeline brief fulfill mi-onetake --quality prod
 ```
 
+### 4.9. Flujo Cinematográfico / Anime Multi-Plano (`shots` y `--profile cinema_action`)
+Para producir secuencias cinematográficas o de anime 100% libres de copyright gestionando biblia de personajes, planos encadenados con `prev_last_frame`, micro-cortes con velocidad (`speed`), `impact_frames`, `camera_shakes` y mezcla automática de audio nativo + música original:
+```bash
+# 1. Inicializar proyecto con el perfil cinema_action y generar shots.json semilla
+uv run --no-sync video-pipeline scaffold mi-duelo --profile cinema_action --title "Mi Duelo"
+uv run --no-sync video-pipeline shots init mi-duelo --preset anime_duel
+
+# 2. Validar esquema, dependencias topológicas y revisar el plan sin consumir cuota
+uv run --no-sync video-pipeline shots validate mi-duelo
+uv run --no-sync video-pipeline shots run mi-duelo --dry-run
+
+# 3. Ejecutar generación idempotente (biblia -> planos -> música) y compilar HTML + audio_mix.wav
+uv run --no-sync video-pipeline shots run mi-duelo --compile
+
+# 4. (Opcional) Re-rollear únicamente un plano defectuoso y recompilar sin repetir el resto
+uv run --no-sync video-pipeline shots run mi-duelo --only shot_03 --force --compile
+
+# 5. Auditar, renderizar 1080p y revisar visualmente en una hoja de contacto etiquetada
+uv run --no-sync video-pipeline --json check projects/mi-duelo
+uv run --no-sync video-pipeline render mi-duelo
+uv run --no-sync video-pipeline --json preview-sheet --mp4 projects/mi-duelo/video_mi-duelo.mp4 --count 12 --cols 4 --stamp
+```
+
 ### 4.6. Flujo Documental 3D Narrativo (`--profile documentary_3d` y `blender_clip`)
 Para producir piezas verticales (`9:16`) u horizontales (`16:9`) combinando planos 3D estilizados en Blender EEVEE con inserts 2D (`dossier_stamp`) y capas HUD (`overlays`: `counter_hud`, `callout_tag`, `lower_third`):
 ```bash

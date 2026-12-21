@@ -1,0 +1,16 @@
+{
+  "name": "Cinema Action / Anime Multi-Plano (16:9 Full-Bleed)",
+  "description": "Montaje cinematográfico y anime multi-plano 16:9 full-bleed con cortes secos, audio nativo de clips + música y cero UI superpuesta.",
+  "template": "explainer_scenes_16_9",
+  "design": "cinematic",
+  "style": "dark_violet",
+  "layout": "standard",
+  "motion": "snappy",
+  "caption_style": "minimal_clean",
+  "presentation": "full_bleed",
+  "atmosphere": "clean",
+  "camera_motion": false,
+  "film_grain": false,
+  "clip_audio": true,
+  "music_volume": 0.40
+}

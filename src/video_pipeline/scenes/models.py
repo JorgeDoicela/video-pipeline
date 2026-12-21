@@ -20,6 +20,8 @@ VALID_TRANSITIONS = {
     "clip_reveal",
     "iris_wipe",
     "flash_cut",
+    "hard_cut",
+    "impact_cut",
 }
 VALID_ATMOSPHERES = {"sunburst", "grid", "clean"}
 VALID_CAPTION_POSITIONS = {"bottom", "hero_top"}
@@ -104,6 +106,9 @@ class StoryboardSpec:
     category: str | None = None
     ambient_bed: bool = False
     music: str | None = None
+    music_volume: float | None = None
+    clip_audio: bool = False
+    clip_audio_volume: float = 1.0
     camera_motion: bool = True
     film_grain: bool = False
     voice_polish: bool = False

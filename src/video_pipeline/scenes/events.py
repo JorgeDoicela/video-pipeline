@@ -167,6 +167,28 @@ def resolve_storyboard_events(
                     updated_items.append(item)
             new_props["items"] = updated_items
 
+        elif scene.component == "video_clip":
+            for ev_key in ("impact_frames", "camera_shakes"):
+                raw_evs = new_props.get(ev_key)
+                if isinstance(raw_evs, list):
+                    resolved_evs: list[Any] = []
+                    for ev in raw_evs:
+                        if isinstance(ev, dict) and ("beat" in ev or "cue_word" in ev):
+                            abs_t = resolve_event_time(
+                                ev,
+                                base_start=scene.start,
+                                fallback=float(ev.get("at", 0.0)),
+                                beats=effective_beats,
+                                words=words,
+                                min_word_time=scene.start,
+                            )
+                            ev_copy = dict(ev)
+                            ev_copy["at"] = round(max(0.0, abs_t - scene.start), 3)
+                            resolved_evs.append(ev_copy)
+                        else:
+                            resolved_evs.append(ev)
+                    new_props[ev_key] = resolved_evs
+
         resolved_scenes.append(replace(scene, props=new_props, camera=new_cam))
 
     return replace(storyboard, camera=root_cam, scenes=resolved_scenes)

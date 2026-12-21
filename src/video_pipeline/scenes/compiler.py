@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from video_pipeline.audio.mix import SfxEvent
+from video_pipeline.audio.mix import ClipAudioSegment, SfxEvent, has_audio_stream
 from video_pipeline.design.renderer import upsert_marked_css_block
 from video_pipeline.domain.runtime import normalize_token
 from video_pipeline.scenes.asset_sync import (
@@ -167,6 +167,9 @@ def load_storyboard(path: Path) -> StoryboardSpec:
         category=str(raw["category"]).strip() if raw.get("category") else None,
         ambient_bed=bool(raw.get("ambient_bed", False)),
         music=str(raw["music"]).strip() if raw.get("music") else None,
+        music_volume=(float(raw["music_volume"]) if raw.get("music_volume") is not None else None),
+        clip_audio=bool(raw.get("clip_audio", False)),
+        clip_audio_volume=float(raw.get("clip_audio_volume", 1.0)),
         camera_motion=bool(raw.get("camera_motion", True)),
         film_grain=bool(raw.get("film_grain", False)),
         voice_polish=bool(raw.get("voice_polish", False)),
@@ -439,11 +442,21 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
         elif scene.transition == "flash_cut":
             entry_from = '{ opacity: 0, filter: "brightness(2.8)" }'
             entry_to = '{ opacity: 1, filter: "brightness(1)", duration: 0.24, ease: "power2.out" }'
+        elif scene.transition == "hard_cut":
+            entry_from = None
+            entry_to = None
+        elif scene.transition == "impact_cut":
+            entry_from = (
+                '{ opacity: 1, scale: 1.06, filter: "grayscale(1) contrast(3.0) brightness(2.2)" }'
+            )
+            entry_to = (
+                '{ opacity: 1, scale: 1, filter: "none", duration: 0.14, ease: "power3.out" }'
+            )
         else:
             entry_from = "{ opacity: 0 }"
             entry_to = '{ opacity: 1, duration: 0.18, ease: "power2.out" }'
 
-        if not is_opening_scene and "immediateRender" not in entry_to:
+        if entry_to is not None and not is_opening_scene and "immediateRender" not in entry_to:
             entry_to = entry_to[:-1].rstrip() + ", immediateRender: false }"
 
         if scene.atmosphere:
@@ -456,8 +469,16 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
                 f'if (document.getElementById("atmosphere-grid")) {{ tl.set("#atmosphere-grid", {{ display: "{show_grid}" }}, {scene.start:.3f}); }}'
             )
 
-        gsap_parts.append(f'tl.set("#{scene.id}", {{ display: "flex" }}, {scene.start:.3f});')
-        gsap_parts.append(f'tl.fromTo("#{scene.id}", {entry_from}, {entry_to}, {scene.start:.3f});')
+        if scene.transition == "hard_cut" and not is_opening_scene:
+            gsap_parts.append(
+                f'tl.set("#{scene.id}", {{ display: "flex", opacity: 1 }}, {scene.start:.3f});'
+            )
+        else:
+            gsap_parts.append(f'tl.set("#{scene.id}", {{ display: "flex" }}, {scene.start:.3f});')
+            if entry_from is not None and entry_to is not None:
+                gsap_parts.append(
+                    f'tl.fromTo("#{scene.id}", {entry_from}, {entry_to}, {scene.start:.3f});'
+                )
         gsap_parts.append(comp_gsap)
         if scene.camera is not None:
             gsap_parts.append(
@@ -473,11 +494,17 @@ def _build_storyboard_html_and_gsap_impl(storyboard: StoryboardSpec) -> tuple[st
             gsap_parts.append(overlays_gsap)
 
         if idx < len(storyboard.scenes) - 1:
-            t_out = max(scene.start + 0.25, scene.end - 0.18)
-            gsap_parts.append(
-                f'tl.to("#{scene.id}", {{ opacity: 0, duration: 0.16, ease: "power2.in" }}, {t_out:.3f});'
-            )
-            gsap_parts.append(f'tl.set("#{scene.id}", {{ display: "none" }}, {scene.end:.3f});')
+            next_trans = storyboard.scenes[idx + 1].transition
+            if next_trans in {"hard_cut", "impact_cut"}:
+                gsap_parts.append(
+                    f'tl.set("#{scene.id}", {{ display: "none", opacity: 0 }}, {scene.end:.3f});'
+                )
+            else:
+                t_out = max(scene.start + 0.25, scene.end - 0.18)
+                gsap_parts.append(
+                    f'tl.to("#{scene.id}", {{ opacity: 0, duration: 0.16, ease: "power2.in" }}, {t_out:.3f});'
+                )
+                gsap_parts.append(f'tl.set("#{scene.id}", {{ display: "none" }}, {scene.end:.3f});')
 
     html_parts.append("</div>")
     if storyboard.postfx is not None and storyboard.postfx.is_active:
@@ -556,21 +583,25 @@ def _materialize_video_clip_segments(
     project_dir: Path,
     storyboard: StoryboardSpec,
 ) -> StoryboardSpec:
-    """Pre-recorta subclips sincronizados para escenas `video_clip` con `sync_to_scene` o `clip_start`."""
+    """
+    Pre-recorta y/o re-temporiza subclips deterministas para escenas `video_clip` que declaran
+    `sync_to_scene`, `clip_start`, `clip_end` o `speed != 1.0`.
+    """
     import hashlib
     import subprocess
 
     from video_pipeline.audio.silence import _resolve_media_bin
 
-    needs_cut = any(
-        sc.component == "video_clip"
-        and (
-            bool(sc.props.get("sync_to_scene", False))
-            or float(sc.props.get("clip_start") or 0.0) > 0.0
-        )
-        for sc in storyboard.scenes
-    )
-    if not needs_cut:
+    def _scene_needs_cut(sc: SceneSpec) -> bool:
+        if sc.component != "video_clip":
+            return False
+        sync_flag = bool(sc.props.get("sync_to_scene", False))
+        c_start = float(sc.props.get("clip_start") or 0.0)
+        c_end = sc.props.get("clip_end")
+        spd = float(sc.props.get("speed") or 1.0)
+        return sync_flag or c_start > 0.01 or c_end is not None or abs(spd - 1.0) > 0.01
+
+    if not any(_scene_needs_cut(sc) for sc in storyboard.scenes):
         return storyboard
 
     ffmpeg_bin = _resolve_media_bin("ffmpeg")
@@ -579,17 +610,21 @@ def _materialize_video_clip_segments(
     updated_scenes: list[SceneSpec] = []
 
     for sc in storyboard.scenes:
-        if sc.component != "video_clip":
-            updated_scenes.append(sc)
-            continue
-        sync_flag = bool(sc.props.get("sync_to_scene", False))
-        explicit_start = sc.props.get("clip_start")
-        if not sync_flag and (explicit_start is None or float(explicit_start) <= 0.01):
+        if not _scene_needs_cut(sc):
             updated_scenes.append(sc)
             continue
 
-        seg_start = float(explicit_start) if explicit_start is not None else float(sc.start)
-        if seg_start <= 0.01:
+        sync_flag = bool(sc.props.get("sync_to_scene", False))
+        explicit_start = sc.props.get("clip_start")
+        explicit_end = sc.props.get("clip_end")
+        speed = max(0.25, min(4.0, float(sc.props.get("speed") or 1.0)))
+
+        seg_start = (
+            float(explicit_start)
+            if explicit_start is not None
+            else (float(sc.start) if sync_flag else 0.0)
+        )
+        if explicit_end is None and abs(speed - 1.0) <= 0.01 and seg_start <= 0.01:
             updated_scenes.append(sc)
             continue
 
@@ -603,9 +638,15 @@ def _materialize_video_clip_segments(
             updated_scenes.append(sc)
             continue
 
-        seg_dur = max(0.25, float(sc.duration) + 0.15)
+        if explicit_end is not None:
+            src_dur = max(0.15, float(explicit_end) - seg_start)
+            out_dur = max(0.2, src_dur / speed)
+        else:
+            out_dur = max(0.25, float(sc.duration) + 0.15)
+            src_dur = out_dur * speed
+
         sig = hashlib.sha256(
-            f"{src_path.name}:{src_path.stat().st_mtime_ns}:{seg_start:.3f}:{seg_dur:.3f}".encode()
+            f"{src_path.name}:{src_path.stat().st_mtime_ns}:{seg_start:.3f}:{src_dur:.3f}:{speed:.3f}".encode()
         ).hexdigest()[:10]
         out_name = f"_seg_{sc.id}_{sig}.mp4"
         out_path = seg_dir / out_name
@@ -619,18 +660,26 @@ def _materialize_video_clip_segments(
                 "-i",
                 str(src_path),
                 "-t",
-                f"{seg_dur:.3f}",
-                "-c:v",
-                "libx264",
-                "-pix_fmt",
-                "yuv420p",
-                "-preset",
-                "fast",
-                "-crf",
-                "18",
-                "-an",
-                str(out_path),
+                f"{src_dur:.3f}",
             ]
+            if abs(speed - 1.0) > 0.01:
+                cmd.extend(["-vf", f"setpts=PTS/{speed:.4f},fps=30"])
+            cmd.extend(
+                [
+                    "-c:v",
+                    "libx264",
+                    "-g",
+                    "30",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-preset",
+                    "fast",
+                    "-crf",
+                    "18",
+                    "-an",
+                    str(out_path),
+                ]
+            )
             res = subprocess.run(
                 cmd,
                 stdout=subprocess.DEVNULL,
@@ -830,6 +879,58 @@ def extract_scene_color_schemes(storyboard: StoryboardSpec) -> list[tuple[float,
         if scene.theme and scene.theme in THEMES:
             schemes.append((scene.start, scene.end, THEMES[scene.theme].color_scheme))
     return schemes
+
+
+def extract_video_clip_audio_segments(
+    project_dir: Path,
+    storyboard: StoryboardSpec,
+) -> list[ClipAudioSegment]:
+    """
+    Extrae los segmentos de audio nativos de las escenas `video_clip` del storyboard
+    que posean pista de audio real, respetando `clip_start`, `speed`, `duration` y `audio_volume`.
+    """
+    from video_pipeline.domain.paths import find_asset_in_cascade
+
+    segments: list[ClipAudioSegment] = []
+    base_vol = max(0.0, float(storyboard.clip_audio_volume))
+    for sc in storyboard.scenes:
+        if sc.component != "video_clip":
+            continue
+        clip_vol = float(sc.props.get("audio_volume", 1.0)) * base_vol
+        if clip_vol <= 0.0:
+            continue
+        raw_src = str(sc.props.get("src", "cut.mp4")).strip() or "cut.mp4"
+        if raw_src.startswith("../../assets/"):
+            raw_src = raw_src.removeprefix("../../")
+        elif raw_src != "cut.mp4" and "/" not in raw_src and "\\" not in raw_src:
+            raw_src = f"assets/videos/{raw_src}"
+        candidate = (project_dir / raw_src).resolve()
+        if not candidate.is_file():
+            found = find_asset_in_cascade("videos", Path(raw_src).name, project_dir=project_dir)
+            if found is None or not found.is_file():
+                continue
+            candidate = found
+        if not has_audio_stream(candidate):
+            continue
+        sync_flag = bool(sc.props.get("sync_to_scene", False))
+        explicit_start = sc.props.get("clip_start")
+        seg_start = (
+            float(explicit_start)
+            if explicit_start is not None
+            else (float(sc.start) if sync_flag else 0.0)
+        )
+        speed = max(0.25, min(4.0, float(sc.props.get("speed") or 1.0)))
+        segments.append(
+            ClipAudioSegment(
+                src=candidate,
+                timeline_start=float(sc.start),
+                duration=float(sc.duration),
+                clip_start=max(0.0, seg_start),
+                speed=speed,
+                volume=clip_vol,
+            )
+        )
+    return segments
 
 
 def attach_audio_track_to_html(html_path: Path, audio_filename: str, duration: float) -> None:

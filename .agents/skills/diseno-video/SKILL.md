@@ -36,8 +36,8 @@ Directrices maestras de estética limpia, composición CSS/SVG/GSAP y flujo CLI.
 ---
 
 ## 4. Storyboard Multi-Escena (`explainer_scenes_9_16` / `16_9`)
-* **Opciones raíz en `storyboard.json`:** `presentation` (`"full_bleed"` por defecto, o `"standard"`), `caption_position` (`"hero_top"` 68px para Shorts o `"bottom"`), `brand`, `category`, `atmosphere` (`"sunburst" | "grid" | "clean"`), `ambient_bed` (`drone.wav` + ducking), `music` (`"tension_pulse" | "tech_minimal" | "editorial_warm" | "worship_pad" | "commercial_upbeat" | "cinematic_ambient"` o ruta), `camera_motion` (`true` por defecto), `film_grain`, `voice_polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor`, `loudnorm -14 LUFS`), `words_per_group` (`4` en `auto_storyboard`/`agency_reel`, `6` por defecto en `captions`), `emphasis_words`.
-* **Por escena:** `cue_word` (alineación automática con Whisper), `theme` (`"dark_violet" | "editorial_bright" | "paper_warm" | "clean_light"` para alternar actos oscuros y claros con subtítulos adaptativos automáticos), `transition` (`"snap" | "zoom_in" | "slide_up" | "whip_left" | "whip_right" | "whip_up" | "zoom_through" | "clip_reveal" | "iris_wipe" | "flash_cut"`), `accent` (`"primary" | "secondary" | "tertiary" | "warning" | "danger"`), `atmosphere` por escena, `overlays` (`counter_hud`, `callout_tag`, `lower_third`). Soporta `--snap-to-beats` y `--split-compositions` en `video-pipeline storyboard`, y portadas limpias con `video-pipeline thumbnail`.
+* **Opciones raíz en `storyboard.json`:** `presentation` (`"full_bleed"` por defecto, o `"standard"`), `caption_position` (`"hero_top"` 68px para Shorts o `"bottom"`), `brand`, `category`, `atmosphere` (`"sunburst" | "grid" | "clean"`), `ambient_bed` (`drone.wav` + ducking), `music` (`"tension_pulse" | "tech_minimal" | "editorial_warm" | "worship_pad" | "commercial_upbeat" | "cinematic_ambient"` o ruta), `music_volume`, `clip_audio` (`true` para mezclar pistas nativas de `video_clip` con `atempo` y `-14 LUFS`), `clip_audio_volume`, `camera_motion` (`true` por defecto), `film_grain`, `voice_polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor`, `loudnorm -14 LUFS`), `words_per_group` (`4` en `auto_storyboard`/`agency_reel`, `6` por defecto en `captions`), `emphasis_words`.
+* **Por escena:** `cue_word` (alineación automática con Whisper), `theme` (`"dark_violet" | "editorial_bright" | "paper_warm" | "clean_light"` para alternar actos oscuros y claros con subtítulos adaptativos automáticos), `transition` (`"snap" | "zoom_in" | "slide_up" | "whip_left" | "whip_right" | "whip_up" | "zoom_through" | "clip_reveal" | "iris_wipe" | "flash_cut" | "hard_cut" | "impact_cut"`), `accent` (`"primary" | "secondary" | "tertiary" | "warning" | "danger"`), `atmosphere` por escena, `overlays` (`counter_hud`, `callout_tag`, `lower_third`). Soporta `--snap-to-beats`, `--mix-clip-audio` y `--split-compositions` en `video-pipeline storyboard`, y portadas limpias con `video-pipeline thumbnail`.
 * **42 componentes en `COMPONENT_REGISTRY`:**
   * *Tech UI:* `phone_mockup`, `keyboard_type`, `desktop_monitor`, `file_cards`, `terminal_grid`, `code_spotlight`, `push_notifications`.
   * *Seguridad / Sistemas:* `radar_map`, `xray_scanner`, `padlock_denied`, `system_alert`, `hex_inspector`, `network_graph`, `connector_flow`, `toggle_alert`, `conveyor_factory`, `cta_card`.
@@ -93,6 +93,13 @@ uv run --no-sync video-pipeline brief export <slug>
 uv run --no-sync video-pipeline brief ingest <slug>
 uv run --no-sync video-pipeline brief status <slug> --json
 uv run --no-sync video-pipeline brief fulfill <slug> --dry-run
+
+# Flujo cinematográfico / anime multi-plano (`shots.json`, perfil `cinema_action`, continuidad `prev_last_frame` + `clip_audio`)
+uv run --no-sync video-pipeline scaffold <slug> --profile cinema_action --title "Mi Producción"
+uv run --no-sync video-pipeline shots init <slug> --preset anime_duel
+uv run --no-sync video-pipeline shots validate <slug>
+uv run --no-sync video-pipeline shots run <slug> --dry-run
+uv run --no-sync video-pipeline shots run <slug> --compile
 ```
 
 ---

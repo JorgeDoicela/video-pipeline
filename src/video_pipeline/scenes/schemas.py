@@ -530,6 +530,44 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
                 "Segundo exacto de inicio dentro del video origen (sobrescribe scene.start).",
             ),
             _p(
+                "clip_end",
+                "float",
+                "Segundo exacto de fin dentro del video origen para micro-cortes precisos.",
+            ),
+            _p(
+                "speed",
+                "float",
+                "Factor de velocidad determinista (ej. 0.5 slow-mo, 1.5 fast-cut).",
+                default=1.0,
+            ),
+            _p(
+                "object_position",
+                "str",
+                "Encuadre CSS object-position del video (ej. 'center top', '50% 30%').",
+            ),
+            _p(
+                "audio_volume",
+                "float",
+                "Volumen relativo de la pista de audio nativa del clip al mezclar con --mix-clip-audio.",
+                default=1.0,
+            ),
+            _p(
+                "impact_frames",
+                "list[dict]",
+                "Golpes visuales sakuga deterministas [{at|beat, style: bw|invert|flash, duration}].",
+            ),
+            _p(
+                "camera_shakes",
+                "list[dict]",
+                "Sacudidas de cámara deterministas en impactos [{at|beat, intensity, duration}].",
+            ),
+            _p(
+                "ken_burns",
+                "bool",
+                "Activa zoom lento sutil en la escena de apertura full-bleed.",
+                default=True,
+            ),
+            _p(
                 "rec_hud",
                 "bool",
                 "Muestra visor de cámara minimalista REC sobre el encuadre.",

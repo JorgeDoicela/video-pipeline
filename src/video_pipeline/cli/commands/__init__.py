@@ -19,6 +19,7 @@ from video_pipeline.cli.commands import (
     preview,
     produce,
     project,
+    shots,
     storyboard,
     workspace,
 )
@@ -31,6 +32,7 @@ COMMAND_REGISTRARS: tuple[CommandRegistrar, ...] = (
     project.register,
     design.register,
     storyboard.register,
+    shots.register,
     catalog.register,
     preview.register,
     assets.register,

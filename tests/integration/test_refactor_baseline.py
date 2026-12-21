@@ -30,6 +30,7 @@ EXPECTED_CLI_COMMANDS = (
     "check",
     "render",
     "storyboard",
+    "shots",
     "catalog",
     "preview-sheet",
     "thumbnail",
