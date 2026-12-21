@@ -280,3 +280,61 @@ def test_adaptive_captions_align_with_cue_word_scene_themes() -> None:
     cap_html, _ = generate_html_and_gsap(groups, scene_schemes=schemes)
     assert 'id="cg_0" class="caption-phrase caption-on-light"' in cap_html
     assert 'id="cg_1" class="caption-phrase caption-on-dark"' in cap_html
+
+
+def test_video_clip_talking_head_modes_timeline_terminal_rec_hud() -> None:
+    sb = StoryboardSpec(
+        title="Talking Head Creator",
+        duration=12.0,
+        scenes=[
+            SceneSpec(
+                id="sc_open",
+                start=0.0,
+                end=4.0,
+                headline="",
+                component="video_clip",
+                props={"src": "cut.mp4", "layout_mode": "full", "sync_to_scene": True},
+            ),
+            SceneSpec(
+                id="sc_tl",
+                start=4.0,
+                end=8.0,
+                headline="",
+                component="video_clip",
+                props={
+                    "src": "cut.mp4",
+                    "layout_mode": "pip",
+                    "panel_mode": "timeline",
+                    "track_label": "NLE SYNC",
+                    "sync_to_scene": True,
+                },
+            ),
+            SceneSpec(
+                id="sc_term",
+                start=8.0,
+                end=12.0,
+                headline="",
+                component="video_clip",
+                props={
+                    "src": "cut.mp4",
+                    "layout_mode": "pip",
+                    "panel_mode": "terminal",
+                    "rec_hud": True,
+                    "terminal_title": "Claude Code",
+                    "command": "> /editar",
+                    "sync_to_scene": True,
+                },
+            ),
+        ],
+    )
+    report = validate_storyboard(sb)
+    assert report.valid
+
+    html_out, gsap_out = build_storyboard_html_and_gsap(sb)
+    assert "ng-vid-panel-timeline" in html_out
+    assert "ng-vid-panel-terminal" in html_out
+    assert "ng-vid-rec-hud" in html_out
+    # Playhead debe animarse con transform x (no left) para cumplir StaticGuard
+    assert 'tl.fromTo("#sc_tl_vid_playhead", { x: 0 }' in gsap_out
+    # Escena de apertura en t=0 no debe iniciar con opacity: 0
+    assert 'tl.fromTo("#sc_open_vid_frame", { scale: 1.0 }' in gsap_out

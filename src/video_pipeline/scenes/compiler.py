@@ -552,6 +552,102 @@ def export_scene_subcompositions(project_dir: Path, storyboard: StoryboardSpec) 
     return written
 
 
+def _materialize_video_clip_segments(
+    project_dir: Path,
+    storyboard: StoryboardSpec,
+) -> StoryboardSpec:
+    """Pre-recorta subclips sincronizados para escenas `video_clip` con `sync_to_scene` o `clip_start`."""
+    import hashlib
+    import shutil
+    import subprocess
+
+    needs_cut = any(
+        sc.component == "video_clip"
+        and (
+            bool(sc.props.get("sync_to_scene", False))
+            or float(sc.props.get("clip_start") or 0.0) > 0.0
+        )
+        for sc in storyboard.scenes
+    )
+    if not needs_cut:
+        return storyboard
+
+    ffmpeg_bin = shutil.which("ffmpeg") or "ffmpeg"
+    seg_dir = project_dir / "assets" / "videos"
+    seg_dir.mkdir(parents=True, exist_ok=True)
+    updated_scenes: list[SceneSpec] = []
+
+    for sc in storyboard.scenes:
+        if sc.component != "video_clip":
+            updated_scenes.append(sc)
+            continue
+        sync_flag = bool(sc.props.get("sync_to_scene", False))
+        explicit_start = sc.props.get("clip_start")
+        if not sync_flag and (explicit_start is None or float(explicit_start) <= 0.01):
+            updated_scenes.append(sc)
+            continue
+
+        seg_start = float(explicit_start) if explicit_start is not None else float(sc.start)
+        if seg_start <= 0.01:
+            updated_scenes.append(sc)
+            continue
+
+        raw_src = str(sc.props.get("src", "cut.mp4")).strip() or "cut.mp4"
+        if raw_src.startswith("../../assets/"):
+            raw_src = raw_src.removeprefix("../../")
+        elif raw_src != "cut.mp4" and "/" not in raw_src and "\\" not in raw_src:
+            raw_src = f"assets/videos/{raw_src}"
+        src_path = (project_dir / raw_src).resolve()
+        if not src_path.is_file():
+            updated_scenes.append(sc)
+            continue
+
+        seg_dur = max(0.25, float(sc.duration) + 0.15)
+        sig = hashlib.sha256(
+            f"{src_path.name}:{src_path.stat().st_mtime_ns}:{seg_start:.3f}:{seg_dur:.3f}".encode()
+        ).hexdigest()[:10]
+        out_name = f"_seg_{sc.id}_{sig}.mp4"
+        out_path = seg_dir / out_name
+        if not out_path.is_file():
+            cmd = [
+                ffmpeg_bin,
+                "-hide_banner",
+                "-y",
+                "-ss",
+                f"{seg_start:.3f}",
+                "-i",
+                str(src_path),
+                "-t",
+                f"{seg_dur:.3f}",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-preset",
+                "fast",
+                "-crf",
+                "18",
+                "-an",
+                str(out_path),
+            ]
+            res = subprocess.run(
+                cmd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+            )
+            if res.returncode != 0:
+                raise subprocess.CalledProcessError(res.returncode, cmd, stderr=res.stderr)
+
+        new_props = dict(sc.props)
+        new_props["src"] = f"assets/videos/{out_name}"
+        updated_scenes.append(replace(sc, props=new_props))
+
+    return replace(storyboard, scenes=tuple(updated_scenes))
+
+
 def inject_storyboard_into_html(
     html_path: Path,
     storyboard: StoryboardSpec,
@@ -566,6 +662,7 @@ def inject_storyboard_into_html(
     _sync_local_image_assets(html_path.parent, storyboard)
     _sync_local_3d_assets(html_path.parent, storyboard)
     _sync_local_video_assets(html_path.parent, storyboard)
+    storyboard = _materialize_video_clip_segments(html_path.parent, storyboard)
     used_components = {s.component for s in storyboard.scenes} | {
         ov.type for s in storyboard.scenes for ov in s.overlays if ov.type in COMPONENT_REGISTRY
     }

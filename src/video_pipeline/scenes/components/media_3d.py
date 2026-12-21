@@ -373,9 +373,9 @@ def _render_video_clip(
     """
     Componente híbrido para integrar clips de video reales (presentador a cámara 'cut.mp4',
     screencasts de terminal/IDE o B-roll en assets/videos/) dentro de un storyboard multi-escena.
-    Soporta layout_mode: 'card' (marco centrado simétrico), 'full' (escenario completo) y
-    'pip' (ventana combinada con panel de puntos clave), cumpliendo el contrato data-start /
-    data-duration determinista de HyperFrames.
+    Soporta layout_mode: 'card' (marco centrado simétrico), 'full' (pantalla completa) y
+    'pip' (presentador en tarjeta superior + panel inferior 'list', 'timeline' NLE o 'terminal'),
+    visor opcional 'rec_hud', y sincronización de segmentos por escena ('sync_to_scene' / 'clip_start').
     """
     src_raw = str(props.get("src", "cut.mp4")).strip() or "cut.mp4"
     if src_raw.startswith("../../assets/"):
@@ -388,21 +388,43 @@ def _render_video_clip(
     if layout_mode not in {"card", "full", "pip"}:
         layout_mode = "card"
 
+    panel_mode = str(props.get("panel_mode", "list")).strip().lower()
+    if panel_mode not in {"list", "timeline", "terminal"}:
+        panel_mode = "list"
+
+    rec_hud = bool(props.get("rec_hud", False))
     tag = html.escape(str(props.get("tag", "")).strip(), quote=False)
     title = html.escape(str(props.get("title", "")).strip(), quote=False)
     subtitle = html.escape(str(props.get("subtitle", "")).strip(), quote=False)
     raw_items = [html.escape(str(it), quote=False) for it in (props.get("items") or [])[:5]]
     muted_attr = " muted" if bool(props.get("muted", True)) else ""
+    is_opening = start <= 0.01
 
     video_el = (
         f'<video id="{scene_id}_vid_el" class="ng-vid-el" src="{src_attr}" '
         f'data-start="{start:.2f}" data-duration="{dur:.2f}"{muted_attr} playsinline></video>'
     )
+    rec_hud_html = ""
+    if rec_hud:
+        tc_sec = int(max(0.0, start))
+        tc_label = f"{tc_sec // 60:02d}:{tc_sec % 60:02d}"
+        rec_hud_html = f"""
+        <div class="ng-vid-rec-hud" aria-hidden="true" data-layout-ignore>
+          <span class="ng-vid-rec-corner ng-vid-rc-tl"></span>
+          <span class="ng-vid-rec-corner ng-vid-rc-tr"></span>
+          <span class="ng-vid-rec-corner ng-vid-rc-bl"></span>
+          <span class="ng-vid-rec-corner ng-vid-rc-br"></span>
+          <div class="ng-vid-rec-top">
+            <span class="ng-vid-rec-badge"><span class="ng-vid-rec-dot"></span>REC</span>
+            <span class="ng-vid-rec-tc">{tc_label}</span>
+          </div>
+        </div>"""
+
     tag_html = f'<div class="ng-vid-tag" data-layout-ignore>{tag}</div>' if tag else ""
     title_html = f'<h3 class="ng-vid-title">{title}</h3>' if title else ""
     sub_html = f'<p class="ng-vid-sub">{subtitle}</p>' if subtitle else ""
 
-    t_in = start + 0.06
+    t_in = 0.0 if is_opening else start + 0.06
     gsap_lines: list[str] = []
 
     if layout_mode == "full":
@@ -415,44 +437,125 @@ def _render_video_clip(
     <div id="{scene_id}_vid_wrap" class="ng-vid-wrap ng-vid-mode-full">
       <div id="{scene_id}_vid_frame" class="ng-vid-frame ng-vid-frame-full">
         {video_el}
+        {rec_hud_html}
         {caption_block}
       </div>
     </div>"""
-        gsap_lines.append(
-            f'tl.fromTo("#{scene_id}_vid_frame", {{ opacity: 0, scale: 0.96 }}, {{ opacity: 1, scale: 1, duration: 0.38, ease: "power2.out" }}, {t_in:.3f});'
-        )
+        if is_opening:
+            gsap_lines.append(
+                f'tl.fromTo("#{scene_id}_vid_frame", {{ scale: 1.0 }}, {{ scale: 1.03, duration: {max(0.4, dur):.3f}, ease: "none" }}, 0.000);'
+            )
+        else:
+            gsap_lines.append(
+                f'tl.fromTo("#{scene_id}_vid_frame", {{ opacity: 0, scale: 0.96 }}, {{ opacity: 1, scale: 1, duration: 0.38, ease: "power2.out" }}, {t_in:.3f});'
+            )
         if caption_block:
             gsap_lines.append(
                 f'tl.fromTo("#{scene_id}_vid_overlay", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.36, ease: "power2.out" }}, {t_in + 0.16:.3f});'
             )
     elif layout_mode == "pip":
-        items_li = "".join(
-            f'<li id="{scene_id}_vitem_{idx}" class="ng-vid-item" style="opacity: 0;">{it}</li>'
-            for idx, it in enumerate(raw_items)
-        )
-        list_html = f'<ul class="ng-vid-list">{items_li}</ul>' if raw_items else ""
+        if panel_mode == "timeline":
+            track_label = html.escape(
+                str(props.get("track_label", "EDICIÓN AUTOMÁTICA")).strip() or "EDICIÓN AUTOMÁTICA",
+                quote=False,
+            )
+            vid_widths = (12, 8, 15, 7, 11, 14, 9, 13, 11)
+            cap_widths = (9, 7, 11, 6, 10, 8, 12, 9, 7, 10, 11)
+            vid_blocks = "".join(
+                f'<span class="ng-vid-tl-clip" style="flex:{w};"></span>' for w in vid_widths
+            )
+            cap_blocks = "".join(
+                f'<span class="ng-vid-tl-cap" style="flex:{w};"></span>' for w in cap_widths
+            )
+            panel_inner = f"""
+        <div class="ng-vid-tl-head" data-layout-ignore>
+          <span class="ng-vid-tl-title">{track_label}</span>
+          <span class="ng-vid-tl-meta">30 FPS · SYNC</span>
+        </div>
+        <div class="ng-vid-tl-stage" data-layout-ignore>
+          <div class="ng-vid-tl-row">
+            <span class="ng-vid-tl-icon">V1</span>
+            <div class="ng-vid-tl-track">{vid_blocks}</div>
+          </div>
+          <div class="ng-vid-tl-row">
+            <span class="ng-vid-tl-icon ng-vid-tl-icon-aa">Aa</span>
+            <div class="ng-vid-tl-track">{cap_blocks}</div>
+          </div>
+          <div class="ng-vid-tl-row">
+            <span class="ng-vid-tl-icon">A1</span>
+            <div class="ng-vid-tl-track ng-vid-tl-audio"></div>
+          </div>
+          <div id="{scene_id}_vid_playhead" class="ng-vid-tl-playhead"></div>
+        </div>"""
+            gsap_lines.append(
+                f'tl.fromTo("#{scene_id}_vid_playhead", {{ x: 0 }}, {{ x: 740, duration: {max(0.5, dur - 0.1):.3f}, ease: "none" }}, {t_in:.3f});'
+            )
+        elif panel_mode == "terminal":
+            term_title = html.escape(
+                str(props.get("terminal_title", "Claude Code")).strip() or "Claude Code",
+                quote=False,
+            )
+            cmd_raw = str(props.get("command", "> /editar")).strip() or "> /editar"
+            cmd_js = json.dumps(cmd_raw, ensure_ascii=False)
+            panel_inner = f"""
+        <div class="ng-vid-term-bar" data-layout-ignore>
+          <span class="ng-vid-term-dots"><i></i><i></i><i></i></span>
+          <span class="ng-vid-term-title">{term_title}</span>
+        </div>
+        <div class="ng-vid-term-box">
+          <span id="{scene_id}_vid_cmd" class="ng-vid-term-cmd"></span><span id="{scene_id}_vid_cur" class="ng-vid-term-cur"></span>
+        </div>"""
+            type_dur = max(0.45, min(1.8, dur * 0.55))
+            gsap_lines.append(
+                f"""(() => {{
+  const full = {cmd_js};
+  const el = document.getElementById("{scene_id}_vid_cmd");
+  const proxy = {{ n: 0 }};
+  tl.to(proxy, {{
+    n: full.length,
+    duration: {type_dur:.3f},
+    ease: "none",
+    onUpdate: () => {{ if (el) el.textContent = full.slice(0, Math.round(proxy.n)); }}
+  }}, {t_in + 0.12:.3f});
+}})();"""
+            )
+        else:
+            items_li = "".join(
+                f'<li id="{scene_id}_vitem_{idx}" class="ng-vid-item" style="opacity: 0;">{it}</li>'
+                for idx, it in enumerate(raw_items)
+            )
+            list_html = f'<ul class="ng-vid-list">{items_li}</ul>' if raw_items else ""
+            panel_inner = f"{tag_html}{title_html}{sub_html}{list_html}"
+            for idx in range(len(raw_items)):
+                gsap_lines.append(
+                    f'tl.fromTo("#{scene_id}_vitem_{idx}", {{ opacity: 0, x: -14 }}, {{ opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }}, {t_in + 0.24 + idx * 0.18:.3f});'
+                )
+
+        panel_cls = f"ng-vid-panel ng-vid-panel-{panel_mode}"
         markup = f"""
     <div id="{scene_id}_vid_wrap" class="ng-vid-wrap ng-vid-mode-pip">
       <div id="{scene_id}_vid_frame" class="ng-vid-frame ng-vid-frame-pip">
         {video_el}
+        {rec_hud_html}
       </div>
-      <div id="{scene_id}_vid_panel" class="ng-vid-panel">
-        {tag_html}
-        {title_html}
-        {sub_html}
-        {list_html}
+      <div id="{scene_id}_vid_panel" class="{panel_cls}">
+        {panel_inner}
       </div>
     </div>"""
-        gsap_lines.append(
-            f'tl.fromTo("#{scene_id}_vid_frame", {{ opacity: 0, y: 24, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power2.out" }}, {t_in:.3f});'
-        )
-        gsap_lines.append(
-            f'tl.fromTo("#{scene_id}_vid_panel", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.38, ease: "power2.out" }}, {t_in + 0.12:.3f});'
-        )
-        for idx in range(len(raw_items)):
-            gsap_lines.append(
-                f'tl.fromTo("#{scene_id}_vitem_{idx}", {{ opacity: 0, x: -14 }}, {{ opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }}, {t_in + 0.24 + idx * 0.18:.3f});'
+        if is_opening:
+            gsap_lines.insert(
+                0,
+                f'tl.fromTo("#{scene_id}_vid_frame", {{ scale: 0.96 }}, {{ scale: 1, duration: 0.38, ease: "power2.out" }}, 0.000);',
             )
+        else:
+            gsap_lines.insert(
+                0,
+                f'tl.fromTo("#{scene_id}_vid_frame", {{ opacity: 0, y: 24, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power2.out" }}, {t_in:.3f});',
+            )
+        gsap_lines.insert(
+            1,
+            f'tl.fromTo("#{scene_id}_vid_panel", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.38, ease: "power2.out" }}, {t_in + 0.10:.3f});',
+        )
     else:
         meta_block = (
             f'<div id="{scene_id}_vid_meta" class="ng-vid-meta">{tag_html}{title_html}{sub_html}</div>'
@@ -463,12 +566,18 @@ def _render_video_clip(
     <div id="{scene_id}_vid_wrap" class="ng-vid-wrap ng-vid-mode-card">
       <div id="{scene_id}_vid_frame" class="ng-vid-frame ng-vid-frame-card">
         {video_el}
+        {rec_hud_html}
       </div>
       {meta_block}
     </div>"""
-        gsap_lines.append(
-            f'tl.fromTo("#{scene_id}_vid_frame", {{ opacity: 0, y: 28, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power2.out" }}, {t_in:.3f});'
-        )
+        if is_opening:
+            gsap_lines.append(
+                f'tl.fromTo("#{scene_id}_vid_frame", {{ scale: 0.96 }}, {{ scale: 1, duration: 0.38, ease: "power2.out" }}, 0.000);'
+            )
+        else:
+            gsap_lines.append(
+                f'tl.fromTo("#{scene_id}_vid_frame", {{ opacity: 0, y: 28, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power2.out" }}, {t_in:.3f});'
+            )
         if meta_block:
             gsap_lines.append(
                 f'tl.fromTo("#{scene_id}_vid_meta", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.34, ease: "power2.out" }}, {t_in + 0.16:.3f});'
