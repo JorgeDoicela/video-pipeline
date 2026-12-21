@@ -95,16 +95,16 @@ GOLDEN_STORYBOARD_HASHES = {
     "explainer_scenes_9_16": {
         "html": "55761832cd33a16b91cb72c945863751aa09718cf21540f099ae68fc263a9d7a",
         "gsap": "f80a84b0c4b262c3f387a74f41af8daa77438fa56c82aed6fd1e8d97d01b01d5",
-        "css": "2acfb1bcc4b65076cd78be1908702756701805a8f39fb9a63a43512f7f4536e8",
+        "css": "996eb8634685fd3d0b9db4c6b7e81353f4a502b503d636daeeb91ac66f4fa5b7",
     },
     "explainer_scenes_16_9": {
         "html": "a365600cc24995a29be794b7e6ca43bcb9c3578693aa2d68c8badefcb1e0d094",
         "gsap": "dc384650c67bda3d8e4a49ddd8ffd0db6b2d63885634c7b1b05c98a1991bc592",
-        "css": "efeb18de2ff139efe80fc164e0316a7760af2ca58d1cdc75fd729838d4b04afc",
+        "css": "384f31bd0fa01923ba9773e8ee088ef4390f2cb43ed3ea7d022538ea53083263",
     },
 }
 
-GOLDEN_ALL_SCENES_CSS_HASH = "a34e59882cb828c8364da8eb51f46fda9abe57aa5051a1d2968d46d613067b7e"
+GOLDEN_ALL_SCENES_CSS_HASH = "2c69ca5f6a5f259ff6b33ace9a3c4dc4461be7611134139f67fbaef5df4344a5"
 
 GOLDEN_STYLE_HASHES = {
     "cinematic:clean_light": "c3df49ea4134a7a75a6c886b256b83ee13aa81748ce8421e6aa2d35a259ccfa5",

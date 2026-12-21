@@ -59,12 +59,12 @@
         bottom: 0;
         height: 100%;
       }
-      #root[data-width="1920"][data-has-captions="false"] #scenes-stage {
+      #root[data-width="1920"][data-has-captions="false"]:not([data-presentation="full_bleed"]) #scenes-stage {
         top: 0;
         height: auto;
         padding-bottom: 84px;
       }
-      #root[data-width="1920"][data-has-captions="false"] .scene-node {
+      #root[data-width="1920"][data-has-captions="false"]:not([data-presentation="full_bleed"]) .scene-node {
         bottom: 84px;
       }
       #root[data-design="editorial"] #progress-bar,
