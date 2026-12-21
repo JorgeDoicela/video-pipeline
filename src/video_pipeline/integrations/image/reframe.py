@@ -108,12 +108,13 @@ def estimate_subject_center_x(
 
     if method == "rembg":
         mask_arr = compute_alpha_mask_onnx(rgb, model_name=DEFAULT_ONNX_MODEL)
-        mask = np.asarray(mask_arr, dtype=np.uint8)
+        mask = np.asarray(mask_arr, dtype=np.float32)
+        thresh = 0.5 if (mask.size > 0 and float(mask.max()) <= 1.0) else 128.0
         # Priorizar el 65% superior (cabeza y hombros del presentador)
-        top_mask = mask[: max(1, int(h * 0.65)), :] > 128
+        top_mask = mask[: max(1, int(h * 0.65)), :] > thresh
         ys, xs = np.nonzero(top_mask)
         if xs.size < max(30, int(w * h * 0.005)):
-            ys, xs = np.nonzero(mask > 128)
+            ys, xs = np.nonzero(mask > thresh)
         if xs.size < 20:
             return None
         return float(np.median(xs)) / float(w)

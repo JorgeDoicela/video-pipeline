@@ -69,15 +69,48 @@ def _normalize_token(raw: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", no_accents)
 
 
+def _find_inline_restart_boundaries(
+    words: list[dict[str, Any]],
+    *,
+    ngram_size: int = 3,
+    max_window_tokens: int = 16,
+) -> set[int]:
+    """Detecta índices donde el hablante reinicia una frase sin pausa larga (trigrama repetido)."""
+    norm_tokens = [_normalize_token(str(w.get("word", ""))) for w in words]
+    n = len(norm_tokens)
+    boundaries: set[int] = set()
+    i = 0
+    while i <= n - ngram_size * 2:
+        gram = norm_tokens[i : i + ngram_size]
+        if not all(gram):
+            i += 1
+            continue
+        found_j: int | None = None
+        upper = min(n - ngram_size + 1, i + max_window_tokens + 1)
+        for j in range(i + ngram_size, upper):
+            if norm_tokens[j : j + ngram_size] == gram:
+                found_j = j
+                break
+        if found_j is not None:
+            if i > 0:
+                boundaries.add(i)
+            boundaries.add(found_j)
+            i = found_j
+        else:
+            i += 1
+    return boundaries
+
+
 def _segment_words_into_takes(
     words: list[dict[str, Any]],
     *,
     pause_threshold: float = 0.45,
 ) -> list[TakeUnit]:
-    """Agrupa palabras con timestamps en unidades de habla separadas por pausas o fin de frase."""
+    """Agrupa palabras con timestamps en unidades de habla separadas por pausas, fin de frase o reinicios."""
     if not words:
         return []
 
+    restart_splits = _find_inline_restart_boundaries(words)
     units: list[TakeUnit] = []
     buf: list[dict[str, Any]] = [words[0]]
 
@@ -92,11 +125,13 @@ def _segment_words_into_takes(
         end = max(start + 0.05, float(items[-1].get("end", start + 0.05)))
         units.append(TakeUnit(start=start, end=end, text=" ".join(raw_words), tokens=tokens))
 
-    for prev_w, curr_w in zip(words, words[1:], strict=False):
+    for idx in range(1, len(words)):
+        prev_w = words[idx - 1]
+        curr_w = words[idx]
         gap = float(curr_w.get("start", 0.0)) - float(prev_w.get("end", 0.0))
         prev_txt = str(prev_w.get("word", "")).strip()
         ends_sentence = prev_txt.endswith((".", "?", "!", "…"))
-        if gap >= pause_threshold or (ends_sentence and gap >= 0.18):
+        if idx in restart_splits or gap >= pause_threshold or (ends_sentence and gap >= 0.18):
             _flush(buf)
             buf = [curr_w]
         else:

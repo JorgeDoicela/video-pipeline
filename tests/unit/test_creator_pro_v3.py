@@ -126,8 +126,9 @@ def test_reframe_rembg_method_uses_internal_onnx_processor(monkeypatch) -> None:
     img = Image.fromarray(arr, mode="RGB")
 
     def fake_onnx_mask(pil_img, model_name="isnet-general-use"):
-        mask = np.zeros((pil_img.height, pil_img.width), dtype=np.uint8)
-        mask[10:70, 30:70] = 255  # sujeto centrado en x ~ 50 / 200 = 0.25
+        # compute_alpha_mask_onnx devuelve float32 normalizado en [0.0, 1.0]
+        mask = np.zeros((pil_img.height, pil_img.width), dtype=np.float32)
+        mask[10:70, 30:70] = 1.0  # sujeto centrado en x ~ 50 / 200 = 0.25
         return mask
 
     monkeypatch.setattr(
@@ -137,6 +138,32 @@ def test_reframe_rembg_method_uses_internal_onnx_processor(monkeypatch) -> None:
     est_x = estimate_subject_center_x(img, method="rembg")
     assert est_x is not None
     assert 0.22 <= est_x <= 0.28
+
+
+def test_detect_repeated_takes_catches_zero_pause_inline_restart() -> None:
+    transcript = {
+        "duration": 6.0,
+        "segments": [
+            {
+                "words": [
+                    {"word": "Este", "start": 0.0, "end": 0.3},
+                    {"word": "reel", "start": 0.3, "end": 0.6},
+                    {"word": "lo", "start": 0.6, "end": 0.8},
+                    {"word": "editó", "start": 0.8, "end": 1.1},
+                    # Reinicio inmediato (0.02s de pausa) sin silencio largo
+                    {"word": "Este", "start": 1.12, "end": 1.4},
+                    {"word": "reel", "start": 1.4, "end": 1.7},
+                    {"word": "lo", "start": 1.7, "end": 1.9},
+                    {"word": "editó", "start": 1.9, "end": 2.2},
+                    {"word": "Claude.", "start": 2.2, "end": 2.7},
+                ]
+            }
+        ],
+    }
+    res = detect_repeated_takes(transcript)
+    assert len(res.dropped_takes) == 1
+    assert res.dropped_takes[0].reason == "false_start_prefix"
+    assert res.keep_intervals[0][0] == pytest.approx(1.04, abs=0.05)
 
 
 def test_auto_storyboard_talking_head_mode_validates_cleanly(tmp_path: Path) -> None:
