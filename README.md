@@ -155,7 +155,7 @@ El sistema cuenta con **11 plantillas esenciales** (`-t`, 100% offline con `gsap
 | **SFX y Camas Semilla** | `uv run video-pipeline sfx [--force]` | Verifica o regenera los 15 efectos WAV y 3 camas musicales procedurales en `assets/`. |
 | **Previsualizacion** | `pnpm exec hyperframes preview projects/<slug>` | Inicia el estudio visual interactivo en `localhost:3002`. |
 | **Renderizado MP4** | `uv run video-pipeline render <slug> [-o <out.mp4>]` | Compila la escena web a video MP4 utilizando aceleracion GPU y registra el evento en `catalog.jsonl`. |
-| **Suite de Tests** | `uv run --no-sync --extra dev pytest tests` | Ejecuta las 329 pruebas automatizadas (unitarias 1:1 por dominio, CLI, motor `shots`, micro-edición de acción y `clip_audio`, video matting, `subject_depth`, componentes comerciales, temas por escena/subtítulos adaptativos, snap-to-beats, `thumbnail`, motor Blender EEVEE, overlays/full_bleed, StaticGuard modular, analizador `analyze`, esquemas/validador, seguridad/hardening, gobernanza arquitectónica, contrato de las 11 plantillas y golden baselines). |
+| **Suite de Tests** | `uv run --no-sync --extra dev pytest tests` | Ejecuta las 347 pruebas automatizadas (unitarias 1:1 por dominio, CLI, integración multi-SO ArtCraft, motor `shots`, micro-edición de acción y `clip_audio`, video matting, `subject_depth`, componentes comerciales, temas por escena/subtítulos adaptativos, snap-to-beats, `thumbnail`, motor Blender EEVEE, overlays/full_bleed, StaticGuard modular, analizador `analyze`, esquemas/validador, seguridad/hardening, gobernanza arquitectónica, contrato de las 11 plantillas y golden baselines). |
 | **Auditoria Python** | `uv run --extra dev ruff check src tests` | Lintea con Ruff asegurando estandares estrictos de tipado y estilo. |
 | **Limpieza de Cache** | `pnpm exec hyperframes clean` | Purga fotogramas temporales acumulados en `/tmp`. |
 
@@ -177,7 +177,7 @@ video-pipeline/
 ├── examples/               # Ejemplos ejecutables desacoplados de assets/
 │   └── manim/             # 5 escenas Python semilla de Manim sincronizadas con la paleta del pipeline
 ├── src/video_pipeline/     # Paquete Python modular por dominios y capas (CLI: `uv run video-pipeline`)
-│   ├── cli/               # Bootstrap Command Registry (app.py, output.py con --json/--quiet) y 14 módulos de dominio en commands/ (20 subcomandos)
+│   ├── cli/               # Bootstrap Command Registry (app.py, output.py con --json/--quiet) y 17 módulos de dominio en commands/ (27 subcomandos)
 │   ├── domain/            # runtime.py (raíz dinámica `find_repo_root()`), paths.py (cascada de assets), profiles.py e history.py
 │   ├── pipeline/          # orchestrator.py (producción end-to-end) y scaffold.py (creación desde plantillas)
 │   ├── audio/             # silence.py (FFmpeg), takes.py (corte de tomas repetidas), color.py (presets + LUT .cube), transcribe.py (faster-whisper), sfx.py (síntesis WAV) y mix.py (ducking + voice-polish)
@@ -188,7 +188,7 @@ video-pipeline/
 │   ├── integrations/      # assets/, artcraft/ (SoundCraft, EffectCraft, PhotoCraft + MCP multi-SO), blender/ (EEVEE + caché SHA-256), image/ (ONNX + video_matting VP9/ProRes + reframe 16:9->9:16), manim/ (7 presets) y genai/ (Gemini API opcional + cache.py SHA-256)
 │   └── export/            # segments.py, stems.py, fcpxml.py (FCPXML v1.10), packager.py, preview.py (contact sheet FFmpeg), thumbnail.py (portadas) y analyze.py (análisis forense)
 ├── profiles/               # Perfiles declarativos reutilizables por canal o cliente (tech_short, editorial_essay, client_clean, documentary_3d, agency_reel, code_cinema, cinema_action)
-├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 329 tests)
+├── tests/                  # Suite de pruebas automatizadas en espejo 1:1 (pytest, 347 tests)
 │   ├── integration/       # Gobernanza arquitectónica (test_architecture.py), contrato de 11 plantillas (test_templates_contract.py) y baseline golden (test_refactor_baseline.py)
 │   └── unit/              # Pruebas unitarias 1:1 por dominio (audio/, captions/, design/, domain/, export/, integrations/, pipeline/, scenes/)
 ├── docs/                   # Biblioteca documental técnica Docs-as-Code
@@ -196,7 +196,8 @@ video-pipeline/
 │   ├── 01-arquitectura/
 │   │   └── 01-arquitectura-sistema.md
 │   ├── 02-nucleo-y-cli/
-│   │   └── 01-nucleo-procesamiento.md
+│   │   ├── 01-nucleo-procesamiento.md
+│   │   └── 02-integracion-artcraft.md
 │   ├── 03-renderizado-y-formatos/
 │   │   ├── 01-motor-renderizado-hyperframes.md
 │   │   └── 02-formatos-de-video.md
@@ -235,16 +236,17 @@ Consulta el catalogo maestro:
 
 ### Indice de Modulos Documentales:
 1. [01 — Arquitectura del Sistema](docs/01-arquitectura/01-arquitectura-sistema.md): Separacion en 3 capas (Debian, Nix, Workspace), filosofia de coste cero y topologia del pipeline.
-2. [02 — Núcleo de Procesamiento y CLI](docs/02-nucleo-y-cli/01-nucleo-procesamiento.md): Especificacion de `faster-whisper`, esquema de `transcript.json`, filtros de corte en FFmpeg y CLI de orquestacion.
-3. [03.1 — Motor de Renderizado (HyperFrames)](docs/03-renderizado-y-formatos/01-motor-renderizado-hyperframes.md): Modelo temporal en segundos, Chromium Headless Shell y aceleracion por hardware GPU.
-4. [03.2 — Formatos de Video Soportados](docs/03-renderizado-y-formatos/02-formatos-de-video.md): Contratos de diseño y catalogo de las 7 plantillas esenciales (9:16 y 16:9).
-5. [04.1 — Sistema de Diseño y Estilos Componibles](docs/04-sistema-de-diseno/01-sistema-de-diseno-y-estilos.md): Arquitectura de 3 niveles (3 Diseños Macro, 3 Temas WCAG AA, 3 Layouts, 3 Perfiles Motion, subtítulos `minimal_clean` y Overrides `--set`).
-6. [04.2 — Recursos Estáticos y Assets](docs/04-sistema-de-diseno/02-recursos-y-assets.md): Efectos de sonido WAV, iconografia tecnica SVG y tipografias locales.
-7. [05 — Guía Operativa y Flujos de Trabajo](docs/05-operacion-y-flujos/01-guia-operativa-y-flujos.md): Runbooks secuenciales desde la grabacion hasta la exportacion final.
+2. [02.1 — Núcleo de Procesamiento y CLI](docs/02-nucleo-y-cli/01-nucleo-procesamiento.md): Especificacion de `faster-whisper`, esquema de `transcript.json`, filtros de corte en FFmpeg y CLI de orquestacion.
+3. [02.2 — Integración Opcional ArtCraft (CLI + MCP)](docs/02-nucleo-y-cli/02-integracion-artcraft.md): Descubrimiento multiplataforma (Windows, Linux y macOS), detección de deriva (`probe`), servidores MCP acotados y adaptadores headless para SoundCraft, EffectCraft y PhotoCraft.
+4. [03.1 — Motor de Renderizado (HyperFrames)](docs/03-renderizado-y-formatos/01-motor-renderizado-hyperframes.md): Modelo temporal en segundos, Chromium Headless Shell y aceleracion por hardware GPU.
+5. [03.2 — Formatos de Video Soportados](docs/03-renderizado-y-formatos/02-formatos-de-video.md): Contratos de diseño y catalogo de las 11 plantillas esenciales (9:16 y 16:9).
+6. [04.1 — Sistema de Diseño y Estilos Componibles](docs/04-sistema-de-diseno/01-sistema-de-diseno-y-estilos.md): Arquitectura de 3 niveles (3 Diseños Macro, 4 Temas WCAG AA, 3 Layouts, 3 Perfiles Motion, subtítulos `minimal_clean` y Overrides `--set`).
+7. [04.2 — Recursos Estáticos y Assets](docs/04-sistema-de-diseno/02-recursos-y-assets.md): Efectos de sonido WAV, iconografia tecnica SVG y tipografias locales.
+8. [05 — Guía Operativa y Flujos de Trabajo](docs/05-operacion-y-flujos/01-guia-operativa-y-flujos.md): Runbooks secuenciales desde la grabacion hasta la exportacion final.
 
 ---
 
 ## 7. Seguridad y Licencia
 
-* **Gestion de Secretos:** El núcleo local no requiere claves privadas ni tokens de pago. Las integraciones y rutas opcionales (`GEMINI_API_KEY`, `FREESOUND_API_KEY`, `VIDEO_PIPELINE_WORKSPACE`, `VIDEO_PIPELINE_ROOT`, `BLENDER_BIN`) se configuran exclusivamente mediante variables de entorno o `.env` local (ignorado por Git; plantilla en [`.env.example`](.env.example)).
+* **Gestion de Secretos:** El núcleo local no requiere claves privadas ni tokens de pago. Las integraciones y rutas opcionales (`GEMINI_API_KEY`, `FREESOUND_API_KEY`, `VIDEO_PIPELINE_WORKSPACE`, `VIDEO_PIPELINE_ROOT`, `BLENDER_BIN`, `EFFECTCRAFT_BIN`, `PHOTOCRAFT_BIN`, `SOUNDCRAFT_BIN`, `ARTCRAFT_MCP_BIN`) se configuran exclusivamente mediante variables de entorno o `.env` local (ignorado por Git; plantilla en [`.env.example`](.env.example)).
 * **Licencia:** El entorno se compone de herramientas de codigo abierto bajo licencia [MIT](LICENSE).
