@@ -137,3 +137,63 @@ def test_cli_storyboard_validate_flag(tmp_path: Path, capsys: pytest.CaptureFixt
         main(["storyboard", str(proj), "--validate"])
     assert exc_info.value.code == 1
     assert not (proj / "index.html").exists()
+
+
+def test_validator_checks_audio_src_and_unknown_root_keys(tmp_path: Path) -> None:
+    proj = tmp_path / "demo_audio_src"
+    proj.mkdir()
+    spec_path = proj / "storyboard.json"
+    spec_path.write_text(
+        json.dumps(
+            {
+                "title": "Demo",
+                "duration": 4.0,
+                "audio_src": "assets/audio/no_existe.wav",
+                "auido_src": "typo",
+                "scenes": [
+                    {
+                        "id": "s1",
+                        "start": 0.0,
+                        "end": 4.0,
+                        "headline": "Hola",
+                        "component": "stat_callout",
+                        "props": {"value": "10", "label": "Ok"},
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    report = validate_storyboard_file(spec_path, project_dir=proj)
+    assert not report.valid
+    assert any(e.field == "audio_src" for e in report.errors)
+    assert any(w.field == "auido_src" and "audio_src" in w.message for w in report.warnings)
+
+    # Crear archivo válido y quitar clave desconocida -> válido sin warnings
+    audio_file = proj / "assets" / "audio" / "voz.wav"
+    audio_file.parent.mkdir(parents=True)
+    audio_file.write_bytes(b"RIFFdemo")
+    spec_path.write_text(
+        json.dumps(
+            {
+                "title": "Demo",
+                "duration": 4.0,
+                "audio_src": "assets/audio/voz.wav",
+                "scenes": [
+                    {
+                        "id": "s1",
+                        "start": 0.0,
+                        "end": 4.0,
+                        "headline": "Hola",
+                        "component": "stat_callout",
+                        "props": {"value": "10", "label": "Ok"},
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    ok_report = validate_storyboard_file(spec_path, project_dir=proj)
+    assert ok_report.valid
+    assert not ok_report.warnings

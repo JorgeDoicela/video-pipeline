@@ -14,6 +14,11 @@ from video_pipeline.design.catalog import (
     MOTION_PROFILES,
     THEMES,
 )
+from video_pipeline.integrations.artcraft import (
+    ARTCRAFT_APPS,
+    PHOTOCRAFT_PRESETS,
+    SOUNDCRAFT_PRESETS,
+)
 from video_pipeline.integrations.blender import BLENDER_PRESETS, WORLD_MOODS
 from video_pipeline.pipeline.scaffold import AVAILABLE_TEMPLATES
 from video_pipeline.scenes.camera import VALID_CAMERA_EASES
@@ -50,6 +55,9 @@ def build_catalog_summary() -> dict[str, Any]:
         "overlay_positions": sorted(VALID_OVERLAY_POSITIONS),
         "blender_presets": sorted(BLENDER_PRESETS.keys()),
         "blender_moods": sorted(WORLD_MOODS.keys()),
+        "artcraft_apps": sorted(ARTCRAFT_APPS.keys()),
+        "artcraft_sound_presets": sorted(SOUNDCRAFT_PRESETS.keys()),
+        "artcraft_photo_presets": sorted(PHOTOCRAFT_PRESETS.keys()),
         "sfx": sorted(SFX_GENERATORS.keys()),
         "music_presets": sorted(MUSIC_GENERATORS.keys()),
         "components": list_component_summaries(),

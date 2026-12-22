@@ -43,7 +43,7 @@ def handle_preview_sheet(args: argparse.Namespace) -> None:
         width=args.width,
         stamp_timestamps=bool(getattr(args, "stamp", False)),
     )
-    if getattr(args, "global_json", False):
+    if getattr(args, "json", False) or getattr(args, "global_json", False):
         print(json.dumps(result.to_dict(), ensure_ascii=False, separators=(",", ":")))
     else:
         times_str = ", ".join(f"{t:.2f}s" for t in result.times)
@@ -104,6 +104,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         default=1280,
         help="Ancho total máximo de la hoja de contacto en píxeles (defecto: 1280)",
     )
+    p_prev.add_argument("--json", action="store_true", help="Imprimir resultado en JSON")
     p_prev.set_defaults(_handler=handle_preview_sheet)
 
     p_thumb = subparsers.add_parser(
@@ -132,6 +133,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         action="store_true",
         help="Recortar el sujeto con IA local ONNX sobre el fondo del tema",
     )
+    p_thumb.add_argument("--json", action="store_true", help="Imprimir resultado en JSON")
     p_thumb.set_defaults(_handler=handle_thumbnail)
 
 
@@ -158,7 +160,7 @@ def handle_thumbnail(args: argparse.Namespace) -> None:
         theme_slug=args.style,
         cutout=bool(args.cutout),
     )
-    if getattr(args, "global_json", False):
+    if getattr(args, "json", False) or getattr(args, "global_json", False):
         print(json.dumps(res.to_dict(), ensure_ascii=False, separators=(",", ":")))
     else:
         print(

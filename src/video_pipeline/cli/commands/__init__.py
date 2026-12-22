@@ -6,6 +6,7 @@ import argparse
 from collections.abc import Callable
 
 from video_pipeline.cli.commands import (
+    artcraft,
     assets,
     blender,
     brief,
@@ -38,6 +39,7 @@ COMMAND_REGISTRARS: tuple[CommandRegistrar, ...] = (
     assets.register,
     brief.register,
     blender.register,
+    artcraft.register,
     image.register,
     manim.register,
     genai.register,

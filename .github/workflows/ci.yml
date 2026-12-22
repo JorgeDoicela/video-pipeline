@@ -29,6 +29,8 @@ jobs:
             python-version: "3.13"
           - os: windows-latest
             python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -44,6 +46,13 @@ jobs:
           if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
             choco install ffmpeg -y --no-progress
           }
+
+      - name: Ensure FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            brew install ffmpeg
+          fi
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4

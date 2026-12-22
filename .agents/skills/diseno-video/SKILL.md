@@ -111,6 +111,7 @@ uv run --no-sync video-pipeline shots run <slug> --compile
 * **Escenas matemáticas/algorítmicas Manim:** [references/manim.md](references/manim.md)
 * **Exportación NLE (FCPXML v1.10 / `--split-layers`):** [references/export-nle.md](references/export-nle.md)
 * **Conector opcional Gemini API (`genai`):** [references/genai.md](references/genai.md)
+* **Integración opcional ArtCraft (`soundcraft`, `effectcraft`, `photocraft`, MCP):** [references/artcraft.md](references/artcraft.md)
 * **Assets abiertos (Iconify, mapas, audio CC0, `image`, Blender) y multi-negocio:** [references/assets-y-medios.md](references/assets-y-medios.md)
 
 ---

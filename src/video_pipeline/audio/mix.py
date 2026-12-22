@@ -222,7 +222,8 @@ VOICE_POLISH_FILTER_CHAIN = (
     "highpass=f=80,"
     "afftdn=nf=-25,"
     "acompressor=threshold=-18dB:ratio=3:attack=10:release=120:makeup=2,"
-    "loudnorm=I=-14:TP=-1.5:LRA=11"
+    "loudnorm=I=-14:TP=-1.5:LRA=11,"
+    "aresample=48000"
 )
 
 
@@ -256,14 +257,14 @@ def build_sfx_mix_command(
         if music_path is not None:
             filter_parts.append(
                 f"[0:a]aresample=48000,aformat=channel_layouts=stereo,{polish_stage}"
-                f"apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f},"
-                "volume=1.0,asplit=2[base][sc]"
+                f"asetpts=N/SR/TB,apad=whole_dur={total_duration:.3f},"
+                f"atrim=0:{total_duration:.3f},volume=1.0,asplit=2[base][sc]"
             )
         else:
             filter_parts.append(
                 f"[0:a]aresample=48000,aformat=channel_layouts=stereo,{polish_stage}"
-                f"apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f},"
-                "volume=1.0[base]"
+                f"asetpts=N/SR/TB,apad=whole_dur={total_duration:.3f},"
+                f"atrim=0:{total_duration:.3f},volume=1.0[base]"
             )
     else:
         cmd.extend(
@@ -347,18 +348,22 @@ def build_sfx_mix_command(
         mix_labels.append(f"[{label}]")
 
     loudnorm_stage = (
-        f"loudnorm=I={target_lufs:g}:TP=-1.5:LRA=11," if target_lufs is not None else ""
+        f"loudnorm=I={target_lufs:g}:TP=-1.5:LRA=11,aresample=48000,"
+        if target_lufs is not None
+        else ""
     )
     if len(mix_labels) == 1:
         filter_parts.append(
-            f"[base]{loudnorm_stage}alimiter=limit=0.95,apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f}[out]"
+            f"[base]{loudnorm_stage}alimiter=limit=0.95,asetpts=PTS-STARTPTS,"
+            f"apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f}[out]"
         )
     else:
         inputs_str = "".join(mix_labels)
         filter_parts.append(
             f"{inputs_str}amix=inputs={len(mix_labels)}:duration=first:"
             f"dropout_transition=0:normalize=0,{loudnorm_stage}alimiter=limit=0.95,"
-            f"apad=whole_dur={total_duration:.3f},atrim=0:{total_duration:.3f}[out]"
+            f"asetpts=N/SR/TB,apad=whole_dur={total_duration:.3f},"
+            f"atrim=0:{total_duration:.3f}[out]"
         )
 
     cmd.extend(

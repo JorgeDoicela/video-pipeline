@@ -35,6 +35,7 @@ EXPECTED_CLI_COMMANDS = (
     "preview-sheet",
     "thumbnail",
     "assets",
+    "artcraft",
     "blender",
     "image",
     "manim",

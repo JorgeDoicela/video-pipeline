@@ -104,6 +104,7 @@ class StoryboardSpec:
     presentation: str = "full_bleed"
     brand: str | None = None
     category: str | None = None
+    audio_src: str | None = None
     ambient_bed: bool = False
     music: str | None = None
     music_volume: float | None = None

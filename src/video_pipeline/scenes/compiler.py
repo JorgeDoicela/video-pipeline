@@ -155,6 +155,9 @@ def load_storyboard(path: Path) -> StoryboardSpec:
     aspect_explicit = raw_aspect is not None and bool(str(raw_aspect).strip())
     aspect_ratio = str(raw_aspect).strip() if aspect_explicit else "9:16"
 
+    raw_audio_src = raw.get("audio_src") or raw.get("voice_src")
+    audio_src = str(raw_audio_src).strip() if raw_audio_src else None
+
     return StoryboardSpec(
         title=str(raw.get("title", "Storyboard")),
         duration=duration,
@@ -165,6 +168,7 @@ def load_storyboard(path: Path) -> StoryboardSpec:
         presentation=presentation,
         brand=str(raw["brand"]).strip() if raw.get("brand") else None,
         category=str(raw["category"]).strip() if raw.get("category") else None,
+        audio_src=audio_src,
         ambient_bed=bool(raw.get("ambient_bed", False)),
         music=str(raw["music"]).strip() if raw.get("music") else None,
         music_volume=(float(raw["music_volume"]) if raw.get("music_volume") is not None else None),

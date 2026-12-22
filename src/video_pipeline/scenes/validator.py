@@ -144,6 +144,32 @@ def validate_storyboard(
             )
         )
 
+    if spec.audio_src and project_dir is not None:
+        raw_audio = Path(spec.audio_src)
+        if raw_audio.is_absolute():
+            audio_target = raw_audio.resolve()
+        elif ".." in raw_audio.parts:
+            errors.append(
+                ValidationIssue(
+                    "error",
+                    None,
+                    "audio_src",
+                    f"Ruta audio_src inválida (path traversal bloqueado): '{spec.audio_src}'.",
+                )
+            )
+            audio_target = None
+        else:
+            audio_target = (project_dir / raw_audio).resolve()
+        if audio_target is not None and not audio_target.is_file():
+            errors.append(
+                ValidationIssue(
+                    "error",
+                    None,
+                    "audio_src",
+                    f"El archivo declarado en audio_src no existe: '{spec.audio_src}'.",
+                )
+            )
+
     if spec.camera is not None:
         for field_name, msg in validate_camera_spec(spec.camera, field_prefix="camera"):
             errors.append(ValidationIssue("error", None, field_name, msg))
@@ -348,6 +374,33 @@ def validate_storyboard(
     return ValidationReport(errors=tuple(errors), warnings=tuple(warnings))
 
 
+_KNOWN_ROOT_KEYS = frozenset(
+    {
+        "title",
+        "duration",
+        "aspect_ratio",
+        "atmosphere",
+        "caption_position",
+        "presentation",
+        "brand",
+        "category",
+        "audio_src",
+        "voice_src",
+        "ambient_bed",
+        "music",
+        "music_volume",
+        "clip_audio",
+        "clip_audio_volume",
+        "camera_motion",
+        "film_grain",
+        "voice_polish",
+        "words_per_group",
+        "emphasis_words",
+        "camera",
+        "postfx",
+        "scenes",
+    }
+)
 _KNOWN_SCENE_KEYS = frozenset(
     {
         "id",
@@ -381,6 +434,19 @@ def validate_storyboard_file(
 
     raw_warnings: list[ValidationIssue] = []
     raw_data = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(raw_data, dict):
+        for root_key in raw_data:
+            if root_key not in _KNOWN_ROOT_KEYS:
+                close = difflib.get_close_matches(root_key, sorted(_KNOWN_ROOT_KEYS), n=1)
+                hint = f" ¿Quisiste decir '{close[0]}'?" if close else ""
+                raw_warnings.append(
+                    ValidationIssue(
+                        "warning",
+                        None,
+                        root_key,
+                        f"Clave raíz desconocida '{root_key}' en storyboard.json (será ignorada).{hint}",
+                    )
+                )
     if isinstance(raw_data, dict) and isinstance(raw_data.get("scenes"), list):
         for idx, raw_scene in enumerate(raw_data["scenes"]):
             if not isinstance(raw_scene, dict):

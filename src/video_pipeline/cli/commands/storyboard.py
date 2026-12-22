@@ -71,7 +71,30 @@ def handle_storyboard(args: argparse.Namespace) -> None:
         from video_pipeline.scenes.compiler import extract_video_clip_audio_segments
 
         events = extract_sfx_events(sb, include_sub_events=True)
-        voice_path = Path(args.audio) if args.audio else None
+        voice_path: Path | None = None
+        if args.audio:
+            voice_path = Path(args.audio)
+        elif sb.audio_src:
+            raw_voice = Path(sb.audio_src)
+            if raw_voice.is_absolute():
+                voice_path = raw_voice
+            else:
+                if ".." in raw_voice.parts:
+                    raise ValueError(
+                        f"Ruta audio_src inválida (path traversal bloqueado): '{sb.audio_src}'."
+                    )
+                candidate_voice = (p_dir / raw_voice).resolve()
+                if not candidate_voice.is_file():
+                    raise FileNotFoundError(
+                        f"El archivo audio_src declarado en storyboard.json no existe: '{sb.audio_src}'."
+                    )
+                voice_path = candidate_voice
+        use_voice_polish = bool(args.voice_polish or sb.voice_polish)
+        if use_voice_polish and voice_path is None:
+            print(
+                "[Storyboard][WARN] voice_polish está activo pero no se indicó pista de voz "
+                "(--audio ni audio_src en storyboard.json); la mezcla no incluirá voz."
+            )
         use_clip_audio = bool(args.mix_clip_audio or sb.clip_audio)
         clip_segs = extract_video_clip_audio_segments(p_dir, sb) if use_clip_audio else None
         eff_music_vol = (
@@ -87,7 +110,7 @@ def handle_storyboard(args: argparse.Namespace) -> None:
             music_path=args.music or sb.music,
             music_volume=eff_music_vol,
             ambient_bed=args.ambient_bed or sb.ambient_bed,
-            voice_polish=args.voice_polish or sb.voice_polish,
+            voice_polish=use_voice_polish,
             clip_audio_segments=clip_segs,
             target_lufs=-14.0 if clip_segs else None,
         )
