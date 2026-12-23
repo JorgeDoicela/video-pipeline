@@ -49,8 +49,8 @@ Además de la vinculación directa como `<audio>` por evento, [`src/video_pipeli
 
 Para verificar o regenerar los 15 efectos de sonido y 6 camas musicales semilla:
 ```bash
-uv run video-pipeline sfx
-uv run video-pipeline sfx --force
+uv run video_pipeline sfx
+uv run video_pipeline sfx --force
 ```
 
 ---
@@ -102,7 +102,7 @@ Siluetas geográficas SVG con `viewBox="0 0 880 680"` integradas con los tokens 
 
 Para regenerar o restaurar los 18 iconos vectoriales semilla:
 ```bash
-uv run video-pipeline assets seed-icons
+uv run video_pipeline assets seed-icons
 ```
 
 ---
@@ -113,36 +113,36 @@ Directorio destinado a fuentes tipográficas locales en formato WOFF2 o TTF cuan
 
 ---
 
-## 3.5. Gestor y Descargador de Assets Abiertos (`src/video_pipeline/integrations/assets/` / `video-pipeline assets`)
+## 3.5. Gestor y Descargador de Assets Abiertos (`src/video_pipeline/integrations/assets/` / `video_pipeline assets`)
 
-El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/integrations/assets/) (integrado como subcomando `video-pipeline assets`) conecta el pipeline con catálogos abiertos CC0/MIT para descargar, normalizar y cachear activos en `assets/` manteniendo el renderizado 100% local:
+El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/integrations/assets/) (integrado como subcomando `video_pipeline assets`) conecta el pipeline con catálogos abiertos CC0/MIT para descargar, normalizar y cachear activos en `assets/` manteniendo el renderizado 100% local:
 
 1. **Iconos y Logos SVG desde Iconify (Lucide, Tabler, Simple Icons — MIT/CC0, sin API Key):**
    ```bash
    # Descargar icono de Lucide o Tabler a assets/icons/<slug>.svg
-   uv run video-pipeline assets icon lucide:shield-alert
-   uv run video-pipeline assets icon tabler:radar-2 -n radar_tactico
+   uv run video_pipeline assets icon lucide:shield-alert
+   uv run video_pipeline assets icon tabler:radar-2 -n radar_tactico
 
    # Descargar logo oficial de Simple Icons
-   uv run video-pipeline assets icon simple-icons:wireshark
+   uv run video_pipeline assets icon simple-icons:wireshark
    ```
    Además, el componente `icon_spotlight` resuelve y descarga automáticamente en `assets/icons/` cualquier especificación con prefijo `coleccion:nombre` declarada en `storyboard.json`.
 
 2. **Mapas Geográficos Reales desde Natural Earth GeoJSON (Dominio Público CC0, sin API Key):**
    Proyecta las fronteras reales de cualquier país o región al sistema `viewBox="0 0 880 680"` de `radar_map` con los tokens CSS del sistema:
    ```bash
-   uv run video-pipeline assets map PRK -c KOR,JPN -n korea_real
-   uv run video-pipeline assets map "USA,CAN,MEX" -n north_america
+   uv run video_pipeline assets map PRK -c KOR,JPN -n korea_real
+   uv run video_pipeline assets map "USA,CAN,MEX" -n north_america
    ```
 
 3. **SFX y Música CC0 (URL Directa o Freesound API v2 con filtro CC0):**
    Descarga cualquier muestra CC0 y la convierte automáticamente con FFmpeg a `WAV PCM 48,000 Hz 16-bit` estéreo con limitador de picos (`alimiter=limit=0.92`):
    ```bash
    # Desde URL directa CC0
-   uv run video-pipeline assets audio mech_key --url https://ejemplo.org/key_cc0.ogg --type sfx
+   uv run video_pipeline assets audio mech_key --url https://ejemplo.org/key_cc0.ogg --type sfx
 
    # Desde Freesound API v2 (requiere FREESOUND_API_KEY en entorno; filtra estrictamente licencia CC0)
-   uv run video-pipeline assets audio shutter_org --freesound "camera shutter mechanical" --type sfx
+   uv run video_pipeline assets audio shutter_org --freesound "camera shutter mechanical" --type sfx
    ```
 
 4. **Modelos 3D Abiertos glTF/GLB (`assets/models/`) — Flujo Oficial con Blender:**
@@ -150,18 +150,18 @@ El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/
    ```bash
    # Generar los 6 modelos 3D universales semilla (.glb) con Blender headless:
    # shield_3d.glb, gear_3d.glb, crown_3d.glb, open_book_3d.glb, lock_3d.glb, globe_3d.glb
-   uv run video-pipeline assets seed-models
+   uv run video_pipeline assets seed-models
 
    # Compilar un modelo 3D propio ejecutando un script Python (bpy) en Blender headless
-   uv run video-pipeline assets model mi_escultura --blender-script ./crear_malla.py
+   uv run video_pipeline assets model mi_escultura --blender-script ./crear_malla.py
 
    # Convertir/normalizar cualquier archivo .blend, .obj, .fbx o .stl a .glb con simplificación opcional
-   uv run video-pipeline assets model cordero --file ./export_blender/cordero.blend --decimate 0.5
+   uv run video_pipeline assets model cordero --file ./export_blender/cordero.blend --decimate 0.5
 
    # Descargar modelo abierto desde URL directa CC0
-   uv run video-pipeline assets model olive_branch --url https://ejemplo.org/olive_branch.glb
+   uv run video_pipeline assets model olive_branch --url https://ejemplo.org/olive_branch.glb
    ```
-   **Estándar de exportación desde Blender hacia `video-pipeline`:**
+   **Estándar de exportación desde Blender hacia `video_pipeline`:**
    * **Formato:** `glTF Binary (.glb)` (un solo archivo autocontenido sin texturas externas sueltas).
    * **Orientación y Escala:** Activar `+Y Up` y aplicar transformaciones previas (`Ctrl+A` -> *All Transforms*). `scene_3d` normaliza y centra automáticamente el *bounding box* (`Box3`) del modelo en cámara.
    * **Topología para modos `edges` y `wireframe`:** Mantener mallas limpias (bajo/medio poligonaje, sin subdivisión excesiva) para que `EdgesGeometry` dibuje contornos nítidos en GPU.
@@ -170,20 +170,20 @@ El módulo [`src/video_pipeline/integrations/assets/`](../../src/video_pipeline/
 5. **Runtimes Offline de Navegador (`assets/vendor/` — GSAP, Three.js, Cámara y Canvas FX):**
    Sincroniza localmente los bundles ESM/UMD necesarios para renderizado 100% sin red en Linux, macOS y Windows (`--plugins` sin valor sincroniza `MotionPathPlugin` por defecto; o acepta lista separada por comas):
    ```bash
-   uv run video-pipeline assets sync-3d <proyecto> [--no-addons]
-   uv run video-pipeline assets sync-vendor <proyecto> [--plugins [MotionPathPlugin]] [--camera] [--fx]
+   uv run video_pipeline assets sync-3d <proyecto> [--no-addons]
+   uv run video_pipeline assets sync-vendor <proyecto> [--plugins [MotionPathPlugin]] [--camera] [--fx]
    ```
 
 6. **Inventario Local de Assets:**
    ```bash
-   uv run video-pipeline assets list
+   uv run video_pipeline assets list
    ```
 
 ---
 
-## 3.6. Herramientas de Procesamiento de Imágenes y Recortes Transparentes (`src/video_pipeline/integrations/image/processor.py` / `video-pipeline image`)
+## 3.6. Herramientas de Procesamiento de Imágenes y Recortes Transparentes (`src/video_pipeline/integrations/image/processor.py` / `video_pipeline image`)
 
-El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/video_pipeline/integrations/image/processor.py) (integrado como subcomando `video-pipeline image`) procesa imágenes estáticas, capturas y fotografías de manera 100% local hacia `assets/images/` para utilizarlas en el componente narrativo `image_cutout` o en plantillas HTML:
+El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/video_pipeline/integrations/image/processor.py) (integrado como subcomando `video_pipeline image`) procesa imágenes estáticas, capturas y fotografías de manera 100% local hacia `assets/images/` para utilizarlas en el componente narrativo `image_cutout` o en plantillas HTML:
 
 1. **Eliminación de Fondo (`rembg`) — IA Local ONNX (`rmbg-1.4` por defecto, `birefnet-lite`, `isnet`) o Extracción Cromática Contigua (`color`):**
    * `--method ai` *(Defecto)*: Ejecuta segmentación ONNX local en `.cache/models/` seleccionable mediante `--model`: `rmbg-1.4` *(defecto, BRIA RMBG-1.4 1024x1024, preserva interiores claros como platos/arroz/ropa blanca)*, `birefnet-lite` *(alta precisión en bordes complejos/cabello)* o `isnet` *(DIS IS-Net general)*. Aplica relleno automático de huecos interiores (`--no-fill-holes` para desactivar).
@@ -191,23 +191,23 @@ El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/vide
    * **Acabado de estudio (Sticker / Cutout):** Soporta `--trim` (ajuste automático al sujeto), `--outline <px>` (borde perimetral uniforme mediante dilatación morfológica) y `--shadow <px>` (sombra paralela difuminada).
    ```bash
    # Quitar fondo con IA local (BRIA RMBG-1.4 por defecto), recortar márgenes y añadir borde + sombra
-   uv run video-pipeline image rembg -i foto.jpg -o assets/images/sujeto.png --trim --outline 6 --shadow 10
+   uv run video_pipeline image rembg -i foto.jpg -o assets/images/sujeto.png --trim --outline 6 --shadow 10
 
    # Seleccionar modelo BiRefNet-lite o extracción cromática contigua para logos
-   uv run video-pipeline image rembg -i retrato.jpg -o assets/images/retrato.png --model birefnet-lite --trim
-   uv run video-pipeline image rembg -i logo.png -o assets/images/logo_cutout.png -m color --trim --outline 4
+   uv run video_pipeline image rembg -i retrato.jpg -o assets/images/retrato.png --model birefnet-lite --trim
+   uv run video_pipeline image rembg -i logo.png -o assets/images/logo_cutout.png -m color --trim --outline 4
    ```
 
 2. **Recorte Inteligente y Encuadre (`crop`):**
    * Recorte por coordenadas exactas (`--box x,y,w,h`), por relación de aspecto centrada (`--aspect 9:16 | 16:9 | 1:1 | 4:5 | 4:3`) o recorte automático de bordes vacíos/sólidos (`--trim`).
    ```bash
-   uv run video-pipeline image crop -i captura.png -o assets/images/captura_9_16.webp --aspect 9:16 --width 1080 --height 1920
+   uv run video_pipeline image crop -i captura.png -o assets/images/captura_9_16.webp --aspect 9:16 --width 1080 --height 1920
    ```
 
 3. **Conversión de Formatos y Redimensionado Lanczos (`convert`):**
    * Convierte entre `PNG`, `WEBP`, `JPG` e `ICO` con modos `cover`, `contain` o `stretch`.
    ```bash
-   uv run video-pipeline image convert -i raw.png -o assets/images/optimizada.webp --width 840 --quality 92
+   uv run video_pipeline image convert -i raw.png -o assets/images/optimizada.webp --width 840 --quality 92
    ```
 
 4. **Rotoscopia y Video Matting Local con Canal Alfa (`matte-video` — [`video_matting.py`](../../src/video_pipeline/integrations/image/video_matting.py)):**
@@ -215,37 +215,37 @@ El módulo [`src/video_pipeline/integrations/image/processor.py`](../../src/vide
    * Aplica suavizado temporal EMA adaptativo al movimiento (`--temporal-smooth`, `--motion-gate`) para evitar flicker sin ghosting, caché determinista SHA-256 (`.matte.json`) y salida en **WebM VP9 (`yuva420p`)** para HyperFrames o **ProRes 4444 (`yuva444p10le`)** para NLE.
    ```bash
    # Extraer sujeto de un segmento de 2.5s con IA local para usar en `subject_depth`
-   uv run video-pipeline image matte-video -i cut.mp4 -o assets/videos/cut_matte.webm --start 9.0 --duration 2.5 --model rmbg-1.4 --temporal-smooth 0.30
+   uv run video_pipeline image matte-video -i cut.mp4 -o assets/videos/cut_matte.webm --start 9.0 --duration 2.5 --model rmbg-1.4 --temporal-smooth 0.30
    ```
 
 ---
 
-## 3.7. Motor Manim Integrado (`src/video_pipeline/integrations/manim/` / `video-pipeline manim` / `manim_clip`)
+## 3.7. Motor Manim Integrado (`src/video_pipeline/integrations/manim/` / `video_pipeline manim` / `manim_clip`)
 
 El módulo [`src/video_pipeline/integrations/manim/`](../../src/video_pipeline/integrations/manim/) integra **Manim Community** como extra opcional (`uv pip install -e ".[dev,manim]"`) sincronizado de forma nativa con los temas WCAG AA de `src/video_pipeline/design/facade.py` y el motor multi-escena `src/video_pipeline/scenes/`:
 
 1. **Diagnóstico del entorno (`manim doctor`):**
    ```bash
-   uv run video-pipeline manim doctor
+   uv run video_pipeline manim doctor
    ```
    Verifica `manim`, `ffmpeg` y opcionalmente `latex` + `dvisvgm` (solo necesarios para `MathTex`).
 2. **Crear o listar escenas sincronizadas con el tema activo (`manim presets`, `manim seed`, `manim new`):**
    ```bash
    # Consultar los 7 presets disponibles y generar las 5 escenas semilla en examples/manim/
-   uv run video-pipeline manim presets
-   uv run video-pipeline manim seed
+   uv run video_pipeline manim presets
+   uv run video_pipeline manim seed
 
    # Presets: math_proof | algorithm_flow | vector_field | fourier_epicycles | neural_network | matrix_transform | sorting_algorithm
-   uv run video-pipeline manim new fourier_demo --preset fourier_epicycles -s dark_violet
+   uv run video_pipeline manim new fourier_demo --preset fourier_epicycles -s dark_violet
    ```
    Cada escena importa `from video_pipeline.integrations.manim import get_pipeline_palette` para heredar exactamente `bg`, `surface`, `text_primary`, `accent_primary` y `accent_secondary` del tema elegido (`dark_violet`, `paper_warm`, `clean_light`).
 3. **Renderizar en `16:9` / `9:16` o con fondo transparente (`manim render`):**
    ```bash
    # Exportar a assets/videos/demo_sine.mp4 en 1080p60 (sin ensuciar el repo con media/)
-   uv run video-pipeline manim render examples/manim/demo_sine_wave.py --slug demo_sine --aspect 16:9 --quality prod -s dark_violet
+   uv run video_pipeline manim render examples/manim/demo_sine_wave.py --slug demo_sine --aspect 16:9 --quality prod -s dark_violet
 
    # Exportar directo a un proyecto concreto o con fondo transparente (.webm)
-   uv run video-pipeline manim render examples/manim/demo_sine_wave.py --slug demo_alpha --aspect 9:16 --transparent -p mi-proyecto
+   uv run video_pipeline manim render examples/manim/demo_sine_wave.py --slug demo_alpha --aspect 9:16 --transparent -p mi-proyecto
    ```
 4. **Uso directo en `storyboard.json` mediante el componente `manim_clip`:**
    `manim_clip` acepta un clip pre-renderizado (`"src": "demo_sine.mp4"`) o un script (`"script": "examples/manim/demo_sine_wave.py"`) que se compila automáticamente bajo demanda respetando el tema activo del proyecto (`package.json`) y el `aspect_ratio` del storyboard.

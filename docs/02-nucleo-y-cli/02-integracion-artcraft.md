@@ -6,7 +6,7 @@ Este documento especifica la arquitectura, el contrato CLI, la resiliencia ante 
 
 ## 1. Principios de Diseño y Fronteras
 
-1. **Opcional y desacoplada:** El núcleo determinista de `video-pipeline` (`faster-whisper`, `FFmpeg`, `HyperFrames`, `GSAP`, `Three.js`) no depende de ArtCraft. Si ninguna aplicación ArtCraft está instalada, el pipeline principal y toda la suite de pruebas operan sin degradación.
+1. **Opcional y desacoplada:** El núcleo determinista de `video_pipeline` (`faster-whisper`, `FFmpeg`, `HyperFrames`, `GSAP`, `Three.js`) no depende de ArtCraft. Si ninguna aplicación ArtCraft está instalada, el pipeline principal y toda la suite de pruebas operan sin degradación.
 2. **Sin parches ni reemplazo del núcleo:** Las aplicaciones de ArtCraft se encuentran en fase pre-1.0 con actualizaciones frecuentes. Se integran como proveedores externos de assets/procesamiento (audio DAW, VFX con canal alfa, edición PSD/imagen) y servidores MCP acotados, manteniendo la composición final bajo control determinista de HyperFrames.
 3. **Escalabilidad sin inflar el CLI:** Los looks repetibles de canal (gradación base o B/N vía LUT `.cube`, viñeta/óptica vía `postfx` y tratamiento por escena vía `video_clip.look`) viven en configuración declarativa (`profiles/*.json` y `storyboard.json`). La edición artística puntual en **FilmCraft**, **EffectCraft**, **VectorCraft** o **AniCraft** se delega vía MCP (`artcraft mcp-config`) o plantillas `.ectemplate`, evitando multiplicar subcomandos y flags ad-hoc por cada efecto.
 4. **Resiliencia ante actualizaciones frecuentes:**
@@ -16,7 +16,7 @@ Este documento especifica la arquitectura, el contrato CLI, la resiliencia ante 
 
 ```mermaid
 flowchart LR
-    CLI["video-pipeline artcraft"] --> DISC["discovery.py (Windows / Linux / macOS)"]
+    CLI["video_pipeline artcraft"] --> DISC["discovery.py (Windows / Linux / macOS)"]
     CLI --> DOC["doctor.py + runner.py (Probe + Drift Check)"]
     CLI --> MCP["mcp_config.py (Roots acotados)"]
     CLI --> AD["soundcraft.py / effectcraft.py / photocraft.py"]
@@ -40,7 +40,7 @@ La resolución en [`discovery.py`](../../src/video_pipeline/integrations/artcraf
 
 ### Variables de Entorno Opcionales
 
-| Variable | Aplicación | Binario CLI | Uso principal en `video-pipeline` |
+| Variable | Aplicación | Binario CLI | Uso principal en `video_pipeline` |
 | :--- | :--- | :--- | :--- |
 | `EFFECTCRAFT_BIN` | EffectCraft | `effectcraft-cli` | Renders VFX WebM VP9 / ProRes 4444 con canal alfa y frames transparentes |
 | `PHOTOCRAFT_BIN` | PhotoCraft | `photocraft-cli` | Portadas multicapa (PSD/`.pcraft`), retoque no destructivo y conversión |
@@ -52,19 +52,19 @@ La resolución en [`discovery.py`](../../src/video_pipeline/integrations/artcraf
 
 ---
 
-## 3. Referencia de Subcomandos CLI (`video-pipeline artcraft`)
+## 3. Referencia de Subcomandos CLI (`video_pipeline artcraft`)
 
 Todos los subcomandos soportan `--json` (local o global) para consumo automatizado por agentes.
 
 | Subcomando | Propósito | Ejemplo |
 | :--- | :--- | :--- |
-| `doctor` | Verifica binarios detectados, versiones reales y `craft-ai-mcp` | `uv run --no-sync video-pipeline artcraft doctor` |
-| `list` | Lista el catálogo soportado y su rol en el pipeline | `uv run --no-sync video-pipeline artcraft list --json` |
-| `probe` | Ejecuta prueba de humo y validación de contrato (*drift check*) | `uv run --no-sync video-pipeline artcraft probe` |
-| `mcp-config` | Genera JSON `mcpServers` con roots de seguridad acotados | `uv run --no-sync video-pipeline artcraft mcp-config -p <slug>` |
-| `sound` | Inspección, conversión o bounce DAW con SoundCraft | `uv run --no-sync video-pipeline artcraft sound -i voz.wav -o voz_pro.wav --preset voice_polish` |
-| `effect` | Render headless de `.ecproj`, `.ectemplate` o `--demo` | `uv run --no-sync video-pipeline artcraft effect --template t.ectemplate --values v.json -o out.webm --channels rgba` |
-| `photo` | Inspección, conversión o retoque headless con PhotoCraft | `uv run --no-sync video-pipeline artcraft photo -i in.png -o out.webp --preset thumbnail_pop --quality 90` |
+| `doctor` | Verifica binarios detectados, versiones reales y `craft-ai-mcp` | `uv run --no-sync video_pipeline artcraft doctor` |
+| `list` | Lista el catálogo soportado y su rol en el pipeline | `uv run --no-sync video_pipeline artcraft list --json` |
+| `probe` | Ejecuta prueba de humo y validación de contrato (*drift check*) | `uv run --no-sync video_pipeline artcraft probe` |
+| `mcp-config` | Genera JSON `mcpServers` con roots de seguridad acotados | `uv run --no-sync video_pipeline artcraft mcp-config -p <slug>` |
+| `sound` | Inspección, conversión o bounce DAW con SoundCraft | `uv run --no-sync video_pipeline artcraft sound -i voz.wav -o voz_pro.wav --preset voice_polish` |
+| `effect` | Render headless de `.ecproj`, `.ectemplate` o `--demo` | `uv run --no-sync video_pipeline artcraft effect --template t.ectemplate --values v.json -o out.webm --channels rgba` |
+| `photo` | Inspección, conversión o retoque headless con PhotoCraft | `uv run --no-sync video_pipeline artcraft photo -i in.png -o out.webp --preset thumbnail_pop --quality 90` |
 
 ---
 

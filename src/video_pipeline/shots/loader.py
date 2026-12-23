@@ -186,6 +186,19 @@ def validate_shotlist(spec: ShotlistSpec) -> list[str]:
         )
     if spec.quality not in _VALID_QUALITIES:
         errors.append(f"quality '{spec.quality}' inválida (usa: draft o prod).")
+    if spec.music_volume < 0 or spec.clip_audio_volume < 0:
+        errors.append("music_volume y clip_audio_volume deben ser >= 0.")
+    if spec.music_slug and not _ID_RE.match(spec.music_slug):
+        errors.append(f"music_slug '{spec.music_slug}' inválido (usa letras, dígitos, _ o -).")
+    if spec.postfx is not None:
+        from video_pipeline.scenes.postfx import parse_postfx_spec, validate_postfx_spec
+
+        parsed_pfx = parse_postfx_spec(spec.postfx)
+        if parsed_pfx is None:
+            errors.append(f"postfx inválido: {spec.postfx!r}.")
+        else:
+            for field_name, msg in validate_postfx_spec(parsed_pfx, field_prefix="postfx"):
+                errors.append(f"{field_name}: {msg}")
     if not spec.shots:
         errors.append("El shotlist debe declarar al menos un plano en 'shots'.")
 
@@ -200,6 +213,10 @@ def validate_shotlist(spec: ShotlistSpec) -> list[str]:
             errors.append(
                 f"bible '{b.id}': kind '{b.kind}' inválido (usa: {', '.join(sorted(VALID_BIBLE_KINDS))})."
             )
+        if b.slug and not _ID_RE.match(b.slug):
+            errors.append(f"bible '{b.id}': slug '{b.slug}' inválido (usa letras, dígitos, _ o -).")
+        if b.aspect_ratio and b.aspect_ratio not in _VALID_ASPECTS:
+            errors.append(f"bible '{b.id}': aspect_ratio '{b.aspect_ratio}' inválido.")
         if len(b.refs) > 14:
             errors.append(f"bible '{b.id}': máximo 14 referencias en Nano Banana.")
 
@@ -254,6 +271,12 @@ def validate_shotlist(spec: ShotlistSpec) -> list[str]:
             errors.append(f"shot '{sh.id}': aspect_ratio '{sh.aspect_ratio}' inválido.")
         if sh.resolution and sh.resolution not in _VALID_RESOLUTIONS:
             errors.append(f"shot '{sh.id}': resolution '{sh.resolution}' inválida.")
+        if sh.slug and not _ID_RE.match(sh.slug):
+            errors.append(
+                f"shot '{sh.id}': slug '{sh.slug}' inválido (usa letras, dígitos, _ o -)."
+            )
+        if sh.audio_volume < 0:
+            errors.append(f"shot '{sh.id}': audio_volume debe ser >= 0 ({sh.audio_volume}).")
 
         shot_ids.add(sh.id)
 

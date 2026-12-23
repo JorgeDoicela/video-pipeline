@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DESCRIPTION = "Síntesis de Fourier con epiciclos rotatorios y trazado de onda en tiempo real."
 
-_TEMPLATE = r'''"""Escena Manim generada por video-pipeline (preset: fourier_epicycles)."""
+_TEMPLATE = r'''"""Escena Manim generada por video_pipeline (preset: fourier_epicycles)."""
 
 import math
 

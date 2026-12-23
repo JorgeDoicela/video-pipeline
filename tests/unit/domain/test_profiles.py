@@ -1,5 +1,7 @@
 """Pruebas de perfiles declarativos por canal/cliente y aislamiento en workspaces externos."""
 
+import os
+
 import pytest
 
 from video_pipeline.domain.paths import (
@@ -138,6 +140,13 @@ def test_profile_color_grade_and_lut_validation_and_resolution(tmp_path):
 
     with pytest.raises(ValueError, match="path traversal"):
         resolve_profile_lut_path("..\\escape.cube", workspace_root=ws)
+
+    for unsafe_lut in ("\\evil.cube", "D:evil.cube"):
+        with pytest.raises(ValueError, match="path traversal"):
+            resolve_profile_lut_path(unsafe_lut, workspace_root=ws)
+    if os.name == "nt":
+        with pytest.raises(ValueError, match="path traversal"):
+            resolve_profile_lut_path("/evil.cube", workspace_root=ws)
 
     with pytest.raises(ValueError, match=r"\.cube"):
         resolve_profile_lut_path("look.png", workspace_root=ws)

@@ -119,7 +119,7 @@ def resolve_blender() -> str:
       5. Ruta estándar de macOS (/Applications/Blender.app/Contents/MacOS/Blender).
     """
     env_bin = os.environ.get("BLENDER_BIN", "").strip()
-    if env_bin and Path(env_bin).exists():
+    if env_bin and Path(env_bin).is_file():
         return str(Path(env_bin).resolve())
 
     path_bin = shutil.which("blender")
@@ -160,7 +160,7 @@ def resolve_blender() -> str:
         candidates.append(mac_bin)
 
     for cand in candidates:
-        if cand.exists() and cand.is_file():
+        if cand.is_file() and (os.name == "nt" or os.access(cand, os.X_OK)):
             return str(cand.resolve())
 
     raise FileNotFoundError(
@@ -290,6 +290,8 @@ bpy.ops.export_scene.gltf(
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True,
+            encoding="utf-8",
+            errors="replace",
         )
         if proc.returncode != 0:
             err_tail = "\n".join((proc.stderr or "").strip().splitlines()[-15:])

@@ -102,20 +102,20 @@ El Nivel 3 permite ajustar tokens geométricos o cromáticos específicos en un 
 
 ```bash
 # Consultar el catálogo completo o en JSON
-uv run video-pipeline style --list
-uv run video-pipeline style --list --json
+uv run video_pipeline style --list
+uv run video_pipeline style --list --json
 
 # Cambiar a Diseño Macro editorial (cálido pergamino) o clean (blanco neutro)
-uv run video-pipeline style mi-proyecto -d editorial
-uv run video-pipeline style mi-proyecto -d clean
+uv run video_pipeline style mi-proyecto -d editorial
+uv run video_pipeline style mi-proyecto -d clean
 
 # Combinar diseño editorial con paleta limpia y foco asimétrico
-uv run video-pipeline style mi-proyecto -d editorial -s clean_light --layout asymmetric_focus
+uv run video_pipeline style mi-proyecto -d editorial -s clean_light --layout asymmetric_focus
 
 # Ajustar un token puntual e inspeccionar estado
-uv run video-pipeline style mi-proyecto --set accent_primary=#ff5500 --set stage_gap=60px
-uv run video-pipeline style mi-proyecto --inspect
-uv run video-pipeline style mi-proyecto --reset-overrides
+uv run video_pipeline style mi-proyecto --set accent_primary=#ff5500 --set stage_gap=60px
+uv run video_pipeline style mi-proyecto --inspect
+uv run video_pipeline style mi-proyecto --reset-overrides
 ```
 
 ---

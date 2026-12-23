@@ -43,7 +43,7 @@ def test_sanitize_project_name_empty():
 
 def test_create_project_lifecycle_with_styles(tmp_path, monkeypatch):
     # Redirigir directorio projects a tmp_path para pruebas aisladas
-    base_dir = tmp_path / "video-pipeline"
+    base_dir = tmp_path / "video_pipeline"
     projects_dir = base_dir / "projects"
     templates_dir = base_dir / "templates"
     templates_dir.mkdir(parents=True)

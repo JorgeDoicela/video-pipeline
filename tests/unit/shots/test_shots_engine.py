@@ -182,3 +182,42 @@ def test_shotlist_accepts_string_postfx_preset(tmp_path: Path) -> None:
     )
     spec = load_shotlist(shots_file)
     assert spec.postfx == "editorial_film"
+    assert validate_shotlist(spec) == []
+
+    bad_shots = tmp_path / "bad_shots.json"
+    bad_shots.write_text(
+        json.dumps(
+            {
+                "title": "Bad Shotlist",
+                "postfx": "preset_inventado",
+                "music_slug": "../escape",
+                "bible": [
+                    {
+                        "id": "char_a",
+                        "kind": "character",
+                        "prompt": "Hero",
+                        "slug": "../../evil",
+                        "aspect_ratio": "21:9",
+                    }
+                ],
+                "shots": [
+                    {
+                        "id": "shot_01",
+                        "duration": 3,
+                        "prompt": "Plano",
+                        "slug": "../shot_evil",
+                        "audio_volume": -0.5,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    bad_errors = validate_shotlist(load_shotlist(bad_shots))
+    joined = "\n".join(bad_errors)
+    assert "postfx.preset" in joined
+    assert "music_slug" in joined
+    assert "bible 'char_a': slug" in joined
+    assert "bible 'char_a': aspect_ratio" in joined
+    assert "shot 'shot_01': slug" in joined
+    assert "audio_volume" in joined

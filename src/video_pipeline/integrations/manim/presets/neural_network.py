@@ -6,7 +6,7 @@ DESCRIPTION = (
     "Red neuronal multicapa con propagación hacia adelante (forward pass) y pulsos de activación."
 )
 
-_TEMPLATE = r'''"""Escena Manim generada por video-pipeline (preset: neural_network)."""
+_TEMPLATE = r'''"""Escena Manim generada por video_pipeline (preset: neural_network)."""
 
 from manim import *
 

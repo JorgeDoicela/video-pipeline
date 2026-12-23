@@ -114,7 +114,7 @@ def dispatch_brief_action(
     parser: argparse.ArgumentParser | None = None,
     action_attr: str = "brief_action",
 ) -> None:
-    """Despacha la acción seleccionada bajo `video-pipeline brief`."""
+    """Despacha la acción seleccionada bajo `video_pipeline brief`."""
     action = getattr(args, action_attr, None)
     if not action:
         if parser is not None:

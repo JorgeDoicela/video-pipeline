@@ -109,7 +109,10 @@ def ensure_local_venv() -> None:
                 check=False,
             )
             raise SystemExit(proc.returncode)
-        os.execv(str(venv_py), [str(venv_py), *sys.argv])
+        os.execv(
+            str(venv_py),
+            [str(venv_py), "-m", "video_pipeline.cli.app", *sys.argv[1:]],
+        )
 
 
 def normalize_token(text: str) -> str:
@@ -171,7 +174,8 @@ def resolve_ffmpeg() -> str:
     if not resolved:
         raise FileNotFoundError(
             "No se encontró 'ffmpeg' en PATH. Instala FFmpeg "
-            "(Linux: 'sudo apt install ffmpeg', Windows: 'winget install Gyan.FFmpeg')."
+            "(Linux: 'sudo apt install ffmpeg', macOS: 'brew install ffmpeg', "
+            "Windows: 'winget install Gyan.FFmpeg')."
         )
     return resolved
 

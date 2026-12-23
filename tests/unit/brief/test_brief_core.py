@@ -1,4 +1,4 @@
-"""Pruebas unitarias para Fase 1 de `video-pipeline brief`: modelo, exportación PROMPTS.md y estado."""
+"""Pruebas unitarias para Fase 1 de `video_pipeline brief`: modelo, exportación PROMPTS.md y estado."""
 
 from __future__ import annotations
 
@@ -98,7 +98,7 @@ def test_export_prompts_md_renders_clean_blocks_and_turns_preview(tmp_path: Path
     assert "Natural webcam POV video call of Dani smiling." in content
     assert "inbox/01_dani_call.<ext>" in content
     assert "Narrador: Todo empieza con un mensaje." in content
-    assert "uv run --no-sync video-pipeline brief ingest whatsapp-demo" in content
+    assert "uv run --no-sync video_pipeline brief ingest whatsapp-demo" in content
 
 
 def test_load_assets_brief_blocks_path_traversal_and_invalid_kind(tmp_path: Path) -> None:

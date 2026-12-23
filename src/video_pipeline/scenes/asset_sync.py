@@ -171,7 +171,7 @@ def _sync_local_3d_assets(project_dir: Path, storyboard: StoryboardSpec) -> bool
             )
             raise FileNotFoundError(
                 f"No se encontró el modelo 3D '{filename}' en ninguna ruta de búsqueda ({searched}). "
-                "Regístralo con 'uv run video-pipeline assets model'."
+                "Regístralo con 'uv run video_pipeline assets model'."
             )
 
     return True
@@ -561,7 +561,7 @@ def _sync_local_video_assets(project_dir: Path, storyboard: StoryboardSpec) -> N
                     raise FileNotFoundError(
                         f"No se encontró el video alfa de primer plano '{fg_fname}' para la escena "
                         f"'{scene.id}' en ninguna ruta de búsqueda ({searched}). Genéralo con "
-                        "'video-pipeline image matte-video' o activa 'auto_matte: true'."
+                        "'video_pipeline image matte-video' o activa 'auto_matte: true'."
                     )
             continue
 

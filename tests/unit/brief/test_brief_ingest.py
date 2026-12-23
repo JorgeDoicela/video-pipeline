@@ -1,4 +1,4 @@
-"""Pruebas reales de ingesta y normalización desde inbox/ (`video-pipeline brief ingest`)."""
+"""Pruebas reales de ingesta y normalización desde inbox/ (`video_pipeline brief ingest`)."""
 
 from __future__ import annotations
 

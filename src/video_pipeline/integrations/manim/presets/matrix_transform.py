@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DESCRIPTION = "Transformación lineal 2D de grilla, vectores base (i, j) y área del determinante."
 
-_TEMPLATE = r'''"""Escena Manim generada por video-pipeline (preset: matrix_transform)."""
+_TEMPLATE = r'''"""Escena Manim generada por video_pipeline (preset: matrix_transform)."""
 
 from manim import *
 

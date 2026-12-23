@@ -252,7 +252,11 @@ def create_project(
             html_file.write_text(html_content, encoding="utf-8")
 
     sb_file = target_path / "storyboard.json"
-    if profile_obj and sb_file.exists() and (profile_obj.brand or profile_obj.category):
+    if (
+        profile_obj
+        and sb_file.exists()
+        and (profile_obj.brand or profile_obj.category or profile_obj.postfx)
+    ):
         try:
             sb_data = json.loads(sb_file.read_text(encoding="utf-8"))
             if isinstance(sb_data, dict):
@@ -260,6 +264,8 @@ def create_project(
                     sb_data["brand"] = profile_obj.brand
                 if profile_obj.category:
                     sb_data["category"] = profile_obj.category
+                if profile_obj.postfx and not sb_data.get("postfx"):
+                    sb_data["postfx"] = profile_obj.postfx
                 sb_file.write_text(
                     json.dumps(sb_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
                 )
@@ -293,7 +299,7 @@ def create_project(
     print("\nComandos operativos:")
     print(f"  1. Vista previa interactiva : pnpm exec hyperframes preview {display_target}")
     print(
-        f"  2. Cambiar diseño o estilo  : uv run video-pipeline style {display_target} -d editorial"
+        f"  2. Cambiar diseño o estilo  : uv run video_pipeline style {display_target} -d editorial"
     )
     print(f"  3. Validación de estándares : pnpm exec hyperframes check {display_target}")
     print(

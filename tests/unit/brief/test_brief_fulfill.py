@@ -1,4 +1,4 @@
-"""Pruebas unitarias para Fase 3 de `video-pipeline brief`: conmutación selectiva a Gemini API."""
+"""Pruebas unitarias para Fase 3 de `video_pipeline brief`: conmutación selectiva a Gemini API."""
 
 from __future__ import annotations
 

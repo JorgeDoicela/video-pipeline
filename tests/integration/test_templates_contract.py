@@ -1,4 +1,4 @@
-"""Pruebas de integración que garantizan contratos HyperFrames, estética limpia y sincronía de diseño en las 7 plantillas."""
+"""Pruebas de integración que garantizan contratos HyperFrames, estética limpia y sincronía de diseño en las 11 plantillas."""
 
 from __future__ import annotations
 

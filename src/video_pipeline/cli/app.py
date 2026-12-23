@@ -1,4 +1,4 @@
-"""Punto de entrada CLI principal unificado de `video-pipeline`."""
+"""Punto de entrada CLI principal unificado de `video_pipeline`."""
 
 from __future__ import annotations
 

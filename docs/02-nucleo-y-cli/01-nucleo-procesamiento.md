@@ -142,22 +142,22 @@ El módulo [facade.py](../../src/video_pipeline/design/facade.py) implementa una
 
 ```bash
 # Listar catálogo completo de los 3 niveles (o en JSON con --json)
-uv run video-pipeline style --list
+uv run video_pipeline style --list
 
 # Nivel 1: Cambiar todo el proyecto a otro Diseño Macro diferente (ej. editorial o clean)
-uv run video-pipeline style mi-proyecto -d editorial
+uv run video_pipeline style mi-proyecto -d editorial
 
 # Nivel 2: Dentro de ese mismo diseño, elegir opciones internas (layout, paleta o motion)
-uv run video-pipeline style mi-proyecto --layout asymmetric_focus --motion smooth
+uv run video_pipeline style mi-proyecto --layout asymmetric_focus --motion smooth
 
 # Nivel 3: Ajustar propiedades puntuales solo para ese diseño
-uv run video-pipeline style mi-proyecto --set accent_primary=#e11d48 --set stage_gap=56px
+uv run video_pipeline style mi-proyecto --set accent_primary=#e11d48 --set stage_gap=56px
 
 # Inspeccionar el estado efectivo de los 3 niveles en el proyecto
-uv run video-pipeline style mi-proyecto --inspect
+uv run video_pipeline style mi-proyecto --inspect
 
 # Limpiar ajustes puntuales (--set) conservando el diseño y sus opciones
-uv run video-pipeline style mi-proyecto --reset-overrides
+uv run video_pipeline style mi-proyecto --reset-overrides
 ```
 
 ---
@@ -187,7 +187,7 @@ El módulo [sync.py](../../src/video_pipeline/captions/sync.py) convierte el arc
 
 ## 5. Orquestador Maestro de Producción (`src/video_pipeline/cli/app.py`)
 
-El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry** con frontera global de errores y flags globales `--debug`, `--json` y `--quiet` gestionados por [output.py](../../src/video_pipeline/cli/output.py)) que centraliza los **23 subcomandos** del ecosistema (`uv run --no-sync video-pipeline`), delegando registro de argumentos y ejecución a los **15 módulos de dominio** en `src/video_pipeline/cli/commands/`:
+El módulo [app.py](../../src/video_pipeline/cli/app.py) actúa como bootstrap ligero (**Command Registry** con frontera global de errores y flags globales `--debug`, `--json` y `--quiet` gestionados por [output.py](../../src/video_pipeline/cli/output.py)) que centraliza los **23 subcomandos** del ecosistema (`uv run --no-sync video_pipeline`), delegando registro de argumentos y ejecución a los **15 módulos de dominio** en `src/video_pipeline/cli/commands/`:
 
 | Subcomando | Dominio / Módulo | Función |
 | :--- | :--- | :--- |
@@ -227,7 +227,7 @@ Ejecuta de forma secuencial:
 6. Opcionalmente, renderizado acelerado por GPU (`hyperframes render`).
 
 ```bash
-uv run video-pipeline produce \
+uv run video_pipeline produce \
   -i grabacion.mp4 \
   -p mi-proyecto \
   -t talking_head_16_9 \
@@ -249,7 +249,7 @@ El subcomando `storyboard` compila un guion declarativo `storyboard.json` en esc
 * **Mezcla procedural de 15 SFX, limpieza vocal y bases musicales con ducking (`src/video_pipeline/audio/mix.py`):** Posiciona los 15 SFX base y cualquier `.wav` personalizado autodescubierto en `assets/audio/` (importable y normalizable a WAV 48 kHz 16-bit con `assets audio <nombre> --file <ruta>|--url <url>|--freesound <consulta> --type sfx|music`), soporta sub-eventos intra-escena y supresión por escena (`sfx: "none"` o `--no-sfx`) con `adelay`, aplica opcionalmente la cadena de limpieza vocal de estudio `--voice-polish` (`highpass=f=80`, `afftdn=nf=-25`, `acompressor` y `loudnorm=I=-14:TP=-1.5:LRA=11`) antes del *sidechain*, y mezcla `--music` (presets `tension_pulse`, `tech_minimal`, `editorial_warm`, `worship_pad`, `commercial_upbeat`, `cinematic_ambient` o cualquier pista `.wav` personalizada en `assets/music/` referenciada por slug) o `--ambient-bed` (`drone.wav`) aplicando *ducking* automático con `sidechaincompress` y `alimiter=limit=0.95`. También vincula automáticamente la pista de audio en plantillas sin storyboard (`talking_head_9_16`, `talking_head_16_9`, etc.).
 
 ```bash
-uv run video-pipeline storyboard mi-explainer --mix-sfx
+uv run video_pipeline storyboard mi-explainer --mix-sfx
 ```
 
 ### 5.3. Capa de Workspace, Perfiles de Canal y Cascada de Assets (`src/video_pipeline/domain/`)
@@ -297,7 +297,7 @@ El paquete [export/](../../src/video_pipeline/export/) empaqueta cualquier proye
 
 ### 5.6. Conector Opcional Google Gemini API (`src/video_pipeline/integrations/genai/`)
 
-El paquete [integrations/genai/](../../src/video_pipeline/integrations/genai/) es un adaptador estrictamente **opcional y bajo demanda** sobre el SDK oficial `google-genai>=3.5.0` (extra `.[genai]`, importacion diferida) usando la variable de entorno `GEMINI_API_KEY` del operador. No interviene en ningun flujo local salvo invocacion explicita de `video-pipeline genai`:
+El paquete [integrations/genai/](../../src/video_pipeline/integrations/genai/) es un adaptador estrictamente **opcional y bajo demanda** sobre el SDK oficial `google-genai>=3.5.0` (extra `.[genai]`, importacion diferida) usando la variable de entorno `GEMINI_API_KEY` del operador. No interviene en ningun flujo local salvo invocacion explicita de `video_pipeline genai`:
 
 | Subcomando | Modelo por defecto | Capacidades clave y salida |
 | :--- | :--- | :--- |
@@ -313,7 +313,7 @@ El paquete [integrations/genai/](../../src/video_pipeline/integrations/genai/) e
 
 ### 5.7. Suite Creator Pro para Grabaciones a Cámara (`takes.py`, `color.py`, `reframe.py`, `auto_storyboard.py`)
 
-Para grabaciones talking-head donde el presentador permanece en pantalla, el pipeline integra 4 utilidades 100% locales combinables desde `video-pipeline produce`, `cut` e `image`:
+Para grabaciones talking-head donde el presentador permanece en pantalla, el pipeline integra 4 utilidades 100% locales combinables desde `video_pipeline produce`, `cut` e `image`:
 
 | Capacidad | Módulo | Flags CLI | Descripción técnica |
 | :--- | :--- | :--- | :--- |

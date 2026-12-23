@@ -149,7 +149,7 @@ def compile_shotlist_to_storyboard(
     *,
     output_path: Path | None = None,
 ) -> Path:
-    """Compila un `ShotlistSpec` en `storyboard.json` listo para `video-pipeline storyboard`."""
+    """Compila un `ShotlistSpec` en `storyboard.json` listo para `video_pipeline storyboard`."""
     scenes_list: list[dict[str, Any]] = []
     cursor = 0.0
     for sh in spec.shots:
@@ -231,7 +231,7 @@ def run_shotlist(
       2. Genera planos de video en orden (`gemini-omni-1.2-flash`), extrayendo
          automáticamente el último fotograma del plano previo cuando `first_frame='prev_last_frame'`.
       3. Genera música original (`lyria-3.5`) si `music_prompt` está declarado.
-      4. Compila `storyboard.json` listo para `video-pipeline storyboard --mix-sfx --mix-clip-audio`.
+      4. Compila `storyboard.json` listo para `video_pipeline storyboard --mix-sfx --mix-clip-audio`.
     """
     errors = validate_shotlist(spec)
     if errors:

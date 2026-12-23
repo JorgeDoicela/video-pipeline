@@ -28,9 +28,9 @@ COLOR_PRESETS: dict[str, str] = {
 
 
 def _escape_ffmpeg_filter_path(path: Path) -> str:
-    """Escapa rutas (incluyendo unidad Windows `C:`) para el filtro `lut3d=file=...` de FFmpeg."""
+    """Escapa rutas (unidad Windows `C:` y apóstrofos `'`) para `lut3d=file='...'` en FFmpeg."""
     posix = path.resolve().as_posix()
-    return posix.replace(":", "\\:").replace("'", "\\'")
+    return posix.replace(":", "\\:").replace("'", "'\\''")
 
 
 def build_color_filter(

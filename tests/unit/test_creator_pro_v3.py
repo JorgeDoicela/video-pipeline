@@ -94,6 +94,11 @@ def test_color_filter_presets_and_cube_lut_validation(tmp_path: Path) -> None:
     assert "colorbalance=" in vf_both
     assert "lut3d=file='" in vf_both
 
+    quoted_lut = tmp_path / "jorge's_look.cube"
+    quoted_lut.write_text("TITLE Test\nLUT_3D_SIZE 2\n", encoding="utf-8")
+    vf_quoted = build_color_filter(lut_path=quoted_lut)
+    assert "jorge'\\''s_look.cube" in vf_quoted
+
     with pytest.raises(ValueError, match="Preset de color desconocido"):
         build_color_filter(preset="invalid_look")
     with pytest.raises(ValueError, match="extensión '.cube'"):

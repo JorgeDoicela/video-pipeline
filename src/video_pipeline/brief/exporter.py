@@ -81,8 +81,8 @@ def render_prompts_markdown(
         "Genera cada asset en **Google AI Studio / Gemini Web** (coste $0), descarga los archivos en la carpeta `inbox/` del proyecto con el nombre indicado y ejecuta:",
         "",
         "```bash",
-        f"uv run --no-sync video-pipeline brief ingest {brief.project}",
-        f"uv run --no-sync video-pipeline brief status {brief.project}",
+        f"uv run --no-sync video_pipeline brief ingest {brief.project}",
+        f"uv run --no-sync video_pipeline brief status {brief.project}",
         "```",
         "",
         f"**Estado actual:** {status_report.ready_count}/{status_report.total} listos (`READY`), "

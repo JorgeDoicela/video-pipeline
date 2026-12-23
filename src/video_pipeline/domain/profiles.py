@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -43,6 +44,21 @@ AVAILABLE_TEMPLATES: dict[str, str] = {
 VALID_TEMPLATES: tuple[str, ...] = tuple(AVAILABLE_TEMPLATES.keys())
 VALID_PROFILE_POSTFX: tuple[str, ...] = tuple(POSTFX_PRESETS.keys())
 VALID_PROFILE_COLOR_GRADES: tuple[str, ...] = tuple(sorted(COLOR_PRESETS.keys()))
+_DRIVE_PREFIX_RE = re.compile(r"^[a-zA-Z]:")
+
+
+def _is_unsafe_relative_lut(raw_str: str, raw_norm: str, path_obj: Path) -> bool:
+    """Detecta path traversal y rutas ancladas/drive-relative (ej. `/x`, `\\x`, `D:x`) en Windows/POSIX."""
+    if path_obj.is_absolute():
+        return False
+    norm_path = Path(raw_norm)
+    return (
+        ".." in norm_path.parts
+        or raw_norm.startswith("/")
+        or raw_str.startswith(("/", "\\"))
+        or bool(_DRIVE_PREFIX_RE.match(raw_norm))
+        or bool(norm_path.anchor)
+    )
 
 
 @dataclass(frozen=True)
@@ -171,7 +187,7 @@ def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> Chann
         lut_path_obj = Path(lut_val)
         if lut_path_obj.suffix.lower() != ".cube":
             raise ValueError(f"Perfil '{slug}': lut '{lut_val}' debe tener extensión '.cube'.")
-        if not lut_path_obj.is_absolute() and ".." in Path(lut_norm).parts:
+        if _is_unsafe_relative_lut(lut_val, lut_norm, lut_path_obj):
             raise ValueError(
                 f"Perfil '{slug}': ruta de lut inválida (path traversal bloqueado): '{lut_val}'."
             )
@@ -226,22 +242,26 @@ def resolve_profile_lut_path(
         raise ValueError(f"Ruta de LUT '{lut_ref}' debe tener extensión '.cube'.")
     if raw_path.is_absolute():
         return raw_path.resolve()
-    if ".." in Path(raw_norm).parts:
+    if _is_unsafe_relative_lut(raw_str, raw_norm, raw_path):
         raise ValueError(f"Ruta de LUT inválida (path traversal bloqueado): '{lut_ref}'.")
 
     rel_path = Path(raw_norm)
-    candidates: list[Path] = []
+    candidate_pairs: list[tuple[Path, Path]] = []
     ws: Path | None = None
     if workspace_root is not None:
         ws = Path(workspace_root).expanduser().resolve()
-        candidates.append(ws / rel_path)
-        candidates.append(ws / "assets" / "luts" / rel_path)
-    candidates.append(REPO_ROOT / rel_path)
-    candidates.append(REPO_ROOT / "assets" / "luts" / rel_path)
+        candidate_pairs.append((ws, ws / rel_path))
+        candidate_pairs.append((ws / "assets" / "luts", ws / "assets" / "luts" / rel_path))
+    repo_resolved = REPO_ROOT.resolve()
+    candidate_pairs.append((repo_resolved, repo_resolved / rel_path))
+    candidate_pairs.append(
+        (repo_resolved / "assets" / "luts", repo_resolved / "assets" / "luts" / rel_path)
+    )
 
-    for cand in candidates:
-        if cand.is_file():
-            return cand.resolve()
+    for base_dir, cand in candidate_pairs:
+        cand_resolved = cand.resolve()
+        if cand_resolved.is_relative_to(base_dir.resolve()) and cand_resolved.is_file():
+            return cand_resolved
     if ws is not None:
         return (
             (ws / rel_path).resolve()
@@ -249,9 +269,9 @@ def resolve_profile_lut_path(
             else (ws / "assets" / "luts" / rel_path).resolve()
         )
     return (
-        (REPO_ROOT / rel_path).resolve()
+        (repo_resolved / rel_path).resolve()
         if len(rel_path.parts) > 1
-        else (REPO_ROOT / "assets" / "luts" / rel_path).resolve()
+        else (repo_resolved / "assets" / "luts" / rel_path).resolve()
     )
 
 
@@ -368,7 +388,7 @@ def print_profiles_table(profiles: list[ChannelProfile], as_json: bool = False) 
         return
     if not profiles:
         print(
-            "No hay perfiles registrados en profiles/. Crea uno con 'video-pipeline profiles init'."
+            "No hay perfiles registrados en profiles/. Crea uno con 'video_pipeline profiles init'."
         )
         return
     print("\n=== PERFILES DE CANAL / CLIENTE (profiles/) ===")

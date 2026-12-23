@@ -9,9 +9,9 @@ Este documento describe los procedimientos operativos paso a paso para ejecutar 
 El orquestador unificado permite convertir un archivo crudo en un video final listo para publicación con un solo comando:
 
 ```bash
-cd video-pipeline
+cd video_pipeline
 
-uv run video-pipeline produce \
+uv run video_pipeline produce \
   -i /ruta/a/grabacion_cruda.mp4 \
   -p tutorial-kubernetes \
   -t talking_head_16_9 \
@@ -25,7 +25,7 @@ uv run video-pipeline produce \
 
 > [!TIP]
 > Puedes elegir cualquiera de los **3 Diseños Macro** (`-d cinematic`, `-d editorial`, `-d clean`), cualquiera de las **3 paletas cromáticas** (`-s`) y cualquiera de las **9 plantillas esenciales** (`-t`), o conmutar el diseño completo de un proyecto ya producido sin perder datos ni repetir la transcripción ejecutando:
-> `uv run video-pipeline style tutorial-kubernetes -d editorial --layout asymmetric_focus --caption-style minimal_clean`
+> `uv run video_pipeline style tutorial-kubernetes -d editorial --layout asymmetric_focus --caption-style minimal_clean`
 
 Este comando ejecuta automáticamente:
 1. Scaffolding del proyecto desde la plantilla especificada.
@@ -43,13 +43,13 @@ Si se requiere intervenir en etapas intermedias o afinar animaciones de manera p
 
 ```mermaid
 flowchart TD
-    S0["0. Scaffold con video-pipeline scaffold"] --> S1["1. Grabar y Alojar en projects/<slug>/raw.mp4"]
-    S1 --> S2["2. Transcribir con video-pipeline transcribe"]
-    S2 --> S3["3. Cortar silencios con video-pipeline cut"]
-    S3 --> S4["4. Sincronizar subtítulos con video-pipeline captions"]
-    S4 --> S5["5. Validar estándares (video-pipeline check)"]
+    S0["0. Scaffold con video_pipeline scaffold"] --> S1["1. Grabar y Alojar en projects/<slug>/raw.mp4"]
+    S1 --> S2["2. Transcribir con video_pipeline transcribe"]
+    S2 --> S3["3. Cortar silencios con video_pipeline cut"]
+    S3 --> S4["4. Sincronizar subtítulos con video_pipeline captions"]
+    S4 --> S5["5. Validar estándares (video_pipeline check)"]
     S5 --> S6["6. Previsualizar (pnpm exec hyperframes preview)"]
-    S6 --> S7["7. Renderizar MP4 (video-pipeline render)"]
+    S6 --> S7["7. Renderizar MP4 (video_pipeline render)"]
 ```
 
 ---
@@ -58,20 +58,20 @@ flowchart TD
 Utiliza el CLI automatizado para crear la estructura base a partir de cualquiera de las **9 plantillas esenciales** y los **3 Diseños Macro**:
 
 ```bash
-cd video-pipeline
+cd video_pipeline
 
 # 1. Video vertical 9:16 para citas, versículos y reflexiones (sin código)
-uv run video-pipeline scaffold salmo-23 -t short_quote_9_16 -d editorial --title "Salmo 23"
+uv run video_pipeline scaffold salmo-23 -t short_quote_9_16 -d editorial --title "Salmo 23"
 
 # 2. Video vertical 9:16 para tips técnicos y código
-uv run video-pipeline scaffold tip-docker -t short_tech_9_16 -d cinematic --title "Docker en 60s"
+uv run video_pipeline scaffold tip-docker -t short_tech_9_16 -d cinematic --title "Docker en 60s"
 
 # 3. Presentador vertical 9:16 o horizontal 16:9 con subtítulos cinéticos
-uv run video-pipeline scaffold reel-presentador -t talking_head_9_16 -d cinematic
-uv run video-pipeline scaffold youtube-presentador -t talking_head_16_9 -d clean
+uv run video_pipeline scaffold reel-presentador -t talking_head_9_16 -d cinematic
+uv run video_pipeline scaffold youtube-presentador -t talking_head_16_9 -d clean
 
 # 4. Narrativa widescreen 16:9 para historia, ensayos o divulgación
-uv run video-pipeline scaffold historia-roma -t editorial_16_9 -d editorial
+uv run video_pipeline scaffold historia-roma -t editorial_16_9 -d editorial
 ```
 
 Si cuentas con una grabacion de audio o camara en crudo, copiala al directorio del proyecto:
@@ -85,7 +85,7 @@ cp /ruta/a/mi_grabacion.mp4 projects/mi-video/raw.mp4
 Ejecuta el subcomando de transcripcion local utilizando el entorno virtual gestionado por `uv`:
 
 ```bash
-uv run video-pipeline transcribe \
+uv run video_pipeline transcribe \
   -i projects/mi-video/raw.mp4 \
   -o projects/mi-video/transcript.json \
   -m base \
@@ -102,7 +102,7 @@ uv run video-pipeline transcribe \
 Ejecuta el filtro algoritmico de FFmpeg para podar pausas muertas:
 
 ```bash
-uv run video-pipeline cut \
+uv run video_pipeline cut \
   -i projects/mi-video/raw.mp4 \
   -o projects/mi-video/cut.mp4 \
   --noise-db -30.0 \
@@ -153,7 +153,7 @@ Para producir videos explicativos sin presentador a cámara en `9:16` (`explaine
 
 ### 3.1. Generación Automática desde Voz (`--auto-storyboard`)
 ```bash
-uv run video-pipeline produce \
+uv run video_pipeline produce \
   -i mi_voz.wav \
   -p mi-explainer \
   -t explainer_scenes_9_16 \
@@ -167,7 +167,7 @@ uv run video-pipeline produce \
 Permite definir cada escena con su componente narrativo, transición (`snap`, `zoom_in`, `slide_up`), atmósfera por escena (`sunburst`, `grid`, `clean`), color de acento (`primary`, `danger`, `secondary`, `warning`, `tertiary` o color hex), SFX primario + sub-eventos, cama ambiental con *ducking* (`--ambient-bed` o `--music`), corrección de términos en Whisper (`--replace`) y palabra clave de sincronización (`cue_word`):
 
 ```bash
-uv run video-pipeline produce \
+uv run video_pipeline produce \
   -i mi_voz.wav \
   -p mi-explainer \
   -t explainer_scenes_9_16 \
@@ -182,7 +182,7 @@ uv run video-pipeline produce \
 
 Para recompilar únicamente el storyboard y mezclar SFX + cama con *ducking* y limpieza vocal tras editar `storyboard.json`:
 ```bash
-uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-explainer/cut.wav --ambient-bed --voice-polish
+uv run video_pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-explainer/cut.wav --ambient-bed --voice-polish
 ```
 
 ### 3.3. Catálogo de los 42 Componentes Narrativos (`COMPONENT_REGISTRY`)
@@ -233,7 +233,7 @@ uv run video-pipeline storyboard mi-explainer --mix-sfx --audio projects/mi-expl
 | `retro_hero` | Hero editorial de agencia con tipografía 3D extruida, cutout opcional y arcoíris retro SVG | `kicker`, `title`, `highlight`, `subtext`, `image_src`, `show_rainbow` |
 
 ### 3.4. Ejemplo de Escena 3D Determinista con Modelo de Blender (`scene_3d`)
-Tras exportar un modelo desde Blender en formato `.glb` e importarlo con `uv run video-pipeline assets model cordero --file ./cordero.glb`, se referencia directamente en `storyboard.json`:
+Tras exportar un modelo desde Blender en formato `.glb` e importarlo con `uv run video_pipeline assets model cordero --file ./cordero.glb`, se referencia directamente en `storyboard.json`:
 
 ```json
 {
@@ -295,10 +295,10 @@ Cada canal o cliente encapsula su plantilla, diseño, tema, motion, overrides (`
 
 ```bash
 # Listar perfiles disponibles (incluye tech_short, editorial_essay y client_clean)
-uv run video-pipeline profiles list
+uv run video_pipeline profiles list
 
 # Crear un perfil nuevo para un canal o cliente
-uv run video-pipeline profiles init cliente_acme \
+uv run video_pipeline profiles init cliente_acme \
   --name "Cliente Acme" \
   --channel clientes/acme \
   -t talking_head_16_9 \
@@ -310,7 +310,7 @@ uv run video-pipeline profiles init cliente_acme \
   --voice-polish
 
 # Producir un video usando el perfil + prefijo de fecha YYYY-MM-DD_
-uv run video-pipeline produce \
+uv run video_pipeline produce \
   -i grabacion.wav \
   -p lanzamiento-v2 \
   --profile cliente_acme \
@@ -319,7 +319,7 @@ uv run video-pipeline produce \
 ```
 
 ### 4.2. Separar el Motor de las Producciones (`VIDEO_PIPELINE_WORKSPACE` / `--output-dir`)
-Para mantener `video-pipeline` como motor limpio y versionar tus guiones, `storyboard.json`, `index.html` y `package.json` en un repositorio aparte (por ejemplo `../video-studio`), define la variable de entorno o usa `--output-dir`:
+Para mantener `video_pipeline` como motor limpio y versionar tus guiones, `storyboard.json`, `index.html` y `package.json` en un repositorio aparte (por ejemplo `../video-studio`), define la variable de entorno o usa `--output-dir`:
 
 ```powershell
 # PowerShell (Windows)
@@ -345,10 +345,10 @@ Cada `scaffold`, `produce` y `render` registra una entrada cronológica append-o
 
 ```bash
 # Consultar los últimos videos producidos
-uv run video-pipeline history --limit 20
+uv run video_pipeline history --limit 20
 
 # Filtrar por canal o perfil
-uv run video-pipeline history --channel clientes/acme --json
+uv run video_pipeline history --channel clientes/acme --json
 ```
 
 ### 4.4. Exportación Editable para Editores NLE (`export-nle`)
@@ -356,13 +356,13 @@ Para continuar editando un proyecto en **DaVinci Resolve (Free o Studio)**, **Pr
 
 ```bash
 # 1. Exportar clips por escena (desde storyboard.json o --cuts), audio stems WAV, SRT y timeline.fcpxml
-uv run video-pipeline export-nle mi-proyecto
+uv run video_pipeline export-nle mi-proyecto
 
 # 2. En composiciones full-bleed sin storyboard, indicar los cortes de cada acto
-uv run video-pipeline export-nle historia-biblioteca-alejandria --cuts 0,3.7,7.5,11.4
+uv run video_pipeline export-nle historia-biblioteca-alejandria --cuts 0,3.7,7.5,11.4
 
 # 3. Separar fondo/3D (.mp4) y capa de texto/HUD con fondo transparente ProRes 4444 (.mov) o WebM
-uv run video-pipeline export-nle mi-proyecto --split-layers --alpha-format mov
+uv run video_pipeline export-nle mi-proyecto --split-layers --alpha-format mov
 ```
 
 El paquete generado en `<proyecto>/export_nle/` se importa en DaVinci Resolve o Premiere mediante **`File -> Import -> Timeline -> timeline.fcpxml`**, montando automáticamente los clips cortados con sincronía exacta 1:1 de fotogramas (en `16:9` y `9:16`, insertando `<gap>` si hay huecos entre escenas), la capa alfa superior (`lane=1`, compatible con las 9 plantillas base y composiciones full-bleed), los marcadores de escena y los stems de audio independientes (`stem_voz.wav`, `stem_musica.wav`, `stem_sfx.wav` o `stem_master.wav`) anclados en `00:00:00:00`.
@@ -372,10 +372,10 @@ Para reemplazar o ampliar los SFX/música base con grabaciones reales CC0 normal
 
 ```bash
 # Importar un SFX real descargado en tu PC (queda autodescubierto por slug en storyboard.json)
-uv run video-pipeline assets audio cine_hit --file ./mi_impacto.mp3 --type sfx
+uv run video_pipeline assets audio cine_hit --file ./mi_impacto.mp3 --type sfx
 
 # Importar una pista musical propia (queda usable por slug con --music mi_cama)
-uv run video-pipeline assets audio mi_cama --file ./track.wav --type music
+uv run video_pipeline assets audio mi_cama --file ./track.wav --type music
 ```
 
 ### 4.6. Generación Multimedia Opcional con Google Gemini API (`genai`)
@@ -383,17 +383,17 @@ Cuando un proyecto requiera sintetizar planos animados en video, locuciones mult
 
 ```bash
 # 1. Verificar SDK y presencia de credenciales (sin imprimir secretos)
-uv run video-pipeline genai doctor
+uv run video_pipeline genai doctor
 
 # 2. Imagen consistente con Nano Banana 2.1 usando referencia local
-uv run video-pipeline genai image "Plano medio 9:16 dentro de la heladería" -i coco.jpg --aspect-ratio 9:16 --size 2K -p mi-proyecto --slug escena_2
+uv run video_pipeline genai image "Plano medio 9:16 dentro de la heladería" -i coco.jpg --aspect-ratio 9:16 --size 2K -p mi-proyecto --slug escena_2
 
 # 3. Animar imagen inicial a clip MP4 real 9:16 con Gemini Omni 1.2 Flash
-uv run video-pipeline genai video "Coco sonríe mirando a cámara" --first-frame projects/mi-proyecto/assets/images/escena_2.png --aspect-ratio 9:16 --resolution 1080p --duration 5 -p mi-proyecto --slug clip_coco
+uv run video_pipeline genai video "Coco sonríe mirando a cámara" --first-frame projects/mi-proyecto/assets/images/escena_2.png --aspect-ratio 9:16 --resolution 1080p --duration 5 -p mi-proyecto --slug clip_coco
 
 # 4. Diálogo multi-personaje normalizado a WAV 48 kHz (Gemini 3.8 TTS)
-uv run video-pipeline genai tts "Coco: Bienvenida. Fresa: Quiero la receta secreta." --speakers "Coco=Puck,Fresa=Kore" --style "dramatic" --per-turn --turn-gap 0.35 -p mi-proyecto --slug dialogo
-uv run video-pipeline genai tts --turns-json turns.json --per-turn --regenerate-turn 1 -p mi-proyecto --slug dialogo
+uv run video_pipeline genai tts "Coco: Bienvenida. Fresa: Quiero la receta secreta." --speakers "Coco=Puck,Fresa=Kore" --style "dramatic" --per-turn --turn-gap 0.35 -p mi-proyecto --slug dialogo
+uv run video_pipeline genai tts --turns-json turns.json --per-turn --regenerate-turn 1 -p mi-proyecto --slug dialogo
 ```
 
 Los artefactos resultantes se guardan directamente en `<proyecto>/assets/` y se consumen de forma nativa mediante `video_clip`, `image_cutout`, `produce -i` o `--music`. Usa `--quality draft` durante iteración (`gemini-3.1-flash-lite-image` `512`, `gemini-3.8-flash-lite-tts`, `360p` en video) y aprovecha la caché determinista SHA-256 (`.genai_cache.json`, bypass con `--no-cache` / `--force`).
@@ -402,17 +402,17 @@ Los artefactos resultantes se guardan directamente en `<proyecto>/assets/` y se 
 Para reducir ruido en terminal o consumo de contexto cuando el pipeline es operado por automatizaciones o agentes de IA:
 ```bash
 # 1. Consultar catálogo compacto y props exactos solo de los componentes necesarios
-uv run --no-sync video-pipeline --json catalog
-uv run --no-sync video-pipeline --json catalog describe scene_3d infinite_canvas
+uv run --no-sync video_pipeline --json catalog
+uv run --no-sync video_pipeline --json catalog describe scene_3d infinite_canvas
 
 # 2. Validar storyboard.json antes de compilar o renderizar
-uv run --no-sync video-pipeline --json storyboard projects/<slug> --validate
+uv run --no-sync video_pipeline --json storyboard projects/<slug> --validate
 
 # 3. Auditar (preflight estático <0.2s + HyperFrames), renderizar y generar hoja de contacto visual con timestamps
-uv run --no-sync video-pipeline --json check projects/<slug> --preflight-only
-uv run --no-sync video-pipeline --json check projects/<slug>
-uv run --no-sync video-pipeline --json render projects/<slug>
-uv run --no-sync video-pipeline --json preview-sheet projects/<slug> --count 4 --cols 2 --stamp
+uv run --no-sync video_pipeline --json check projects/<slug> --preflight-only
+uv run --no-sync video_pipeline --json check projects/<slug>
+uv run --no-sync video_pipeline --json render projects/<slug>
+uv run --no-sync video_pipeline --json preview-sheet projects/<slug> --count 4 --cols 2 --stamp
 ```
 Con `--json`, la salida completa de subprocesos (`hyperframes`, `ffmpeg`) se archiva con redacción automática de secretos en `<proyecto>/.logs/<subcomando>.log` y stdout emite únicamente un objeto JSON de una línea.
 
@@ -420,85 +420,85 @@ Con `--json`, la salida completa de subprocesos (`hyperframes`, `ffmpeg`) se arc
 Para deconstruir un video de referencia o producir comerciales/demos UI en una sola toma continua sin cortes entre actos:
 ```bash
 # 0. (Opcional) Deconstruir un video de referencia en un solo paso (ffprobe + WAV + beats + Whisper + contact sheet)
-uv run --no-sync video-pipeline --json analyze -i referencia.mp4 -o scratch/analisis --count 12 --cols 4
+uv run --no-sync video_pipeline --json analyze -i referencia.mp4 -o scratch/analisis --count 12 --cols 4
 
 # 1. Crear proyecto modular offline con gsap.min.js, pipeline-camera.js, pipeline-fx.js y audio_mix.json
-uv run --no-sync video-pipeline scaffold mi-onetake -t one_take_16_9 --title "Mi Producto"
-uv run --no-sync video-pipeline assets sync-vendor mi-onetake --camera --fx
+uv run --no-sync video_pipeline scaffold mi-onetake -t one_take_16_9 --title "Mi Producto"
+uv run --no-sync video_pipeline assets sync-vendor mi-onetake --camera --fx
 
 # 2. (Opcional) Generar locución por turnos con <slug>.timeline.json automático y extraer avatares
-uv run --no-sync video-pipeline genai tts --turns-json turns.json --per-turn --turn-gap 0.4 -p mi-onetake --slug voiceover
-uv run --no-sync video-pipeline image frame -i projects/mi-onetake/assets/videos/clip.mp4 --at 0.0 -o projects/mi-onetake/assets/images/avatar.jpg
+uv run --no-sync video_pipeline genai tts --turns-json turns.json --per-turn --turn-gap 0.4 -p mi-onetake --slug voiceover
+uv run --no-sync video_pipeline image frame -i projects/mi-onetake/assets/videos/clip.mp4 --at 0.0 -o projects/mi-onetake/assets/images/avatar.jpg
 
 # 3. Mezclar voz + música con ducking + eventos SFX desde audio_mix.json (-14 LUFS)
-uv run --no-sync video-pipeline mix -m projects/mi-onetake/audio_mix.json -o projects/mi-onetake/assets/audio/master_audio.wav -p mi-onetake
+uv run --no-sync video_pipeline mix -m projects/mi-onetake/audio_mix.json -o projects/mi-onetake/assets/audio/master_audio.wav -p mi-onetake
 
 # 4. Preflight estático rápido, auditoría HyperFrames, render y contact sheet etiquetado
-uv run --no-sync video-pipeline --json check projects/mi-onetake --preflight-only
-uv run --no-sync video-pipeline --json check projects/mi-onetake
+uv run --no-sync video_pipeline --json check projects/mi-onetake --preflight-only
+uv run --no-sync video_pipeline --json check projects/mi-onetake
 pnpm exec hyperframes render projects/mi-onetake -o projects/mi-onetake/video_mi-onetake.mp4
-uv run --no-sync video-pipeline --json preview-sheet --mp4 projects/mi-onetake/video_mi-onetake.mp4 --timestamps 1.2,3.8,6.5,9.5 --cols 2 --stamp
+uv run --no-sync video_pipeline --json preview-sheet --mp4 projects/mi-onetake/video_mi-onetake.mp4 --timestamps 1.2,3.8,6.5,9.5 --cols 2 --stamp
 ```
 
 ### 4.8. Flujo Híbrido de Assets (`brief`: Web Studio gratis + API selectiva)
 Para evitar consumo innecesario de API generando los assets en Google AI Studio / Gemini Web y normalizándolos automáticamente en el proyecto:
 ```bash
 # 1. Crear assets_brief.json y exportar PROMPTS.md + carpeta inbox/
-uv run --no-sync video-pipeline brief init mi-onetake
-uv run --no-sync video-pipeline brief export mi-onetake
+uv run --no-sync video_pipeline brief init mi-onetake
+uv run --no-sync video_pipeline brief export mi-onetake
 
 # 2. Tras descargar los archivos desde Google AI Studio / Gemini Web en <proyecto>/inbox/:
-uv run --no-sync video-pipeline brief ingest mi-onetake
-uv run --no-sync video-pipeline brief status mi-onetake --json
+uv run --no-sync video_pipeline brief ingest mi-onetake
+uv run --no-sync video_pipeline brief status mi-onetake --json
 
 # 3. (Opcional) Resolver solo los ítems PENDING vía Gemini API sin tocar los READY
-uv run --no-sync video-pipeline brief fulfill mi-onetake --dry-run
-uv run --no-sync video-pipeline brief fulfill mi-onetake --quality prod
+uv run --no-sync video_pipeline brief fulfill mi-onetake --dry-run
+uv run --no-sync video_pipeline brief fulfill mi-onetake --quality prod
 ```
 
 ### 4.9. Flujo Cinematográfico / Anime Multi-Plano (`shots` y `--profile cinema_action`)
 Para producir secuencias cinematográficas o de anime 100% libres de copyright gestionando biblia de personajes, planos encadenados con `prev_last_frame`, micro-cortes con velocidad (`speed`), `impact_frames`, `camera_shakes` y mezcla automática de audio nativo + música original:
 ```bash
 # 1. Inicializar proyecto con el perfil cinema_action y generar shots.json semilla
-uv run --no-sync video-pipeline scaffold mi-duelo --profile cinema_action --title "Mi Duelo"
-uv run --no-sync video-pipeline shots init mi-duelo --preset anime_duel
+uv run --no-sync video_pipeline scaffold mi-duelo --profile cinema_action --title "Mi Duelo"
+uv run --no-sync video_pipeline shots init mi-duelo --preset anime_duel
 
 # 2. Validar esquema, dependencias topológicas y revisar el plan sin consumir cuota
-uv run --no-sync video-pipeline shots validate mi-duelo
-uv run --no-sync video-pipeline shots run mi-duelo --dry-run
+uv run --no-sync video_pipeline shots validate mi-duelo
+uv run --no-sync video_pipeline shots run mi-duelo --dry-run
 
 # 3. Ejecutar generación idempotente (biblia -> planos -> música) y compilar HTML + audio_mix.wav
-uv run --no-sync video-pipeline shots run mi-duelo --compile
+uv run --no-sync video_pipeline shots run mi-duelo --compile
 
 # 4. (Opcional) Re-rollear únicamente un plano defectuoso y recompilar sin repetir el resto
-uv run --no-sync video-pipeline shots run mi-duelo --only shot_03 --force --compile
+uv run --no-sync video_pipeline shots run mi-duelo --only shot_03 --force --compile
 
 # 5. Auditar, renderizar 1080p y revisar visualmente en una hoja de contacto etiquetada
-uv run --no-sync video-pipeline --json check projects/mi-duelo
-uv run --no-sync video-pipeline render mi-duelo
-uv run --no-sync video-pipeline --json preview-sheet --mp4 projects/mi-duelo/video_mi-duelo.mp4 --count 12 --cols 4 --stamp
+uv run --no-sync video_pipeline --json check projects/mi-duelo
+uv run --no-sync video_pipeline render mi-duelo
+uv run --no-sync video_pipeline --json preview-sheet --mp4 projects/mi-duelo/video_mi-duelo.mp4 --count 12 --cols 4 --stamp
 ```
 
 ### 4.6. Flujo Documental 3D Narrativo (`--profile documentary_3d` y `blender_clip`)
 Para producir piezas verticales (`9:16`) u horizontales (`16:9`) combinando planos 3D estilizados en Blender EEVEE con inserts 2D (`dossier_stamp`) y capas HUD (`overlays`: `counter_hud`, `callout_tag`, `lower_third`):
 ```bash
 # 1. Verificar Blender EEVEE y FFmpeg
-uv run --no-sync video-pipeline --json blender doctor
+uv run --no-sync video_pipeline --json blender doctor
 
 # 2. Inicializar proyecto con el perfil documentary_3d
-uv run --no-sync video-pipeline scaffold mi-doc-3d --profile documentary_3d
+uv run --no-sync video_pipeline scaffold mi-doc-3d --profile documentary_3d
 
 # 3. (Opcional) Crear un script de escena 3D editable en <proyecto>/assets/blender/
-uv run --no-sync video-pipeline blender new pista_atardecer --preset crowd_formation -p projects/documentary/mi-doc-3d
+uv run --no-sync video_pipeline blender new pista_atardecer --preset crowd_formation -p projects/documentary/mi-doc-3d
 
 # 4. Validar, compilar (renderiza Blender con caché SHA-256) y mezclar SFX/música
-uv run --no-sync video-pipeline --json storyboard projects/documentary/mi-doc-3d --validate
-uv run --no-sync video-pipeline --json storyboard projects/documentary/mi-doc-3d --mix-sfx
+uv run --no-sync video_pipeline --json storyboard projects/documentary/mi-doc-3d --validate
+uv run --no-sync video_pipeline --json storyboard projects/documentary/mi-doc-3d --mix-sfx
 
 # 5. Auditar, renderizar y revisar visualmente en una sola imagen
 pnpm exec hyperframes check projects/documentary/mi-doc-3d
 pnpm exec hyperframes render projects/documentary/mi-doc-3d -o projects/documentary/mi-doc-3d/video_mi-doc-3d.mp4
-uv run --no-sync video-pipeline --json preview-sheet projects/documentary/mi-doc-3d --count 4 --cols 2
+uv run --no-sync video_pipeline --json preview-sheet projects/documentary/mi-doc-3d --count 4 --cols 2
 ```
 
 ---
@@ -508,13 +508,13 @@ uv run --no-sync video-pipeline --json preview-sheet projects/documentary/mi-doc
 ### 5.1. Verificación de Salud del Entorno
 Si el renderizador experimenta problemas o no detecta la GPU:
 ```bash
-cd video-pipeline
+cd video_pipeline
 pnpm exec hyperframes doctor
 ```
 El reporte debe marcar en verde `FFmpeg`, `FFprobe`, `Node.js` y `Chrome (cache)`.
 
 ### 5.2. Error de Desajuste de Módulo en Python
-Si se produce un error de importación al invocar `video-pipeline`:
+Si se produce un error de importación al invocar `video_pipeline`:
 ```bash
 uv pip install --python .venv/bin/python -e ".[dev]"
 ```

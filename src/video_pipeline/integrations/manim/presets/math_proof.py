@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DESCRIPTION = "Ejes coordinados, curva funcional, recta tangente dinámica y área bajo la curva."
 
-_TEMPLATE = r'''"""Escena Manim generada por video-pipeline (preset: math_proof)."""
+_TEMPLATE = r'''"""Escena Manim generada por video_pipeline (preset: math_proof)."""
 
 import math
 

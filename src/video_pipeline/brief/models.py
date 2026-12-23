@@ -231,7 +231,7 @@ def load_assets_brief(project_or_brief: Path | str) -> AssetsBrief:
     _, brief_path = resolve_brief_path(project_or_brief)
     if not brief_path.is_file():
         raise FileNotFoundError(
-            f"No se encontró '{brief_path}'. Ejecuta primero `video-pipeline brief init <proyecto>`."
+            f"No se encontró '{brief_path}'. Ejecuta primero `video_pipeline brief init <proyecto>`."
         )
     raw = json.loads(brief_path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):

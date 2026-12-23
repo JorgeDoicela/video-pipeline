@@ -51,7 +51,7 @@ def register_artcraft_subparsers(
     p_doc.add_argument("--json", action="store_true", help="Imprimir diagnóstico en JSON")
 
     p_list = sub.add_parser(
-        "list", help="Listar el catálogo de apps ArtCraft soportadas y su rol en video-pipeline"
+        "list", help="Listar el catálogo de apps ArtCraft soportadas y su rol en video_pipeline"
     )
     p_list.add_argument("--json", action="store_true", help="Exportar catálogo en JSON")
 

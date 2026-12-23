@@ -248,6 +248,6 @@ def test_cli_sfx_subcommand_dispatches(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         media, "ensure_music_assets", lambda *, force=False: calls.append(("music", force)) or {}
     )
-    monkeypatch.setattr(sys, "argv", ["video-pipeline", "sfx", "--force"])
+    monkeypatch.setattr(sys, "argv", ["video_pipeline", "sfx", "--force"])
     app.main()
     assert calls == [("sfx", True), ("music", True)]

@@ -154,6 +154,6 @@ jobs:
             one_take_9_16
           do
             echo "=== Validating template: $tpl ==="
-            uv run --no-sync video-pipeline scaffold "$tpl" -t "$tpl" --output-dir "$OUT_DIR" -f
+            uv run --no-sync video_pipeline scaffold "$tpl" -t "$tpl" --output-dir "$OUT_DIR" -f
             pnpm exec hyperframes check "$OUT_DIR/$tpl"
           done

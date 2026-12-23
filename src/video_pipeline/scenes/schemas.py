@@ -1,6 +1,6 @@
 """Esquemas declarativos y tipados de los 42 componentes del motor multi-escena.
 
-Sirve como fuente de verdad para introspección CLI compacta (`video-pipeline catalog`)
+Sirve como fuente de verdad para introspección CLI compacta (`video_pipeline catalog`)
 y validación estática previa de `storyboard.json` (`scenes/validator.py`), evitando
 que el operador o el agente tenga que leer los módulos `scenes/components/*.py`.
 """

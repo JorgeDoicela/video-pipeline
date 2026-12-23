@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DESCRIPTION = "Algoritmo de ordenamiento visualizado con comparaciones e intercambios animados."
 
-_TEMPLATE = r'''"""Escena Manim generada por video-pipeline (preset: sorting_algorithm)."""
+_TEMPLATE = r'''"""Escena Manim generada por video_pipeline (preset: sorting_algorithm)."""
 
 from manim import *
 

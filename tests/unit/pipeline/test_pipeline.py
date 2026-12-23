@@ -1,5 +1,5 @@
 """
-Pruebas de interfaz y comprobación de subcomandos para la CLI `video-pipeline`.
+Pruebas de interfaz y comprobación de subcomandos para la CLI `video_pipeline`.
 """
 
 import subprocess

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DESCRIPTION = "Plano cartesiano con suma vectorial, paralelogramo y descomposición geométrica."
 
-_TEMPLATE = r'''"""Escena Manim generada por video-pipeline (preset: vector_field)."""
+_TEMPLATE = r'''"""Escena Manim generada por video_pipeline (preset: vector_field)."""
 
 from manim import *
 

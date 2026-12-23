@@ -230,7 +230,7 @@ def test_cli_image_matte_video_dispatches(tmp_path: Path, monkeypatch: pytest.Mo
         sys,
         "argv",
         [
-            "video-pipeline",
+            "video_pipeline",
             "image",
             "matte-video",
             "-i",

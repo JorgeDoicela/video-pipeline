@@ -3,7 +3,7 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "video-pipeline"
+name = "video_pipeline"
 version = "1.0.0"
 description = "Pipeline local de video programático con IA"
 readme = "README.md"
@@ -33,6 +33,7 @@ genai = [
 ]
 
 [project.scripts]
+video_pipeline = "video_pipeline.cli.app:main"
 video-pipeline = "video_pipeline.cli.app:main"
 
 [tool.setuptools.packages.find]

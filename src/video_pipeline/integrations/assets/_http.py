@@ -7,7 +7,7 @@ import urllib.request
 
 from video_pipeline.domain.paths import sanitize_slug
 
-USER_AGENT = "video-pipeline-asset-fetcher/1.0 (local-deterministic-studio)"
+USER_AGENT = "video_pipeline-asset-fetcher/1.0 (local-deterministic-studio)"
 _ALLOWED_SCHEMES = {"http", "https"}
 DEFAULT_MAX_BYTES = 50 * 1024 * 1024  # 50 MiB
 

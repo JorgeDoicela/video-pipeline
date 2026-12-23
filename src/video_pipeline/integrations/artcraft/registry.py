@@ -1,4 +1,4 @@
-"""Catálogo declarativo de aplicaciones de la suite ArtCraft soportadas por `video-pipeline`."""
+"""Catálogo declarativo de aplicaciones de la suite ArtCraft soportadas por `video_pipeline`."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ ARTCRAFT_APPS: dict[str, ArtCraftAppSpec] = {
         pipeline_uses=(
             "cadena profesional de voz (EQ, de-esser, compresor, gate)",
             "mezcla y mastering de audio_mix.wav con verificacion LUFS",
-            "exportacion de stems WAV para video-pipeline y export-nle",
+            "exportacion de stems WAV para video_pipeline y export-nle",
         ),
         mcp_supports_headless=False,
         mcp_supports_roots=True,
@@ -133,7 +133,7 @@ ARTCRAFT_APPS: dict[str, ArtCraftAppSpec] = {
         windows_subdir="FilmCraft",
         role="Editor NLE con grading 32-bit e intercambio FCPXML/OTIO/EDL",
         pipeline_uses=(
-            "destino local automatizable para video-pipeline export-nle (FCPXML)",
+            "destino local automatizable para video_pipeline export-nle (FCPXML)",
             "etalonaje y ajustes finales sobre renders",
         ),
         mcp_supports_headless=True,

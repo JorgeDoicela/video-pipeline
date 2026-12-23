@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DESCRIPTION = "Grafo de nodos con paquete de datos animado recorriendo el flujo paso a paso."
 
-_TEMPLATE = r'''"""Escena Manim generada por video-pipeline (preset: algorithm_flow)."""
+_TEMPLATE = r'''"""Escena Manim generada por video_pipeline (preset: algorithm_flow)."""
 
 from manim import *
 

@@ -1,6 +1,6 @@
 """
 Motor profesional y determinista de procesamiento de imágenes y recortes transparentes (cutouts)
-para el video-pipeline.
+para el video_pipeline.
 
 Capacidades 100% locales (cero APIs en la nube):
   1. Conversión de formatos (PNG, WEBP, JPG, ICO, AVIF) preservando canal alfa y calidad.
@@ -99,7 +99,7 @@ ONNX_MODELS: dict[str, OnnxModelSpec] = {
     ),
 }
 
-USER_AGENT = "video-pipeline-image-tools/1.0 (local-onnx-pillow)"
+USER_AGENT = "video_pipeline-image-tools/1.0 (local-onnx-pillow)"
 
 ASPECT_PRESETS: dict[str, tuple[int, int]] = {
     "9:16": (9, 16),

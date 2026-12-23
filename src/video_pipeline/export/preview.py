@@ -153,7 +153,7 @@ def resolve_project_video(project_dir: Path, explicit_video: str | Path | None =
         return mp4s[0]
     raise FileNotFoundError(
         f"No se encontró ningún video renderizado (.mp4) en '{project_dir}'. "
-        "Ejecuta primero `video-pipeline render` o pasa `--video <ruta>`."
+        "Ejecuta primero `video_pipeline render` o pasa `--video <ruta>`."
     )
 
 

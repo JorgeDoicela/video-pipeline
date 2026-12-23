@@ -1,4 +1,4 @@
-"""Registro declarativo de subcomandos CLI de `video-pipeline`."""
+"""Registro declarativo de subcomandos CLI de `video_pipeline`."""
 
 from __future__ import annotations
 
