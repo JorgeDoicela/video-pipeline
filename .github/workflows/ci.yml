@@ -12,24 +12,22 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
 
 jobs:
   python-quality:
     name: Python ${{ matrix.python-version }} Lint, Format, Tests & Wheel (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            python-version: "3.11"
-          - os: ubuntu-latest
             python-version: "3.12"
-          - os: ubuntu-latest
-            python-version: "3.13"
           - os: windows-latest
-            python-version: "3.12"
-          - os: macos-latest
             python-version: "3.12"
     steps:
       - name: Checkout repository
@@ -46,13 +44,6 @@ jobs:
           if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
             choco install ffmpeg -y --no-progress
           }
-
-      - name: Ensure FFmpeg (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            brew install ffmpeg
-          fi
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -98,9 +89,72 @@ jobs:
           uv build --wheel --out-dir dist-check
           uv run --no-sync python -c "import glob, zipfile; from pathlib import Path; z = zipfile.ZipFile(glob.glob('dist-check/*.whl')[0]); css_whl = [n for n in z.namelist() if n.endswith('.css')]; css_src = list(Path('src/video_pipeline').rglob('*.css')); js_whl = [n for n in z.namelist() if n.endswith('.js')]; js_src = list(Path('src/video_pipeline').rglob('*.js')); assert len(css_whl) == len(css_src) and len(css_whl) >= 32, f'CSS mismatch: wheel={len(css_whl)} src={len(css_src)}'; assert len(js_whl) == len(js_src) and len(js_whl) >= 4, f'JS mismatch: wheel={len(js_whl)} src={len(js_src)}'"
 
+  python-compatibility:
+    name: Python ${{ matrix.python-version }} Compatibility (${{ matrix.os }})
+    if: github.event_name != 'push'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: macos-latest
+            python-version: "3.12"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Ensure FFmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            brew install ffmpeg
+          fi
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Node vendor bundles (GSAP, Three.js, HyperFrames)
+        run: pnpm install --frozen-lockfile
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python dependencies
+        run: |
+          uv venv .venv
+          uv pip install -e ".[dev]"
+
+      - name: Run unit and integration tests (pytest)
+        run: uv run --no-sync pytest tests
+
   template-quality:
     name: HyperFrames Templates Lint & Standards
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
