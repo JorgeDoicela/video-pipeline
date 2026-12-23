@@ -220,10 +220,11 @@ def align_storyboard_to_transcript(
                 continue
         last_t = max(last_t, scene.start)
 
+    transcript_dur = float(transcript.get("duration") or 0.0)
     final_dur = (
         float(total_duration)
         if total_duration and total_duration > 0
-        else max(storyboard.duration, adjusted[-1].end)
+        else max(storyboard.duration, transcript_dur, adjusted[-1].end)
     )
     if adjusted:
         last_scene = adjusted[-1]

@@ -85,9 +85,44 @@ def test_hard_cut_and_impact_cut_suppress_prev_fadeout(tmp_path: Path) -> None:
         in gsap
     )
     assert 'tl.set("#s2_vid_el", { filter: "none" }, 4.280);' in gsap
-    # Camera shake determinista en #s2_vid_frame
-    assert 'tl.to("#s2_vid_frame"' in gsap
+    # Camera shake determinista en #s2_vid_wrap (aislado de ken_burns en #s2_vid_frame)
+    assert 'tl.to("#s2_vid_wrap"' in gsap
     assert "x: 0, y: 0, rotation: 0, scale: 1" in gsap
+
+
+def test_camera_shakes_do_not_overlap_ken_burns_target(tmp_path: Path) -> None:
+    sb_file = tmp_path / "storyboard.json"
+    sb_file.write_text(
+        json.dumps(
+            {
+                "title": "No Scale Overlap",
+                "duration": 6.0,
+                "aspect_ratio": "9:16",
+                "presentation": "full_bleed",
+                "scenes": [
+                    {
+                        "id": "sc1",
+                        "start": 0.0,
+                        "end": 6.0,
+                        "headline": "",
+                        "component": "video_clip",
+                        "props": {
+                            "src": "a.mp4",
+                            "layout_mode": "full",
+                            "ken_burns": True,
+                            "camera_shakes": [{"at": 2.0, "intensity": 12, "duration": 0.25}],
+                        },
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    sb = load_storyboard(sb_file)
+    _, gsap = build_storyboard_html_and_gsap(sb)
+    assert 'tl.fromTo("#sc1_vid_frame", { scale: 1.0 }, { scale: 1.03' in gsap
+    assert 'tl.to("#sc1_vid_wrap"' in gsap
+    assert 'tl.to("#sc1_vid_frame"' not in gsap
 
 
 def test_resolve_storyboard_events_resolves_beats_in_video_clip_action_props(

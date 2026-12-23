@@ -24,6 +24,7 @@ from video_pipeline.integrations.genai import (
 
 
 def test_resolve_quality_preset_draft_and_prod() -> None:
+    assert DRAFT_IMAGE_SIZE == "1K"
     assert resolve_quality_preset("image", quality="draft") == {
         "model": DRAFT_IMAGE_MODEL,
         "image_size": DRAFT_IMAGE_SIZE,

@@ -29,7 +29,7 @@ CACHE_FILENAME = ".genai_cache.json"
 VALID_QUALITIES = {"draft", "prod"}
 
 DRAFT_IMAGE_MODEL = "gemini-3.1-flash-lite-image"
-DRAFT_IMAGE_SIZE = "512"
+DRAFT_IMAGE_SIZE = "1K"
 DRAFT_TTS_MODEL = "gemini-3.8-flash-lite-tts"
 DRAFT_VIDEO_RESOLUTION = "360p"
 

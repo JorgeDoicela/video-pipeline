@@ -47,8 +47,12 @@ def handle_storyboard(args: argparse.Namespace) -> None:
         from video_pipeline.captions.sync import load_transcript
         from video_pipeline.scenes.compiler import align_storyboard_to_transcript
 
+        transcript = load_transcript(transcript_file)
+        transcript_dur = float(transcript.get("duration") or 0.0)
         sb = align_storyboard_to_transcript(
-            sb, load_transcript(transcript_file), total_duration=sb.duration
+            sb,
+            transcript,
+            total_duration=max(sb.duration, transcript_dur) if transcript_dur > 0 else None,
         )
     if args.snap_to_beats:
         beat_source = resolve_music_source(args.music or sb.music, project_dir=p_dir)

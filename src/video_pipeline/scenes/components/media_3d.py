@@ -647,11 +647,11 @@ def _render_video_clip(
                 dy = round(intensity * dy_f, 1)
                 rot = round(min(3.5, (intensity / 14.0) * rot_f), 2)
                 gsap_lines.append(
-                    f'tl.to("#{scene_id}_vid_frame", {{ x: {dx}, y: {dy}, rotation: {rot}, scale: {scale_pad}, duration: {step_d:.3f}, ease: "power1.out" }}, {t_cur:.3f});'
+                    f'tl.to("#{scene_id}_vid_wrap", {{ x: {dx}, y: {dy}, rotation: {rot}, scale: {scale_pad}, duration: {step_d:.3f}, ease: "power1.out" }}, {t_cur:.3f});'
                 )
                 t_cur += step_d
             gsap_lines.append(
-                f'tl.to("#{scene_id}_vid_frame", {{ x: 0, y: 0, rotation: 0, scale: 1, duration: {step_d:.3f}, ease: "power2.out" }}, {t_cur:.3f});'
+                f'tl.to("#{scene_id}_vid_wrap", {{ x: 0, y: 0, rotation: 0, scale: 1, duration: {step_d:.3f}, ease: "power2.out" }}, {t_cur:.3f});'
             )
 
     return markup, "\n".join(gsap_lines)

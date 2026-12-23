@@ -225,3 +225,49 @@ def test_build_scenes_css_tree_shaking_and_enhanced_components():
     assert "sc_phone_cap_badge" in html_out
     assert "sc_map_route" in html_out
     assert "strokeDashoffset: 0" in gsap_out
+
+
+def test_align_storyboard_to_transcript_uses_transcript_duration_when_storyboard_omits_it(
+    tmp_path: Path,
+) -> None:
+    from video_pipeline.scenes.compiler import align_storyboard_to_transcript
+
+    sb_file = tmp_path / "storyboard.json"
+    sb_file.write_text(
+        json.dumps(
+            {
+                "title": "Cue Aligned",
+                "scenes": [
+                    {"id": "s1", "start": 0.0, "component": "quote_focus", "props": {"quote": "A"}},
+                    {
+                        "id": "s2",
+                        "cue_word": "segundo",
+                        "component": "quote_focus",
+                        "props": {"quote": "B"},
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    sb = load_storyboard(sb_file)
+    assert sb.duration == 3.0  # Placeholder sin duration explícita
+
+    transcript = {
+        "duration": 14.5,
+        "segments": [
+            {
+                "start": 0.0,
+                "end": 14.2,
+                "words": [
+                    {"word": "Primero", "start": 0.0, "end": 0.6},
+                    {"word": "segundo", "start": 7.2, "end": 7.9},
+                ],
+            }
+        ],
+    }
+    aligned = align_storyboard_to_transcript(sb, transcript)
+    assert aligned.duration == 14.5
+    assert aligned.scenes[0].end == 7.2
+    assert aligned.scenes[1].start == 7.2
+    assert aligned.scenes[1].end == 14.5
