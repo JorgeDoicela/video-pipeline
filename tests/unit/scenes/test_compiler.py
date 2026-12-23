@@ -271,3 +271,60 @@ def test_align_storyboard_to_transcript_uses_transcript_duration_when_storyboard
     assert aligned.scenes[0].end == 7.2
     assert aligned.scenes[1].start == 7.2
     assert aligned.scenes[1].end == 14.5
+
+
+def test_align_storyboard_to_transcript_closes_gap_between_cue_word_and_fixed_next_scene(
+    tmp_path: Path,
+):
+    from video_pipeline.scenes.compiler import align_storyboard_to_transcript
+
+    sb_file = tmp_path / "storyboard.json"
+    sb_file.write_text(
+        json.dumps(
+            {
+                "scenes": [
+                    {
+                        "id": "s1",
+                        "start": 0.0,
+                        "end": 6.0,
+                        "component": "quote_focus",
+                        "props": {"quote": "Inicio"},
+                    },
+                    {
+                        "id": "s2",
+                        "cue_word": "Motores",
+                        "component": "quote_focus",
+                        "props": {"quote": "Medio"},
+                    },
+                    {
+                        "id": "s3",
+                        "start": 12.2,
+                        "end": 17.0,
+                        "component": "quote_focus",
+                        "props": {"quote": "Fijo"},
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    sb = load_storyboard(sb_file)
+    transcript = {
+        "duration": 18.0,
+        "segments": [
+            {
+                "start": 0.0,
+                "end": 17.5,
+                "words": [
+                    {"word": "Inicio", "start": 0.0, "end": 0.5},
+                    {"word": "Motores", "start": 6.36, "end": 6.8},
+                ],
+            }
+        ],
+    }
+    aligned = align_storyboard_to_transcript(sb, transcript)
+    assert aligned.scenes[0].end == 6.36
+    assert aligned.scenes[1].start == 6.36
+    assert aligned.scenes[1].end == 12.2
+    assert aligned.scenes[2].start == 12.2
+    assert aligned.scenes[2].end == 18.0

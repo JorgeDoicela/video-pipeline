@@ -189,8 +189,11 @@ const tl = gsap.timeline({ paused: true });
     assert (tmp_path / "compositions" / "sc_a.html").is_file()
     assert (tmp_path / "compositions" / "sc_b.html").is_file()
     root_html = html_file.read_text(encoding="utf-8")
+    assert 'data-composition-id="sc_a"' in root_html
+    assert 'data-composition-id="sc_b"' in root_html
     assert 'data-composition-src="./compositions/sc_a.html"' in root_html
     assert 'data-composition-src="./compositions/sc_b.html"' in root_html
+    assert 'if (document.getElementById("progress-bar"))' in root_html
     sub_a = (tmp_path / "compositions" / "sc_a.html").read_text(encoding="utf-8")
     assert 'data-composition-id="sc_a"' in sub_a
     assert 'window.__timelines["sc_a"] = tl;' in sub_a

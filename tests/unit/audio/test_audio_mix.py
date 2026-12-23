@@ -4,6 +4,8 @@ Pruebas unitarias para generación procedural de SFX y mezcla de audio con FFmpe
 
 from pathlib import Path
 
+import pytest
+
 from video_pipeline.audio.mix import build_sfx_mix_command
 from video_pipeline.audio.sfx import (
     MUSIC_GENERATORS,
@@ -210,3 +212,23 @@ def test_ensure_sfx_and_music_force_regenerates_seeds_only(tmp_path: Path):
     ensure_music_assets(music_dir, force=True)
     assert seed_music.stat().st_size > 10000
     assert custom_music.read_bytes() == b"CUSTOM_MUSIC_DATA"
+
+
+def test_resolve_music_source_project_relative_path(tmp_path: Path):
+    project_dir = tmp_path / "demo_proj"
+    track = project_dir / "assets" / "music" / "bed_e2e.wav"
+    track.parent.mkdir(parents=True)
+    track.write_bytes(b"RIFF0000WAVE")
+
+    resolved = resolve_music_source("assets/music/bed_e2e.wav", project_dir=project_dir)
+    assert resolved == track.resolve()
+
+
+def test_resolve_music_source_blocks_path_traversal(tmp_path: Path):
+    project_dir = tmp_path / "demo_proj"
+    project_dir.mkdir(parents=True)
+    outside = tmp_path / "secret.wav"
+    outside.write_bytes(b"RIFF0000WAVE")
+
+    with pytest.raises(ValueError, match="path traversal"):
+        resolve_music_source("../secret.wav", project_dir=project_dir)

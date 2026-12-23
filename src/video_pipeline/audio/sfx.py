@@ -534,6 +534,12 @@ def resolve_music_source(
     candidate = Path(raw)
     if candidate.exists():
         return candidate
+    if project_dir is not None and not candidate.is_absolute():
+        if ".." in candidate.parts:
+            raise ValueError(f"Ruta musical inválida (path traversal bloqueado): '{music_spec}'.")
+        project_candidate = (project_dir / candidate).resolve()
+        if project_candidate.is_file():
+            return project_candidate
     if music_dir is not None:
         for name in (raw, f"{key}.wav", f"{key}.mp3"):
             assets_candidate = music_dir / name

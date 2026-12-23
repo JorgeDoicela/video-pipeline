@@ -202,6 +202,7 @@ def align_storyboard_to_transcript(
                 words.append((norm, float(w.get("start", 0.0))))
 
     adjusted: list[SceneSpec] = [replace(s) for s in storyboard.scenes]
+    aligned_indices: set[int] = set()
 
     last_t = 0.0
     for idx, scene in enumerate(adjusted):
@@ -216,9 +217,16 @@ def align_storyboard_to_transcript(
                     adjusted[idx - 1] = replace(prev, end=max(prev.start + 0.3, matched_t))
                 new_end = max(matched_t + 0.5, scene.end)
                 adjusted[idx] = replace(scene, start=matched_t, end=new_end)
+                aligned_indices.add(idx)
                 last_t = matched_t
                 continue
         last_t = max(last_t, scene.start)
+
+    for idx in range(len(adjusted) - 1):
+        if idx in aligned_indices:
+            nxt_start = adjusted[idx + 1].start
+            if nxt_start > adjusted[idx].start + 0.3:
+                adjusted[idx] = replace(adjusted[idx], end=round(nxt_start, 3))
 
     transcript_dur = float(transcript.get("duration") or 0.0)
     final_dur = (
@@ -730,6 +738,7 @@ def inject_storyboard_into_html(
         for sc in storyboard.scenes:
             slot_lines.append(
                 f'  <div id="slot_{sc.id}" class="scene-slot" '
+                f'data-composition-id="{sc.id}" '
                 f'data-composition-src="./compositions/{sc.id}.html" '
                 f'data-start="{sc.start:.2f}" data-duration="{sc.duration:.2f}"></div>'
             )
@@ -737,7 +746,9 @@ def inject_storyboard_into_html(
         scenes_html = "\n".join(slot_lines)
         scenes_gsap = (
             "// @scenes-gsap:start\n"
-            f'tl.fromTo("#progress-bar", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {storyboard.duration:.3f}, ease: "none" }}, 0);\n'
+            'if (document.getElementById("progress-bar")) {\n'
+            f'  tl.fromTo("#progress-bar", {{ scaleX: 0 }}, {{ scaleX: 1, duration: {storyboard.duration:.3f}, ease: "none" }}, 0);\n'
+            "}\n"
             "// @scenes-gsap:end"
         )
     else:
