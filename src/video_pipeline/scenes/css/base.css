@@ -131,7 +131,7 @@
         position: absolute;
         inset: 0;
         pointer-events: none;
-        z-index: 45;
+        z-index: 26;
         background:
           radial-gradient(ellipse 72% 68% at 50% 48%, transparent 55%, rgba(0, 0, 0, 0.46) 100%),
           repeating-radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 3px);
@@ -265,7 +265,7 @@
         position: absolute;
         inset: 0;
         pointer-events: none;
-        z-index: 44;
+        z-index: 25;
         overflow: hidden;
       }
       .vp-postfx-dof,

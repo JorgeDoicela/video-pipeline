@@ -393,6 +393,17 @@ def _render_video_clip(
         panel_mode = "list"
 
     rec_hud = bool(props.get("rec_hud", False))
+    look_filters = {
+        "none": "",
+        "bw": "grayscale(1) contrast(1.08)",
+        "bw_noir": "grayscale(1) contrast(1.26) brightness(0.95)",
+        "cinema_warm": "contrast(1.06) saturate(1.08) sepia(0.12)",
+        "cinema_cool": "contrast(1.08) saturate(0.94) hue-rotate(-6deg)",
+        "muted": "saturate(0.55) contrast(1.05)",
+    }
+    look = str(props.get("look", "none")).strip().lower()
+    if look not in look_filters:
+        look = "none"
     tag = html.escape(str(props.get("tag", "")).strip(), quote=False)
     title = html.escape(str(props.get("title", "")).strip(), quote=False)
     subtitle = html.escape(str(props.get("subtitle", "")).strip(), quote=False)
@@ -404,8 +415,9 @@ def _render_video_clip(
     )
     is_opening = start <= 0.01
 
+    vid_cls = f"ng-vid-el ng-vid-look-{look}" if look != "none" else "ng-vid-el"
     video_el = (
-        f'<video id="{scene_id}_vid_el" class="ng-vid-el" src="{src_attr}" '
+        f'<video id="{scene_id}_vid_el" class="{vid_cls}" src="{src_attr}" '
         f'data-start="{start:.2f}" data-duration="{dur:.2f}"{muted_attr}{obj_pos_attr} playsinline></video>'
     )
     rec_hud_html = ""
@@ -609,8 +621,11 @@ def _render_video_clip(
             flt = impact_filters.get(imp_style, impact_filters["bw"])
             t_abs = round(start + rel_t, 3)
             t_end = round(min(start + dur, t_abs + imp_dur), 3)
+            restore_filter = look_filters[look] or "none"
             gsap_lines.append(f'tl.set("#{scene_id}_vid_el", {{ filter: "{flt}" }}, {t_abs:.3f});')
-            gsap_lines.append(f'tl.set("#{scene_id}_vid_el", {{ filter: "none" }}, {t_end:.3f});')
+            gsap_lines.append(
+                f'tl.set("#{scene_id}_vid_el", {{ filter: "{restore_filter}" }}, {t_end:.3f});'
+            )
 
     # Camera shakes deterministas con amortiguación exponencial y sobre-escala anti-bordes
     raw_shakes = props.get("camera_shakes")

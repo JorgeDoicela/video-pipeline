@@ -230,3 +230,87 @@ def test_produce_merges_profile_brand_and_category_on_frozen_storyboard(tmp_path
         skip_sfx=True,
     )
     assert captured_sb["category"] == "TECNOLOGIA"
+
+
+def test_produce_inherits_profile_color_grade_and_lut(tmp_path, monkeypatch):
+    import json
+    from pathlib import Path
+
+    from video_pipeline.audio import color as color_mod
+    from video_pipeline.domain.profiles import ChannelProfile, save_profile
+    from video_pipeline.pipeline import orchestrator
+
+    ws = tmp_path / "studio"
+    lut_dir = ws / "assets" / "luts"
+    lut_dir.mkdir(parents=True)
+    lut_file = lut_dir / "camara_bn.cube"
+    lut_file.write_text("LUT_3D_SIZE 2\n", encoding="utf-8")
+
+    prof = ChannelProfile(
+        slug="jorge_camara_test",
+        name="Jorge Camera",
+        template="explainer_scenes_9_16",
+        design="editorial",
+        style="dark_violet",
+        postfx="editorial_film",
+        color_grade="cinema_clean",
+        lut="camara_bn.cube",
+    )
+    save_profile(prof, workspace_root=ws)
+
+    video_in = tmp_path / "camara.mp4"
+    video_in.write_bytes(b"FAKE_MP4")
+    sb_in = tmp_path / "guion.json"
+    sb_in.write_text(
+        json.dumps(
+            {
+                "title": "Demo Camera",
+                "duration": 3.0,
+                "aspect_ratio": "9:16",
+                "scenes": [
+                    {
+                        "id": "s1",
+                        "start": 0.0,
+                        "end": 3.0,
+                        "component": "video_clip",
+                        "props": {"src": "cut.mp4", "layout_mode": "full", "look": "bw"},
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    color_calls: list[dict[str, object]] = []
+
+    def spy_apply_color_grade(src, dst, *, preset=None, lut_path=None):
+        color_calls.append({"preset": preset, "lut_path": Path(lut_path) if lut_path else None})
+        Path(dst).write_bytes(b"GRADED_MP4")
+        return Path(dst)
+
+    monkeypatch.setattr(color_mod, "apply_color_grade", spy_apply_color_grade)
+    monkeypatch.setattr(orchestrator, "get_media_duration", lambda _: 3.0)
+    monkeypatch.setattr(
+        orchestrator,
+        "transcribe",
+        lambda audio_path, output_path, **kw: Path(output_path).write_text(
+            '{"duration": 3.0, "segments": []}', encoding="utf-8"
+        ),
+    )
+    monkeypatch.setattr(orchestrator, "mix_storyboard_audio", lambda **kw: tmp_path / "mix.wav")
+    monkeypatch.setattr(orchestrator, "resolve_pnpm", lambda: "pnpm")
+    monkeypatch.setattr(orchestrator, "run_command", lambda *a, **kw: None)
+
+    orchestrator.produce_pipeline(
+        input_media=str(video_in),
+        project_name="test-camera-profile",
+        profile="jorge_camara_test",
+        storyboard_path=str(sb_in),
+        output_dir=ws,
+        skip_cut_silence=True,
+        skip_sfx=True,
+    )
+
+    assert len(color_calls) == 1
+    assert color_calls[0]["preset"] == "cinema_clean"
+    assert color_calls[0]["lut_path"] == lut_file.resolve()

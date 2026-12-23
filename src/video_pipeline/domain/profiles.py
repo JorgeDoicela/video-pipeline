@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from video_pipeline.audio.color import COLOR_PRESETS
 from video_pipeline.design.catalog import (
     CAPTION_STYLES,
     DEFAULT_DESIGN,
@@ -46,6 +47,7 @@ VALID_PROFILE_POSTFX: tuple[str, ...] = (
     "editorial_film",
     "neon_glow",
 )
+VALID_PROFILE_COLOR_GRADES: tuple[str, ...] = tuple(sorted(COLOR_PRESETS.keys()))
 
 
 @dataclass(frozen=True)
@@ -77,6 +79,8 @@ class ChannelProfile:
     replacements: dict[str, str] = field(default_factory=dict)
     output_root: str | None = None
     postfx: str | None = None
+    color_grade: str | None = None
+    lut: str | None = None
 
 
 def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> ChannelProfile:
@@ -154,6 +158,28 @@ def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> Chann
                 f"Opciones: {', '.join(VALID_PROFILE_POSTFX)}."
             )
 
+    color_grade_raw = data.get("color_grade")
+    color_grade_val: str | None = None
+    if color_grade_raw is not None and str(color_grade_raw).strip():
+        color_grade_val = str(color_grade_raw).strip().lower()
+        if color_grade_val not in VALID_PROFILE_COLOR_GRADES:
+            raise ValueError(
+                f"Perfil '{slug}': color_grade '{color_grade_val}' inválido. "
+                f"Opciones: {', '.join(VALID_PROFILE_COLOR_GRADES)}."
+            )
+
+    lut_raw = data.get("lut")
+    lut_val: str | None = None
+    if lut_raw is not None and str(lut_raw).strip():
+        lut_val = str(lut_raw).strip()
+        lut_path_obj = Path(lut_val)
+        if lut_path_obj.suffix.lower() != ".cube":
+            raise ValueError(f"Perfil '{slug}': lut '{lut_val}' debe tener extensión '.cube'.")
+        if not lut_path_obj.is_absolute() and ".." in lut_path_obj.parts:
+            raise ValueError(
+                f"Perfil '{slug}': ruta de lut inválida (path traversal bloqueado): '{lut_val}'."
+            )
+
     return ChannelProfile(
         slug=slug,
         name=name,
@@ -182,7 +208,39 @@ def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> Chann
         replacements=replacements,
         output_root=str(data["output_root"]).strip() if data.get("output_root") else None,
         postfx=postfx_val,
+        color_grade=color_grade_val,
+        lut=lut_val,
     )
+
+
+def resolve_profile_lut_path(
+    lut_ref: str | Path,
+    *,
+    workspace_root: str | Path | None = None,
+) -> Path:
+    """
+    Resuelve la ruta de un LUT `.cube` declarado en un perfil de canal.
+    Prioridad: ruta absoluta -> `<workspace>/<lut>` -> `<workspace>/assets/luts/<lut>`
+    -> `<repo>/<lut>` -> `<repo>/assets/luts/<lut>`.
+    """
+    raw_path = Path(lut_ref).expanduser()
+    if raw_path.is_absolute():
+        return raw_path.resolve()
+    if ".." in raw_path.parts:
+        raise ValueError(f"Ruta de LUT inválida (path traversal bloqueado): '{lut_ref}'.")
+
+    candidates: list[Path] = []
+    if workspace_root is not None:
+        ws = Path(workspace_root).expanduser().resolve()
+        candidates.append(ws / raw_path)
+        candidates.append(ws / "assets" / "luts" / raw_path)
+    candidates.append(REPO_ROOT / raw_path)
+    candidates.append(REPO_ROOT / "assets" / "luts" / raw_path)
+
+    for cand in candidates:
+        if cand.is_file():
+            return cand.resolve()
+    return (REPO_ROOT / raw_path).resolve()
 
 
 def resolve_profile_path(
@@ -309,6 +367,9 @@ def print_profiles_table(profiles: list[ChannelProfile], as_json: bool = False) 
             f"    Canal: {ch} | Plantilla: {p.template} | Diseño: {p.design}"
             + (f" / {p.style}" if p.style else "")
             + (f" | Música: {p.music}" if p.music else "")
+            + (f" | PostFX: {p.postfx}" if p.postfx else "")
+            + (f" | Color: {p.color_grade}" if p.color_grade else "")
+            + (f" | LUT: {p.lut}" if p.lut else "")
         )
         if p.description:
             print(f"    Descripción: {p.description}")

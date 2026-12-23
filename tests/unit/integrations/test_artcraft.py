@@ -29,6 +29,13 @@ from video_pipeline.integrations.artcraft import (
 from video_pipeline.integrations.artcraft import discovery as artcraft_discovery
 
 
+def _make_fake_bin(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("bin", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
 def test_registry_get_known_and_unknown_app() -> None:
     spec = get_artcraft_app("EffectCraft")
     assert spec.app_id == "effectcraft"
@@ -44,7 +51,7 @@ def test_registry_get_known_and_unknown_app() -> None:
 
 def test_resolve_cli_prefers_env_var(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     fake_bin = tmp_path / "effectcraft-cli.exe"
-    fake_bin.write_text("bin", encoding="utf-8")
+    _make_fake_bin(fake_bin)
     monkeypatch.setenv("EFFECTCRAFT_BIN", str(fake_bin))
 
     assert resolve_artcraft_cli("effectcraft") == str(fake_bin.resolve())
@@ -68,7 +75,7 @@ def test_resolve_cli_windows_standard_install_dir(
 
     exe = tmp_path / "ArtCraft" / "PhotoCraft" / "photocraft-cli.exe"
     exe.parent.mkdir(parents=True)
-    exe.write_text("bin", encoding="utf-8")
+    _make_fake_bin(exe)
 
     resolved = resolve_artcraft_cli("photocraft", platform="win32")
     assert resolved == str(exe.resolve())
@@ -84,7 +91,7 @@ def test_resolve_cli_linux_xdg_and_local_bin(
 
     exe = tmp_path / "xdg-bin" / "soundcraft-cli"
     exe.parent.mkdir(parents=True)
-    exe.write_text("bin", encoding="utf-8")
+    _make_fake_bin(exe)
 
     resolved = resolve_artcraft_cli("soundcraft", platform="linux")
     assert resolved == str(exe.resolve())
@@ -97,7 +104,7 @@ def test_resolve_cli_macos_app_bundle(tmp_path: Path, monkeypatch: pytest.Monkey
 
     exe = tmp_path / "Applications" / "EffectCraft.app" / "Contents" / "MacOS" / "effectcraft-cli"
     exe.parent.mkdir(parents=True)
-    exe.write_text("bin", encoding="utf-8")
+    _make_fake_bin(exe)
 
     resolved = resolve_artcraft_cli("effectcraft", platform="darwin")
     assert resolved == str(exe.resolve())
@@ -113,7 +120,7 @@ def test_resolve_launcher_mcp_from_localappdata(
 
     launcher = tmp_path / "Programs" / "ArtCraft" / "Launcher" / "craft-ai-mcp.exe"
     launcher.parent.mkdir(parents=True)
-    launcher.write_text("bin", encoding="utf-8")
+    _make_fake_bin(launcher)
 
     assert resolve_artcraft_launcher_mcp(platform="win32") == str(launcher.resolve())
 
@@ -122,7 +129,7 @@ def test_check_environment_handles_installed_and_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_ec = tmp_path / "effectcraft-cli"
-    fake_ec.write_text("bin", encoding="utf-8")
+    _make_fake_bin(fake_ec)
     monkeypatch.setenv("EFFECTCRAFT_BIN", str(fake_ec))
     monkeypatch.delenv("SOUNDCRAFT_BIN", raising=False)
     monkeypatch.setattr(artcraft_discovery.shutil, "which", lambda _name: None)
@@ -147,7 +154,7 @@ def test_check_environment_handles_installed_and_missing(
 
 def test_run_and_probe_artcraft_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     fake_sc = tmp_path / "soundcraft-cli"
-    fake_sc.write_text("bin", encoding="utf-8")
+    _make_fake_bin(fake_sc)
     monkeypatch.setenv("SOUNDCRAFT_BIN", str(fake_sc))
 
     def fake_run(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -186,8 +193,8 @@ def test_build_mcp_config_respects_headless_and_scoped_roots(
 ) -> None:
     ec_bin = tmp_path / "effectcraft-cli"
     sc_bin = tmp_path / "soundcraft-cli"
-    ec_bin.write_text("bin", encoding="utf-8")
-    sc_bin.write_text("bin", encoding="utf-8")
+    _make_fake_bin(ec_bin)
+    _make_fake_bin(sc_bin)
     monkeypatch.setenv("EFFECTCRAFT_BIN", str(ec_bin))
     monkeypatch.setenv("SOUNDCRAFT_BIN", str(sc_bin))
 
@@ -217,7 +224,7 @@ def test_build_mcp_config_respects_headless_and_scoped_roots(
 
 def test_build_mcp_config_unified_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     launcher = tmp_path / "craft-ai-mcp"
-    launcher.write_text("bin", encoding="utf-8")
+    _make_fake_bin(launcher)
     monkeypatch.setenv("ARTCRAFT_MCP_BIN", str(launcher))
 
     cfg = build_mcp_config(mode="unified")
@@ -235,7 +242,7 @@ def test_soundcraft_adapter_presets_and_cache(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sc_bin = tmp_path / "soundcraft-cli"
-    sc_bin.write_text("bin", encoding="utf-8")
+    _make_fake_bin(sc_bin)
     monkeypatch.setenv("SOUNDCRAFT_BIN", str(sc_bin))
 
     src_wav = tmp_path / "voice.wav"
@@ -292,7 +299,7 @@ def test_effectcraft_adapter_rgba_webm_and_frame_cache(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ec_bin = tmp_path / "effectcraft-cli"
-    ec_bin.write_text("bin", encoding="utf-8")
+    _make_fake_bin(ec_bin)
     monkeypatch.setenv("EFFECTCRAFT_BIN", str(ec_bin))
 
     tpl = tmp_path / "lower_third.ectemplate"
@@ -355,7 +362,7 @@ def test_photocraft_adapter_presets_info_and_cache(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pc_bin = tmp_path / "photocraft-cli"
-    pc_bin.write_text("bin", encoding="utf-8")
+    _make_fake_bin(pc_bin)
     monkeypatch.setenv("PHOTOCRAFT_BIN", str(pc_bin))
 
     src_png = tmp_path / "thumb.png"
@@ -402,7 +409,7 @@ def test_cli_artcraft_list_and_mcp_config_json(
     assert len(out["apps"]) == len(ARTCRAFT_APPS)
 
     ec_bin = tmp_path / "effectcraft-cli"
-    ec_bin.write_text("bin", encoding="utf-8")
+    _make_fake_bin(ec_bin)
     monkeypatch.setenv("EFFECTCRAFT_BIN", str(ec_bin))
 
     out_file = tmp_path / "mcp.json"
@@ -428,7 +435,7 @@ def test_mcp_config_blocks_path_traversal_and_effectcraft_validates_bounds(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     ec_bin = tmp_path / "effectcraft-cli"
-    ec_bin.write_text("bin", encoding="utf-8")
+    _make_fake_bin(ec_bin)
     monkeypatch.setenv("EFFECTCRAFT_BIN", str(ec_bin))
 
     with pytest.raises(ValueError, match="path traversal"):
@@ -455,7 +462,7 @@ def test_probe_detects_contract_drift_and_parse_engine_commands(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sc_bin = tmp_path / "soundcraft-cli"
-    sc_bin.write_text("bin", encoding="utf-8")
+    _make_fake_bin(sc_bin)
     monkeypatch.setenv("SOUNDCRAFT_BIN", str(sc_bin))
 
     def fake_run(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:

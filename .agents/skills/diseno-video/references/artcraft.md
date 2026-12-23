@@ -39,3 +39,9 @@ uv run --no-sync video-pipeline artcraft photo -i foto.png -o out.png --commands
 * **Clips VFX con alfa de EffectCraft:** depositar el `.webm` (VP9 `rgba`) en `projects/<slug>/assets/videos/` y montarlo mediante el componente `video_clip`.
 * **Audio procesado por SoundCraft:** usar el `.wav` resultante como pista de entrada en `produce -i` o como pista declarada en `audio_mix.json`.
 * **Portadas y cutouts de PhotoCraft:** usar las salidas `.png`/`.webp` en `image_cutout`, `subject_depth` o como portada final tras `video-pipeline thumbnail`.
+
+## 4. Frontera Arquitectónica (Cero Bloat de CLI)
+Para mantener `video-pipeline` escalable a cualquier formato sin multiplicar subcomandos ni flags ad-hoc por cada filtro:
+* **Looks repetibles de canal (talking-head, B/N, viñeta, grano):** resolver de forma declarativa en el núcleo — `color_grade` y `lut` (`.cube`) en `profiles/*.json`, `postfx` (`vignette`, `grain`, `dof`, `bloom`) en `storyboard.json` o perfil, y `look` por escena en `video_clip` (`bw`, `bw_noir`, `cinema_warm`, `cinema_cool`, `muted`).
+* **Edición artística puntual o grading 32-bit complejo:** delegar a **FilmCraft**, **EffectCraft**, **PhotoCraft**, **SoundCraft**, **VectorCraft** o **AniCraft** vía servidor MCP (`video-pipeline artcraft mcp-config -p <slug>`) o plantillas reutilizables (`.ectemplate`), exportando el resultado (`.cube`, `.webm` alfa, `.wav`, `.svg`, `.png`) hacia el proyecto activo.
+* **Regla de ingeniería:** no crear nuevos subcomandos o flags de efectos en el CLI para tareas artísticas variables que MCP o configuración declarativa ya cubren de forma limpia.

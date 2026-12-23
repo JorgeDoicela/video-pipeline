@@ -9,6 +9,7 @@ from video_pipeline.domain.profiles import (
     ChannelProfile,
     list_profiles,
     load_profile,
+    resolve_profile_lut_path,
     save_profile,
 )
 from video_pipeline.domain.runtime import REPO_ROOT
@@ -87,3 +88,50 @@ def test_profiles_isolated_in_external_workspace_without_touching_repo(tmp_path,
     all_slugs = {p.slug for p in list_profiles()}
     assert "cliente_acme_test" in all_slugs
     assert "tech_short" in all_slugs
+
+
+def test_profile_color_grade_and_lut_validation_and_resolution(tmp_path):
+    ws = tmp_path / "studio"
+    lut_dir = ws / "assets" / "luts"
+    lut_dir.mkdir(parents=True)
+    lut_file = lut_dir / "mi_cara_bn.cube"
+    lut_file.write_text("LUT_3D_SIZE 2\n", encoding="utf-8")
+
+    prof = ChannelProfile(
+        slug="jorge_camara",
+        name="Jorge Talking Head",
+        template="explainer_scenes_9_16",
+        design="editorial",
+        style="dark_violet",
+        postfx="editorial_film",
+        color_grade="cinema_clean",
+        lut="mi_cara_bn.cube",
+    )
+    saved = save_profile(prof, profiles_dir=tmp_path)
+    loaded = load_profile(saved)
+    assert loaded.color_grade == "cinema_clean"
+    assert loaded.lut == "mi_cara_bn.cube"
+    assert loaded.postfx == "editorial_film"
+
+    resolved = resolve_profile_lut_path(loaded.lut, workspace_root=ws)
+    assert resolved == lut_file.resolve()
+
+    bad_grade = tmp_path / "bad_grade.json"
+    bad_grade.write_text(
+        '{"slug": "bad_grade", "color_grade": "sepia_inventado"}', encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="color_grade"):
+        load_profile(bad_grade)
+
+    bad_lut_ext = tmp_path / "bad_lut_ext.json"
+    bad_lut_ext.write_text('{"slug": "bad_lut_ext", "lut": "look.png"}', encoding="utf-8")
+    with pytest.raises(ValueError, match=r"\.cube"):
+        load_profile(bad_lut_ext)
+
+    bad_lut_trav = tmp_path / "bad_lut_trav.json"
+    bad_lut_trav.write_text('{"slug": "bad_lut_trav", "lut": "../escape.cube"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="path traversal"):
+        load_profile(bad_lut_trav)
+
+    with pytest.raises(ValueError, match="path traversal"):
+        resolve_profile_lut_path("../escape.cube", workspace_root=ws)

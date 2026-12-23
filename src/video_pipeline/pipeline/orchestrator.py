@@ -37,7 +37,7 @@ from video_pipeline.domain.paths import (
     resolve_workspace_root,
     sanitize_channel_path,
 )
-from video_pipeline.domain.profiles import load_profile
+from video_pipeline.domain.profiles import load_profile, resolve_profile_lut_path
 from video_pipeline.domain.runtime import REPO_ROOT
 from video_pipeline.pipeline.scaffold import create_project, update_composition_duration
 from video_pipeline.scenes import (
@@ -213,6 +213,16 @@ def produce_pipeline(
         output_dir=output_dir,
         profile_output_root=profile_obj.output_root if profile_obj else None,
     )
+    effective_color_grade = (
+        color_grade
+        if color_grade is not None
+        else (profile_obj.color_grade if profile_obj else None)
+    )
+    effective_lut_path: str | Path | None = lut_path
+    if effective_lut_path is None and profile_obj and profile_obj.lut:
+        effective_lut_path = resolve_profile_lut_path(
+            profile_obj.lut, workspace_root=workspace_root
+        )
 
     print("\n" + "=" * 65)
     print(" INICIANDO PIPELINE DE PRODUCCIÓN AUDIOVISUAL PROGRAMÁTICA")
@@ -303,13 +313,20 @@ def produce_pipeline(
             f"[Reframe] Crop {rf_res.crop_w}x{rf_res.crop_h} (x={rf_res.crop_x}, focus_x={rf_res.focus_x_norm:.2f})"
         )
 
-    if not is_audio_only and (color_grade or lut_path):
+    if not is_audio_only and (effective_color_grade or effective_lut_path):
         from video_pipeline.audio.color import apply_color_grade
 
         tmp_graded = project_dir / "_cut_graded.mp4"
-        print(f"\n--> [Color] Aplicando gradación (preset={color_grade}, lut={lut_path})...")
+        print(
+            f"\n--> [Color] Aplicando gradación (preset={effective_color_grade}, lut={effective_lut_path})..."
+        )
         try:
-            apply_color_grade(cut_video_path, tmp_graded, preset=color_grade, lut_path=lut_path)
+            apply_color_grade(
+                cut_video_path,
+                tmp_graded,
+                preset=effective_color_grade,
+                lut_path=effective_lut_path,
+            )
             shutil.move(str(tmp_graded), str(cut_video_path))
         finally:
             if tmp_graded.exists():

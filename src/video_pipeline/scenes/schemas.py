@@ -583,6 +583,13 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
             _p("command", "str", "Comando escrito en vivo cuando panel_mode='terminal'."),
             _p("terminal_title", "str", "Título de ventana cuando panel_mode='terminal'."),
             _p("track_label", "str", "Etiqueta de pista cuando panel_mode='timeline'."),
+            _p(
+                "look",
+                "str",
+                "Tratamiento visual declarativo por escena sobre el clip (no afecta subtítulos).",
+                default="none",
+                choices=("none", "bw", "bw_noir", "cinema_warm", "cinema_cool", "muted"),
+            ),
         ),
         example={"src": "cut.mp4", "layout_mode": "card", "muted": True},
     ),
