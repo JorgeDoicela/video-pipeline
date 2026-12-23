@@ -135,3 +135,42 @@ def test_profile_color_grade_and_lut_validation_and_resolution(tmp_path):
 
     with pytest.raises(ValueError, match="path traversal"):
         resolve_profile_lut_path("../escape.cube", workspace_root=ws)
+
+    with pytest.raises(ValueError, match="path traversal"):
+        resolve_profile_lut_path("..\\escape.cube", workspace_root=ws)
+
+    with pytest.raises(ValueError, match=r"\.cube"):
+        resolve_profile_lut_path("look.png", workspace_root=ws)
+
+    missing_resolved = resolve_profile_lut_path("pendiente.cube", workspace_root=ws)
+    assert missing_resolved == (ws / "assets" / "luts" / "pendiente.cube").resolve()
+
+
+def test_profiles_init_cli_supports_declarative_look_flags(tmp_path):
+    from video_pipeline.cli.app import build_parser
+
+    ws = tmp_path / "studio_cli"
+    parser = build_parser()
+    args = parser.parse_args(
+        [
+            "profiles",
+            "init",
+            "jorge_bn",
+            "--name",
+            "Jorge BN",
+            "--output-dir",
+            str(ws),
+            "--postfx",
+            "editorial_film",
+            "--color-grade",
+            "cinema_clean",
+            "--lut",
+            "camara_bn.cube",
+        ]
+    )
+    args._handler(args)
+
+    loaded = load_profile("jorge_bn", workspace_root=ws)
+    assert loaded.postfx == "editorial_film"
+    assert loaded.color_grade == "cinema_clean"
+    assert loaded.lut == "camara_bn.cube"

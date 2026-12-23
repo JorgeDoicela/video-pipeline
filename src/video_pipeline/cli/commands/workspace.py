@@ -24,6 +24,8 @@ from video_pipeline.domain.paths import (
     sanitize_slug,
 )
 from video_pipeline.domain.profiles import (
+    VALID_PROFILE_COLOR_GRADES,
+    VALID_PROFILE_POSTFX,
     VALID_TEMPLATES,
     ChannelProfile,
     list_profiles,
@@ -102,6 +104,23 @@ def register_profiles_subparsers(
         metavar="ERRONEO=CORRECTO",
         help="Correcciones fonéticas por defecto del perfil",
     )
+    p_init.add_argument(
+        "--postfx",
+        default=None,
+        choices=list(VALID_PROFILE_POSTFX),
+        help="Preset de óptica/post-procesado por defecto del perfil",
+    )
+    p_init.add_argument(
+        "--color-grade",
+        default=None,
+        choices=list(VALID_PROFILE_COLOR_GRADES),
+        help="Preset de gradación de color FFmpeg por defecto para planos a cámara",
+    )
+    p_init.add_argument(
+        "--lut",
+        default=None,
+        help="Nombre o ruta relativa de LUT .cube en assets/luts/ por defecto del perfil",
+    )
     p_init.add_argument("--output-root", help="Directorio/repo externo donde guardar este canal")
     p_init.add_argument(
         "--output-dir",
@@ -158,6 +177,9 @@ def dispatch_profiles_action(args: argparse.Namespace, action_attr: str = "profi
             whisper_hotwords=getattr(args, "whisper_hotwords", None),
             replacements=parsed_replacements,
             output_root=args.output_root,
+            postfx=getattr(args, "postfx", None),
+            color_grade=getattr(args, "color_grade", None),
+            lut=getattr(args, "lut", None),
         )
         saved = save_profile(
             profile,

@@ -37,10 +37,11 @@ from video_pipeline.domain.paths import (
     resolve_workspace_root,
     sanitize_channel_path,
 )
-from video_pipeline.domain.profiles import load_profile, resolve_profile_lut_path
+from video_pipeline.domain.profiles import ChannelProfile, load_profile, resolve_profile_lut_path
 from video_pipeline.domain.runtime import REPO_ROOT
 from video_pipeline.pipeline.scaffold import create_project, update_composition_duration
 from video_pipeline.scenes import (
+    StoryboardSpec,
     align_storyboard_to_transcript,
     attach_audio_track_to_html,
     build_storyboard_from_transcript,
@@ -49,6 +50,23 @@ from video_pipeline.scenes import (
     inject_storyboard_into_html,
     load_storyboard,
 )
+from video_pipeline.scenes.postfx import parse_postfx_spec
+
+
+def _apply_profile_defaults_to_storyboard(
+    sb: StoryboardSpec, profile_obj: ChannelProfile | None
+) -> StoryboardSpec:
+    """Inyecta valores por defecto del perfil (`brand`, `category`, `postfx`) sin pisar los del storyboard."""
+    if profile_obj is None:
+        return sb
+    updates: dict[str, object] = {}
+    if not sb.brand and profile_obj.brand:
+        updates["brand"] = profile_obj.brand
+    if not sb.category and profile_obj.category:
+        updates["category"] = profile_obj.category
+    if sb.postfx is None and profile_obj.postfx:
+        updates["postfx"] = parse_postfx_spec(profile_obj.postfx)
+    return replace(sb, **updates) if updates else sb
 
 
 def resolve_pnpm() -> str:
@@ -419,19 +437,7 @@ def produce_pipeline(
     # `extract_scene_color_schemes` reciba los intervalos exactos resueltos por `cue_word`.
     aligned_sb = None
     if preloaded_sb is not None:
-        sb_pre = preloaded_sb
-        if profile_obj:
-            sb_updates: dict[str, object] = {}
-            if not sb_pre.brand and profile_obj.brand:
-                sb_updates["brand"] = profile_obj.brand
-            if not sb_pre.category and profile_obj.category:
-                sb_updates["category"] = profile_obj.category
-            if sb_pre.postfx is None and profile_obj.postfx:
-                from video_pipeline.scenes.postfx import parse_postfx_spec
-
-                sb_updates["postfx"] = parse_postfx_spec(profile_obj.postfx)
-            if sb_updates:
-                sb_pre = replace(sb_pre, **sb_updates)
+        sb_pre = _apply_profile_defaults_to_storyboard(preloaded_sb, profile_obj)
         aligned_sb = align_storyboard_to_transcript(
             sb_pre, transcript_data, total_duration=cut_dur if cut_dur > 0 else None
         )
@@ -486,19 +492,9 @@ def produce_pipeline(
         if aligned_sb is not None:
             sb = aligned_sb
         else:
-            sb = load_storyboard(effective_sb_path)
-            if profile_obj:
-                sb_updates = {}
-                if not sb.brand and profile_obj.brand:
-                    sb_updates["brand"] = profile_obj.brand
-                if not sb.category and profile_obj.category:
-                    sb_updates["category"] = profile_obj.category
-                if sb.postfx is None and profile_obj.postfx:
-                    from video_pipeline.scenes.postfx import parse_postfx_spec
-
-                    sb_updates["postfx"] = parse_postfx_spec(profile_obj.postfx)
-                if sb_updates:
-                    sb = replace(sb, **sb_updates)
+            sb = _apply_profile_defaults_to_storyboard(
+                load_storyboard(effective_sb_path), profile_obj
+            )
             sb = align_storyboard_to_transcript(
                 sb, transcript_data, total_duration=cut_dur if cut_dur > 0 else None
             )

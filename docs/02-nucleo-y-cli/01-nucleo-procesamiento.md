@@ -260,7 +260,7 @@ El paquete [domain/](../../src/video_pipeline/domain/) centraliza la operacion m
 | :--- | :--- | :--- |
 | `profiles list [--output-dir] [--json]` | Listar | Muestra los perfiles disponibles en cascada (`<workspace>/profiles/` con prioridad sobre `profiles/` semilla del motor). |
 | `profiles show <slug\|ruta> [--output-dir]` | Inspeccionar | Imprime el esquema JSON completo validado del perfil indicado. |
-| `profiles init <slug> [opts]` | Crear | Genera y valida un nuevo perfil en `<workspace>/profiles/<slug>.json` si hay workspace externo activo, o en `profiles/` del motor (`--global` para forzar repo). |
+| `profiles init <slug> [opts]` | Crear | Genera y valida un nuevo perfil en `<workspace>/profiles/<slug>.json` si hay workspace externo activo, o en `profiles/` del motor (`--global` para forzar repo). Soporta look declarativo reutilizable vía `--postfx`, `--color-grade` y `--lut <archivo.cube>`. |
 | `assets <list\|seed-icons\|icon\|map\|audio\|model\|seed-models> [opts]` | Gestionar assets | Soporta `-p/--project`, `--channel` y `--output-dir` (y `VIDEO_PIPELINE_WORKSPACE` por defecto) para guardar o listar activos sin escribir en `assets/` del motor. |
 | `history [--channel] [--profile] [--limit] [--output-dir] [--json]` | Consultar | Lee `<workspace>/catalog.jsonl` ordenado del evento mas reciente al mas antiguo (`scaffold`, `produce`, `render`). |
 

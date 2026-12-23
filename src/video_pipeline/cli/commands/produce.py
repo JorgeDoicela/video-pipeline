@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 
+from video_pipeline.audio.color import COLOR_PRESETS
 from video_pipeline.audio.transcribe import parse_replacements
 from video_pipeline.cli.commands._common import WHISPER_MODELS
 from video_pipeline.cli.commands.design import add_design_arguments
@@ -128,7 +129,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
     p_produce.add_argument(
         "--color-grade",
         default=None,
-        choices=["natural_punch", "warm_editorial", "cool_tech", "cinema_clean"],
+        choices=sorted(COLOR_PRESETS.keys()),
         help="Aplicar preset calibrado de corrección de color FFmpeg al video de entrada",
     )
     p_produce.add_argument(

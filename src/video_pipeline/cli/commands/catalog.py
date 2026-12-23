@@ -6,6 +6,7 @@ import argparse
 import json
 from typing import Any
 
+from video_pipeline.audio.color import COLOR_PRESETS
 from video_pipeline.audio.sfx import MUSIC_GENERATORS, SFX_GENERATORS
 from video_pipeline.design.catalog import (
     CAPTION_STYLES,
@@ -51,6 +52,7 @@ def build_catalog_summary() -> dict[str, Any]:
         "transitions": sorted(VALID_TRANSITIONS),
         "camera_eases": sorted(VALID_CAMERA_EASES),
         "postfx_presets": sorted(VALID_POSTFX_PRESETS),
+        "color_grades": sorted(COLOR_PRESETS.keys()),
         "overlay_types": sorted(VALID_OVERLAY_TYPES),
         "overlay_positions": sorted(VALID_OVERLAY_POSITIONS),
         "blender_presets": sorted(BLENDER_PRESETS.keys()),

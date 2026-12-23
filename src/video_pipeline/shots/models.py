@@ -81,7 +81,7 @@ class ShotlistSpec:
     music_volume: float = 0.40
     clip_audio: bool = True
     clip_audio_volume: float = 1.0
-    postfx: dict[str, Any] | None = None
+    postfx: str | dict[str, Any] | None = None
     bible: tuple[BibleAssetSpec, ...] = ()
     shots: tuple[ShotSpec, ...] = ()
 

@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from video_pipeline.scenes.models import VIDEO_CLIP_LOOK_FILTERS
+
 
 def _render_image_cutout(
     scene_id: str, props: dict[str, Any], start: float, dur: float
@@ -393,16 +395,8 @@ def _render_video_clip(
         panel_mode = "list"
 
     rec_hud = bool(props.get("rec_hud", False))
-    look_filters = {
-        "none": "",
-        "bw": "grayscale(1) contrast(1.08)",
-        "bw_noir": "grayscale(1) contrast(1.26) brightness(0.95)",
-        "cinema_warm": "contrast(1.06) saturate(1.08) sepia(0.12)",
-        "cinema_cool": "contrast(1.08) saturate(0.94) hue-rotate(-6deg)",
-        "muted": "saturate(0.55) contrast(1.05)",
-    }
     look = str(props.get("look", "none")).strip().lower()
-    if look not in look_filters:
+    if look not in VIDEO_CLIP_LOOK_FILTERS:
         look = "none"
     tag = html.escape(str(props.get("tag", "")).strip(), quote=False)
     title = html.escape(str(props.get("title", "")).strip(), quote=False)
@@ -621,7 +615,7 @@ def _render_video_clip(
             flt = impact_filters.get(imp_style, impact_filters["bw"])
             t_abs = round(start + rel_t, 3)
             t_end = round(min(start + dur, t_abs + imp_dur), 3)
-            restore_filter = look_filters[look] or "none"
+            restore_filter = VIDEO_CLIP_LOOK_FILTERS[look] or "none"
             gsap_lines.append(f'tl.set("#{scene_id}_vid_el", {{ filter: "{flt}" }}, {t_abs:.3f});')
             gsap_lines.append(
                 f'tl.set("#{scene_id}_vid_el", {{ filter: "{restore_filter}" }}, {t_end:.3f});'

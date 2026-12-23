@@ -11,6 +11,8 @@ import difflib
 from dataclasses import dataclass
 from typing import Any
 
+from video_pipeline.scenes.models import VIDEO_CLIP_LOOK_FILTERS
+
 
 @dataclass(frozen=True)
 class PropSpec:
@@ -588,7 +590,7 @@ COMPONENT_SCHEMAS: dict[str, ComponentSchema] = {
                 "str",
                 "Tratamiento visual declarativo por escena sobre el clip (no afecta subtítulos).",
                 default="none",
-                choices=("none", "bw", "bw_noir", "cinema_warm", "cinema_cool", "muted"),
+                choices=tuple(VIDEO_CLIP_LOOK_FILTERS.keys()),
             ),
         ),
         example={"src": "cut.mp4", "layout_mode": "card", "muted": True},

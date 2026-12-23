@@ -59,10 +59,12 @@ def register_cut_arguments(parser: argparse.ArgumentParser) -> None:
         default=None,
         help="Ruta a transcript.json requerida cuando se usa --dedupe-takes",
     )
+    from video_pipeline.audio.color import COLOR_PRESETS
+
     parser.add_argument(
         "--color-grade",
         default=None,
-        choices=["natural_punch", "warm_editorial", "cool_tech", "cinema_clean"],
+        choices=sorted(COLOR_PRESETS.keys()),
         help="Aplicar preset calibrado de corrección de color FFmpeg al archivo resultante",
     )
     parser.add_argument(

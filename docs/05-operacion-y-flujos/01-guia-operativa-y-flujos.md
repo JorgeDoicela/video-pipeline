@@ -291,7 +291,7 @@ Cuando un video requiere acabado cinematográfico sin el molde de diapositiva (i
 Para operar múltiples canales temáticos o trabajos freelance sin mezclar proyectos ni inflar Git con archivos MP4/WAV:
 
 ### 4.1. Perfiles Reutilizables por Canal (`profiles/*.json`)
-Cada canal o cliente encapsula su plantilla, diseño, tema, motion, overrides (`--set`), música, limpieza vocal y glosario técnico en un archivo JSON dentro de `profiles/`:
+Cada canal o cliente encapsula su plantilla, diseño, tema, motion, overrides (`--set`), óptica (`--postfx`), gradación de color/LUT (`--color-grade`, `--lut`), música, limpieza vocal y glosario técnico en un archivo JSON dentro de `profiles/`:
 
 ```bash
 # Listar perfiles disponibles (incluye tech_short, editorial_essay y client_clean)
@@ -304,6 +304,9 @@ uv run video-pipeline profiles init cliente_acme \
   -t talking_head_16_9 \
   -d clean -s clean_light --motion smooth \
   --set accent_primary=#0f766e \
+  --postfx editorial_film \
+  --color-grade cinema_clean \
+  --lut camara_acme.cube \
   --voice-polish
 
 # Producir un video usando el perfil + prefijo de fecha YYYY-MM-DD_

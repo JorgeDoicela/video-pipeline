@@ -24,6 +24,10 @@
         letter-spacing: 0.18em;
         text-transform: uppercase;
       }
+      #caption-zone {
+        z-index: 30;
+        pointer-events: none;
+      }
       #root[data-has-captions="false"] #caption-zone {
         display: none;
       }

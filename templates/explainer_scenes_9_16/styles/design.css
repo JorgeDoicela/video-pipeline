@@ -203,6 +203,8 @@
         align-items: center;
         justify-content: center;
         text-align: center;
+        z-index: 30;
+        pointer-events: none;
       }
 
       .caption-bar {

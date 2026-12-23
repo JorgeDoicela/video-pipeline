@@ -53,6 +53,15 @@ ACCENT_TOKEN_MAP = {
     "danger": "var(--accent-danger)",
 }
 
+VIDEO_CLIP_LOOK_FILTERS: dict[str, str] = {
+    "none": "",
+    "bw": "grayscale(1) contrast(1.08)",
+    "bw_noir": "grayscale(1) contrast(1.26) brightness(0.95)",
+    "cinema_warm": "contrast(1.06) saturate(1.08) sepia(0.12)",
+    "cinema_cool": "contrast(1.08) saturate(0.94) hue-rotate(-6deg)",
+    "muted": "saturate(0.55) contrast(1.05)",
+}
+
 
 @dataclass(frozen=True)
 class OverlaySpec:

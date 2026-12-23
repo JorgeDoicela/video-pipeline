@@ -24,6 +24,7 @@ from video_pipeline.domain.paths import (
     sanitize_slug,
 )
 from video_pipeline.domain.runtime import REPO_ROOT
+from video_pipeline.scenes.postfx import POSTFX_PRESETS
 
 PROFILES_DIR = REPO_ROOT / "profiles"
 AVAILABLE_TEMPLATES: dict[str, str] = {
@@ -40,13 +41,7 @@ AVAILABLE_TEMPLATES: dict[str, str] = {
     "one_take_9_16": "Formato vertical 9:16 (1080x1920) de cámara continua One-Take 2D/2.5D con runtime pipeline-camera.js y manifiesto audio_mix.json",
 }
 VALID_TEMPLATES: tuple[str, ...] = tuple(AVAILABLE_TEMPLATES.keys())
-VALID_PROFILE_POSTFX: tuple[str, ...] = (
-    "none",
-    "cinematic_dark",
-    "studio_code",
-    "editorial_film",
-    "neon_glow",
-)
+VALID_PROFILE_POSTFX: tuple[str, ...] = tuple(POSTFX_PRESETS.keys())
 VALID_PROFILE_COLOR_GRADES: tuple[str, ...] = tuple(sorted(COLOR_PRESETS.keys()))
 
 
@@ -172,10 +167,11 @@ def _validate_profile_payload(data: dict[str, Any], fallback_slug: str) -> Chann
     lut_val: str | None = None
     if lut_raw is not None and str(lut_raw).strip():
         lut_val = str(lut_raw).strip()
+        lut_norm = lut_val.replace("\\", "/")
         lut_path_obj = Path(lut_val)
         if lut_path_obj.suffix.lower() != ".cube":
             raise ValueError(f"Perfil '{slug}': lut '{lut_val}' debe tener extensión '.cube'.")
-        if not lut_path_obj.is_absolute() and ".." in lut_path_obj.parts:
+        if not lut_path_obj.is_absolute() and ".." in Path(lut_norm).parts:
             raise ValueError(
                 f"Perfil '{slug}': ruta de lut inválida (path traversal bloqueado): '{lut_val}'."
             )
@@ -223,24 +219,40 @@ def resolve_profile_lut_path(
     Prioridad: ruta absoluta -> `<workspace>/<lut>` -> `<workspace>/assets/luts/<lut>`
     -> `<repo>/<lut>` -> `<repo>/assets/luts/<lut>`.
     """
-    raw_path = Path(lut_ref).expanduser()
+    raw_str = str(lut_ref).strip()
+    raw_norm = raw_str.replace("\\", "/")
+    raw_path = Path(raw_str).expanduser()
+    if raw_path.suffix.lower() != ".cube":
+        raise ValueError(f"Ruta de LUT '{lut_ref}' debe tener extensión '.cube'.")
     if raw_path.is_absolute():
         return raw_path.resolve()
-    if ".." in raw_path.parts:
+    if ".." in Path(raw_norm).parts:
         raise ValueError(f"Ruta de LUT inválida (path traversal bloqueado): '{lut_ref}'.")
 
+    rel_path = Path(raw_norm)
     candidates: list[Path] = []
+    ws: Path | None = None
     if workspace_root is not None:
         ws = Path(workspace_root).expanduser().resolve()
-        candidates.append(ws / raw_path)
-        candidates.append(ws / "assets" / "luts" / raw_path)
-    candidates.append(REPO_ROOT / raw_path)
-    candidates.append(REPO_ROOT / "assets" / "luts" / raw_path)
+        candidates.append(ws / rel_path)
+        candidates.append(ws / "assets" / "luts" / rel_path)
+    candidates.append(REPO_ROOT / rel_path)
+    candidates.append(REPO_ROOT / "assets" / "luts" / rel_path)
 
     for cand in candidates:
         if cand.is_file():
             return cand.resolve()
-    return (REPO_ROOT / raw_path).resolve()
+    if ws is not None:
+        return (
+            (ws / rel_path).resolve()
+            if len(rel_path.parts) > 1
+            else (ws / "assets" / "luts" / rel_path).resolve()
+        )
+    return (
+        (REPO_ROOT / rel_path).resolve()
+        if len(rel_path.parts) > 1
+        else (REPO_ROOT / "assets" / "luts" / rel_path).resolve()
+    )
 
 
 def resolve_profile_path(

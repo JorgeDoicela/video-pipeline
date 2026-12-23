@@ -121,7 +121,13 @@ def load_shotlist(path: Path | str) -> ShotlistSpec:
         )
 
     postfx_raw = raw.get("postfx")
-    postfx = dict(postfx_raw) if isinstance(postfx_raw, dict) else None
+    postfx: str | dict[str, Any] | None
+    if isinstance(postfx_raw, dict):
+        postfx = dict(postfx_raw)
+    elif isinstance(postfx_raw, str) and postfx_raw.strip():
+        postfx = postfx_raw.strip()
+    else:
+        postfx = None
 
     return ShotlistSpec(
         title=title,

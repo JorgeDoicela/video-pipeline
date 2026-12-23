@@ -160,3 +160,25 @@ def test_run_shotlist_dry_run_and_mocked_execution_with_prev_last_frame(
     assert sb_data["clip_audio"] is True
     assert sb_data["scenes"][0]["props"]["impact_frames"][0]["style"] == "bw"
     assert sb_data["scenes"][1]["transition"] == "impact_cut"
+
+
+def test_shotlist_accepts_string_postfx_preset(tmp_path: Path) -> None:
+    shots_file = tmp_path / "shots.json"
+    shots_file.write_text(
+        json.dumps(
+            {
+                "title": "Postfx String Test",
+                "postfx": "editorial_film",
+                "shots": [
+                    {
+                        "id": "shot_01",
+                        "duration": 3,
+                        "prompt": "Plano de prueba",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    spec = load_shotlist(shots_file)
+    assert spec.postfx == "editorial_film"

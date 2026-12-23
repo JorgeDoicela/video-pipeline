@@ -94,7 +94,11 @@ def test_postfx_and_film_grain_layers_sit_below_captions() -> None:
     postfx_match = re.search(r"\.vp-postfx-layer\s*\{[^}]*z-index:\s*(\d+);", base_css)
     assert postfx_match is not None
     postfx_z = int(postfx_match.group(1))
-    assert 10 < postfx_z < 30
+
+    base_caption_match = re.search(r"#caption-zone\s*\{[^}]*z-index:\s*(\d+);", base_css)
+    assert base_caption_match is not None
+    base_caption_z = int(base_caption_match.group(1))
+    assert 10 < postfx_z < base_caption_z
 
     for css_rel in (
         "src/video_pipeline/scenes/css/base.css",
@@ -108,7 +112,46 @@ def test_postfx_and_film_grain_layers_sit_below_captions() -> None:
         )
         assert grain_match is not None, css_rel
         grain_z = int(grain_match.group(1))
-        assert 10 < grain_z < 30, css_rel
+        assert postfx_z < grain_z < base_caption_z, css_rel
+
+    for tpl_css_rel in (
+        "templates/explainer_scenes_9_16/styles/design.css",
+        "templates/explainer_scenes_16_9/styles/design.css",
+        "templates/cinema_full_bleed_9_16/styles/design.css",
+        "templates/cinema_full_bleed_16_9/styles/design.css",
+        "templates/one_take_9_16/styles/design.css",
+        "templates/one_take_16_9/styles/design.css",
+    ):
+        tpl_css = (REPO_ROOT / tpl_css_rel).read_text(encoding="utf-8")
+        cap_match = re.search(r"#caption-zone\s*\{[^}]*z-index:\s*(\d+);", tpl_css)
+        assert cap_match is not None, f"Falta z-index en #caption-zone de {tpl_css_rel}"
+        cap_z = int(cap_match.group(1))
+        assert cap_z >= 30 and cap_z > postfx_z, tpl_css_rel
+
+
+def test_video_clip_look_filters_match_css_rules() -> None:
+    import re
+
+    from video_pipeline.scenes.models import VIDEO_CLIP_LOOK_FILTERS
+
+    css_text = (
+        REPO_ROOT
+        / "src"
+        / "video_pipeline"
+        / "scenes"
+        / "css"
+        / "components"
+        / "media_3d"
+        / "video_clip.css"
+    ).read_text(encoding="utf-8")
+    for look_name, flt in VIDEO_CLIP_LOOK_FILTERS.items():
+        if look_name == "none":
+            continue
+        match = re.search(
+            rf"\.ng-vid-look-{re.escape(look_name)}\s*\{{[^}}]*filter:\s*([^;]+);", css_text
+        )
+        assert match is not None, f"Falta regla CSS .ng-vid-look-{look_name}"
+        assert match.group(1).strip() == flt
 
 
 def test_video_clip_declarative_look_and_impact_frame_restore(tmp_path: Path) -> None:
